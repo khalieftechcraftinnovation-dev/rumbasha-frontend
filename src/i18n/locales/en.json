@@ -1,0 +1,314 @@
+{
+  "meta": {
+    "home": "Rumbasha — Elementary & Junior High Tutoring",
+    "pricing": "Packages & Pricing — Rumbasha",
+    "alumni": "Alumni Stories — Rumbasha",
+    "story": "Alumni Story — Rumbasha",
+    "login": "Sign In — Rumbasha",
+    "program": "Programs — Rumbasha",
+    "quiz": "Free Trial Quiz — Rumbasha",
+    "dashboard": "Dashboard — Rumbasha",
+    "notFound": "Page not found — Rumbasha"
+  },
+  "common": {
+    "brand": "Rumbasha",
+    "brandSub": "Learning Center",
+    "home": "Home",
+    "comingSoon": "Soon",
+    "registerNow": "Register Now",
+    "contactUs": "Contact Us",
+    "chatAdmin": "Chat Admin",
+    "readStory": "Read the story",
+    "comingSoonLong": "Coming soon",
+    "backHome": "Back to Home",
+    "openMaps": "Open in Maps",
+    "prev": "Previous",
+    "next": "Next",
+    "language": "Language",
+    "loading": "Loading...",
+    "error": "Something went wrong. Please try again."
+  },
+  "promoBar": {
+    "label": "Rumbasha Promo",
+    "text": "Free Trial + 30% Off for All Elementary, Junior & Senior High Levels!",
+    "cta": "Claim Now"
+  },
+  "nav": {
+    "program": "Programs",
+    "activities": "Life & Activities",
+    "pricing": "Packages",
+    "branches": "Branches",
+    "alumni": "Alumni",
+    "faq": "FAQ",
+    "login": "Login",
+    "contact": "Contact Us",
+    "openMenu": "Open menu",
+    "levels": {
+      "prasd": "Pre-School",
+      "sd": "Elementary",
+      "smp": "Junior High",
+      "sma": "Senior High"
+    }
+  },
+  "hero": {
+    "eyebrow": "Learning Center • Elementary, Junior & Senior High",
+    "title1": "A Loyal Study Buddy,",
+    "title2": "Sure Steps Toward",
+    "title3": "Your Dreams",
+    "desc": "Faithfully accompanying every academic phase from elementary to senior high. Rumbasha sharpens critical thinking, builds deep conceptual understanding, and guides students to step confidently toward a bright future.",
+    "ctaPrimary": "Curriculum Consultation",
+    "ctaSecondary": "Nearest Location",
+    "badgeNumber": "12,000+",
+    "badgeLabel": "Rumbasha students admitted to state universities"
+  },
+  "lead": {
+    "countdownLabel": "Promo ends in",
+    "intro": "Want to try a class first? Enter your WhatsApp number and enjoy:",
+    "title": "Free Trial Class + 30% Rumbasha Special Discount!",
+    "placeholder": "08xx xxxx xxxx",
+    "fieldLabel": "WhatsApp number",
+    "submit": "Claim Now",
+    "required": "WhatsApp number is required",
+    "invalid": "Invalid number format (e.g. 081234567890)",
+    "success": "Thank you! Rumbasha admin will contact you via WhatsApp.",
+    "failed": "Failed to send. Please try again or chat with admin."
+  },
+  "quickLinks": {
+    "sd": {
+      "title": "Strong Foundations from Grade 4",
+      "cta": "See Elementary Program"
+    },
+    "smp": {
+      "title": "TKA Prep & Top Senior High Selection",
+      "cta": "See Junior High Program"
+    },
+    "consult": {
+      "title": "Senior High & SPMB Path Consultation",
+      "cta": "Schedule Consultation"
+    }
+  },
+  "schools": {
+    "title": "Where Rumbasha Students Come From",
+    "subtitle": "Rumbasha students come from schools in Bekasi and Bogor"
+  },
+  "programs": {
+    "title": "Study programs at Rumbasha",
+    "subtitle": "Choose a level first, then see the available programs.",
+    "tabs": {
+      "sd": "Pre-School & Elementary",
+      "smp": "Junior High",
+      "sma": "Senior High"
+    }
+  },
+  "benefits": {
+    "banner": "Rumbasha helps your child excel, from elementary to a top senior high.",
+    "desc": "Rumbasha programs are designed so children understand the material, not just memorize it. The benefits show up on report cards, in the TKA, and in senior high admissions."
+  },
+  "stats": {
+    "eyebrow": "Proof, Not Promises",
+    "title": "Thousands of Rumbasha students are now at their favorite senior high",
+    "note": "Admission figures are calculated from alumni data each school year, not estimates.",
+    "items": {
+      "accepted": "Admitted to top senior highs 2026",
+      "firstChoice": "Accepted at first choice",
+      "alumni": "Rumbasha alumni",
+      "branches": "Branches in 6 cities"
+    }
+  },
+  "stories": {
+    "title": "Stories from",
+    "featured": "See How Rumbasha Helps Children Learn",
+    "caption": "Rumbasha Student Success Story"
+  },
+  "activities": {
+    "title": "Learning activities at"
+  },
+  "appSection": {
+    "eyebrow": "Rumbasha App",
+    "title": "Keep learning in the Rumbasha app",
+    "desc": "Learning doesn't stop in the classroom. With the Rumbasha app, students can reopen their last module, do daily practice, join tryouts, and track their ranking from home.",
+    "features": {
+      "module": {
+        "title": "Learning modules",
+        "desc": "Chapter-based, repeatable"
+      },
+      "quiz": {
+        "title": "Daily Quiz",
+        "desc": "Short practice every day"
+      },
+      "tryout": {
+        "title": "Tests & Tryouts",
+        "desc": "Online exam simulations"
+      },
+      "rank": {
+        "title": "Ranking & points",
+        "desc": "Track student progress"
+      }
+    },
+    "cta": "Try the Free Quiz",
+    "note": "Sign in with the student account you receive when registering at Rumbasha.",
+    "phone": {
+      "promo": "November Promo",
+      "promoTitle": "30% Off Intensive Senior High Prep",
+      "dailyQuiz": "Today's Daily Quiz",
+      "dailyQuizMeta": "2x free · 10 questions",
+      "rank": "Rank #12",
+      "rankMeta": "Up 3 places",
+      "myPackage": "Your package",
+      "renew": "Renew"
+    }
+  },
+  "branches": {
+    "title": "Find the Nearest Branch in Your City"
+  },
+  "cta": {
+    "eyebrow": "2026/2027 Registration Open",
+    "title": "Ready to step into your favorite senior high?",
+    "desc": "Start with a free trial class. Experience how we teach first, then decide.",
+    "quotaTitle": "Limited seats",
+    "quotaDesc": "Maximum 10 students per class"
+  },
+  "faq": {
+    "eyebrow": "FAQ",
+    "title": "Frequently asked",
+    "titlePricing": "Questions about packages",
+    "desc": "Haven't found your answer? Our admin team is ready to help every day."
+  },
+  "footer": {
+    "tagline": "Elementary, junior & senior high tutoring with small classes, dedicated teachers, and regular parent reports.",
+    "program": "Programs",
+    "programLinks": {
+      "prasd": "Pre-School Literacy",
+      "sd": "Elementary Regular",
+      "smp": "Junior High Regular",
+      "privat": "Private Tutoring",
+      "quiz": "Free Trial Quiz"
+    },
+    "company": "Rumbasha",
+    "companyLinks": {
+      "about": "About Us",
+      "facility": "Facilities",
+      "branches": "Branches & Locations",
+      "alumni": "Alumni Stories"
+    },
+    "help": "Help",
+    "helpLinks": {
+      "faq": "FAQ",
+      "contact": "Contact Us",
+      "terms": "Terms & Conditions",
+      "privacy": "Privacy Policy"
+    },
+    "contact": "Contact",
+    "area": "Bekasi & Bogor Regency",
+    "copyright": "© {{year}} Rumbasha Learning Center. All rights reserved.",
+    "bottomRight": "Elementary · Junior · Senior High Tutoring"
+  },
+  "pricing": {
+    "chooseLabel": "Choose level or program",
+    "tabs": {
+      "sd": "Pre-School & Elementary",
+      "smp": "Junior High",
+      "sma": "Senior High",
+      "elearning": "E-Learning"
+    },
+    "popular": "Most popular",
+    "choose": "Choose {{name}}",
+    "contents": "Package Includes",
+    "priceNote": "Fees are not listed because they depend on the branch, schedule, and number of sessions. Admin will send the fee details after you choose a package.",
+    "compareTitle": "Compare packages",
+    "compareDesc": "See the differences between {{level}} packages before choosing.",
+    "feature": "Feature",
+    "stepsTitle": "How to join",
+    "stepsDesc": "Three steps from choosing a package to studying at a branch.",
+    "steps": {
+      "1": {
+        "title": "Choose level & package",
+        "desc": "Pick the right level and package. Admin is ready to help via WhatsApp."
+      },
+      "2": {
+        "title": "Join a free trial class",
+        "desc": "Experience how Rumbasha teaches before registering."
+      },
+      "3": {
+        "title": "Register & start learning",
+        "desc": "Admin sends the fee, schedule, and branch details. Students join class right away."
+      }
+    },
+    "waMessage": "Hello Rumbasha Admin, I'm interested in the {{name}} package. Could I get info on the fees and schedule?",
+    "perMonth": "month"
+  },
+  "alumniPage": {
+    "eyebrow": "Proof, Not Promises",
+    "title": "Inspiring Rumbasha alumni stories",
+    "desc": "From not knowing which senior high to choose to getting into their dream school. Hear their stories directly.",
+    "testimonialsTitle": "What they say about Rumbasha",
+    "filterAll": "All",
+    "student": "Rumbasha Student"
+  },
+  "story": {
+    "back": "Back to Alumni Stories",
+    "notFound": "Story not found.",
+    "initialScore": "Initial test score",
+    "school": "Admitted to",
+    "branch": "Branch"
+  },
+  "program": {
+    "comingTitle": "{{level}} program page coming soon",
+    "comingDesc": "Meanwhile, see the {{level}} packages on the Packages page or consult admin directly.",
+    "seePackages": "See Packages"
+  },
+  "login": {
+    "title": "Sign in to your account",
+    "subtitle": "Accounts are created by Rumbasha admin when you register for a package.",
+    "identifier": "Email or Phone",
+    "identifierPlaceholder": "name@email.com",
+    "password": "Password",
+    "remember": "Remember me",
+    "forgot": "Forgot password?",
+    "forgotInfo": "Please contact your branch admin to reset your password.",
+    "submit": "Sign In",
+    "or": "or",
+    "tryQuiz": "Try the free quiz",
+    "demoTitle": "Demo Accounts (Preview)",
+    "student": "Student",
+    "admin": "Admin",
+    "passwordLabel": "password",
+    "needHelp": "Need help?",
+    "sideTitle": "Modules, quizzes, and tryouts in one account.",
+    "sideDesc": "For Rumbasha elementary and junior high students.",
+    "required": "Required",
+    "success": "Signed in. Happy learning!",
+    "failed": "Incorrect email/phone or password."
+  },
+  "quiz": {
+    "title": "Free Trial Quiz",
+    "desc": "Answer 5 short questions to check your readiness. Free, no account needed.",
+    "question": "Question {{current}} of {{total}}",
+    "next": "Next",
+    "finish": "Finish",
+    "resultTitle": "Your score: {{score}}/{{total}}",
+    "resultDesc": "Want better results? Join a free trial class at Rumbasha.",
+    "retry": "Retry Quiz"
+  },
+  "dashboard": {
+    "hello": "Hi, {{name}} 👋",
+    "role": {
+      "student": "Student",
+      "admin": "Admin",
+      "super_admin": "Super Admin"
+    },
+    "logout": "Sign out",
+    "points": "Points",
+    "rank": "Rank",
+    "package": "Active package",
+    "dailyQuiz": "Daily Quiz",
+    "modules": "Last modules",
+    "leads": "Incoming WhatsApp leads",
+    "students": "Total students",
+    "adminNote": "This is a demo page. Connect a backend through VITE_API_BASE_URL."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "desc": "Sorry, the page you are looking for is not available."
+  }
+}

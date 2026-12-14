@@ -1,0 +1,31 @@
+{
+  // Formatter default
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.formatOnSave": true,
+
+  // Auto fix dan organize imports saat save
+  "editor.codeActionsOnSave": {
+    "source.fixAll": "always",
+    "source.fixAll.eslint": "always"
+  },
+
+  // ESLint file types
+  "eslint.validate": ["javascript", "javascriptreact"],
+  "css.lint.unknownAtRules": "ignore",
+
+
+  // Tab, font, dan ukuran editor
+  "editor.tabSize": 2,
+  "editor.fontFamily": "'Fira Code', 'Hack Nerd Font', 'Monospace'",
+  "editor.fontLigatures": true,
+  "editor.fontSize": 12,
+  "files.eol": "\n",
+
+  // Override per-language jika perlu
+  "[javascript]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "[javascriptreact]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  }
+}

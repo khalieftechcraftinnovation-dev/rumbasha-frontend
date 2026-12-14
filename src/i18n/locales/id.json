@@ -1,0 +1,314 @@
+{
+  "meta": {
+    "home": "Rumbasha — Bimbel SD dan SMP",
+    "pricing": "Paket & Harga — Rumbasha",
+    "alumni": "Kisah Alumni — Rumbasha",
+    "story": "Kisah Alumni — Rumbasha",
+    "login": "Masuk — Rumbasha",
+    "program": "Program — Rumbasha",
+    "quiz": "Quiz Trial Gratis — Rumbasha",
+    "dashboard": "Dashboard — Rumbasha",
+    "notFound": "Halaman tidak ditemukan — Rumbasha"
+  },
+  "common": {
+    "brand": "Rumbasha",
+    "brandSub": "Learning Center",
+    "home": "Beranda",
+    "comingSoon": "Segera",
+    "registerNow": "Daftar Sekarang",
+    "contactUs": "Hubungi Kami",
+    "chatAdmin": "Chat Admin",
+    "readStory": "Baca kisahnya",
+    "comingSoonLong": "Segera hadir",
+    "backHome": "Kembali ke Beranda",
+    "openMaps": "Buka di Maps",
+    "prev": "Sebelumnya",
+    "next": "Berikutnya",
+    "language": "Bahasa",
+    "loading": "Memuat...",
+    "error": "Terjadi kesalahan. Silakan coba lagi."
+  },
+  "promoBar": {
+    "label": "Promo Rumbasha",
+    "text": "Free Trial + Diskon 30% Semua Jenjang SD, SMP & SMA!",
+    "cta": "Klaim Sekarang"
+  },
+  "nav": {
+    "program": "Program",
+    "activities": "Suasana & Aktivitas",
+    "pricing": "Paket Belajar",
+    "branches": "Cabang",
+    "alumni": "Alumni",
+    "faq": "FAQ",
+    "login": "Login",
+    "contact": "Hubungi Kami",
+    "openMenu": "Buka menu",
+    "levels": {
+      "prasd": "Pra SD",
+      "sd": "SD",
+      "smp": "SMP",
+      "sma": "SMA"
+    }
+  },
+  "hero": {
+    "eyebrow": "Learning Center • SD, SMP, & SMA",
+    "title1": "Sahabat Belajar Setia,",
+    "title2": "Langkah Pasti",
+    "title3": "Menggapai Asa",
+    "desc": "Setia mendampingi setiap fase akademik dari SD hingga SMA. Rumbasha hadir untuk mengasah berpikir kritis, menanamkan pemahaman konsep yang mendalam, dan menuntun anak didik melangkah percaya diri menggapai masa depan cemerlang.",
+    "ctaPrimary": "Konsultasi Kurikulum",
+    "ctaSecondary": "Lokasi Terdekat",
+    "badgeNumber": "12.000+",
+    "badgeLabel": "Murid Rumbasha Lolos PTN"
+  },
+  "lead": {
+    "countdownLabel": "Promo berakhir dalam",
+    "intro": "Ingin coba kelasnya dulu? Masukkan WhatsApp-mu dan nikmati:",
+    "title": "Free Trial Kelas + Diskon 30% Spesial Rumbasha!",
+    "placeholder": "08xx xxxx xxxx",
+    "fieldLabel": "Nomor WhatsApp",
+    "submit": "Klaim Sekarang",
+    "required": "Nomor WhatsApp wajib diisi",
+    "invalid": "Format nomor tidak valid (contoh: 081234567890)",
+    "success": "Terima kasih! Admin Rumbasha akan menghubungi via WhatsApp.",
+    "failed": "Gagal mengirim. Silakan coba lagi atau chat admin."
+  },
+  "quickLinks": {
+    "sd": {
+      "title": "Fondasi Kuat Sejak Kelas 4 SD",
+      "cta": "Lihat Program SD"
+    },
+    "smp": {
+      "title": "Persiapan TKA dan Seleksi SMA Favorit",
+      "cta": "Lihat Program SMP"
+    },
+    "consult": {
+      "title": "Konsultasi Pilih SMA dan Jalur SPMB",
+      "cta": "Jadwalkan Konsultasi"
+    }
+  },
+  "schools": {
+    "title": "Asal Sekolah Murid Rumbasha",
+    "subtitle": "Murid Rumbasha datang dari sekolah di Bekasi dan Bogor"
+  },
+  "programs": {
+    "title": "Program belajar di Rumbasha",
+    "subtitle": "Pilih jenjang dulu, lalu lihat program yang tersedia.",
+    "tabs": {
+      "sd": "Pra SD & SD",
+      "smp": "SMP",
+      "sma": "SMA"
+    }
+  },
+  "benefits": {
+    "banner": "Rumbasha membantu anak Anda unggul, dari SD sampai SMA favorit.",
+    "desc": "Program belajar Rumbasha dirancang supaya anak memahami materi, bukan sekadar menghafal. Manfaatnya terasa di rapor, saat TKA, sampai seleksi masuk SMA."
+  },
+  "stats": {
+    "eyebrow": "Bukti, Bukan Janji",
+    "title": "Ribuan murid Rumbasha sudah duduk di SMA favoritnya",
+    "note": "Angka diterima dihitung dari data alumni setiap tahun ajaran, bukan perkiraan.",
+    "items": {
+      "accepted": "Masuk SMA favorit 2026",
+      "firstChoice": "Diterima di pilihan pertama",
+      "alumni": "Alumni Rumbasha",
+      "branches": "Cabang di 6 kota"
+    }
+  },
+  "stories": {
+    "title": "Cerita dari kelas",
+    "featured": "Lihat Cara Rumbasha Membantu Anak Belajar",
+    "caption": "Kisah Sukses Murid Rumbasha"
+  },
+  "activities": {
+    "title": "Aktivitas belajar di"
+  },
+  "appSection": {
+    "eyebrow": "Aplikasi Rumbasha",
+    "title": "Lanjutkan belajar di aplikasi Rumbasha",
+    "desc": "Belajar tidak berhenti di ruang kelas. Lewat aplikasi Rumbasha, murid bisa membuka lagi modul terakhir, latihan soal harian, ikut tryout, dan memantau peringkatnya dari rumah.",
+    "features": {
+      "module": {
+        "title": "Modul pembelajaran",
+        "desc": "Materi per bab, bisa diulang"
+      },
+      "quiz": {
+        "title": "Daily Quiz",
+        "desc": "Latihan singkat setiap hari"
+      },
+      "tryout": {
+        "title": "Uji Kom & Tryout",
+        "desc": "Simulasi ujian secara online"
+      },
+      "rank": {
+        "title": "Peringkat & poin",
+        "desc": "Pantau progres belajar murid"
+      }
+    },
+    "cta": "Coba Quiz Trial Gratis",
+    "note": "Masuk dengan akun murid yang didapat saat mendaftar di Rumbasha.",
+    "phone": {
+      "promo": "Promo November",
+      "promoTitle": "Diskon 30% Paket Intensif Masuk SMA",
+      "dailyQuiz": "Daily Quiz hari ini",
+      "dailyQuizMeta": "2x gratis · 10 soal",
+      "rank": "Peringkat #12",
+      "rankMeta": "Naik 3 peringkat",
+      "myPackage": "Paket kamu",
+      "renew": "Perpanjang"
+    }
+  },
+  "branches": {
+    "title": "Temukan Cabang Terdekat di Kotamu"
+  },
+  "cta": {
+    "eyebrow": "Pendaftaran TA 2026/2027 Dibuka",
+    "title": "Siap melangkah ke SMA favorit pilihanmu?",
+    "desc": "Mulai dengan kelas trial gratis. Rasakan dulu cara belajarnya, baru putuskan.",
+    "quotaTitle": "Kuota terbatas",
+    "quotaDesc": "Maksimal 10 murid per kelas"
+  },
+  "faq": {
+    "eyebrow": "FAQ",
+    "title": "Paling sering ditanyakan",
+    "titlePricing": "Pertanyaan seputar paket",
+    "desc": "Belum menemukan jawabannya? Tim admin kami siap membantu setiap hari."
+  },
+  "footer": {
+    "tagline": "Bimbel SD, SMP & SMA dengan kelas kecil, pengajar tetap, dan laporan rutin ke orang tua.",
+    "program": "Program",
+    "programLinks": {
+      "prasd": "Calistung Pra SD",
+      "sd": "Kelas Reguler SD",
+      "smp": "Kelas Reguler SMP",
+      "privat": "Les Privat",
+      "quiz": "Quiz Trial Gratis"
+    },
+    "company": "Rumbasha",
+    "companyLinks": {
+      "about": "Tentang Kami",
+      "facility": "Fasilitas",
+      "branches": "Cabang & Lokasi",
+      "alumni": "Kisah Alumni"
+    },
+    "help": "Bantuan",
+    "helpLinks": {
+      "faq": "FAQ",
+      "contact": "Hubungi Kami",
+      "terms": "Syarat & Ketentuan",
+      "privacy": "Kebijakan Privasi"
+    },
+    "contact": "Kontak",
+    "area": "Kab. Bekasi & Kab. Bogor",
+    "copyright": "© {{year}} Rumbasha Learning Center. Hak cipta dilindungi.",
+    "bottomRight": "Bimbel SD · SMP · SMA"
+  },
+  "pricing": {
+    "chooseLabel": "Pilih jenjang atau program",
+    "tabs": {
+      "sd": "Pra SD & SD",
+      "smp": "SMP",
+      "sma": "SMA",
+      "elearning": "E-Learning"
+    },
+    "popular": "Paling banyak dipilih",
+    "choose": "Pilih Paket {{name}}",
+    "contents": "Isi Paket",
+    "priceNote": "Biaya tidak dicantumkan karena menyesuaikan cabang, jadwal, dan jumlah pertemuan. Admin akan mengirim rincian biaya setelah Anda memilih paket.",
+    "compareTitle": "Bandingkan paket",
+    "compareDesc": "Lihat perbedaan isi tiap paket {{level}} sebelum memilih.",
+    "feature": "Fitur",
+    "stepsTitle": "Cara bergabung",
+    "stepsDesc": "Tiga langkah dari pilih paket sampai mulai belajar di cabang.",
+    "steps": {
+      "1": {
+        "title": "Pilih jenjang & paket",
+        "desc": "Tentukan jenjang dan paket yang sesuai. Admin siap bantu lewat WhatsApp."
+      },
+      "2": {
+        "title": "Ikut kelas trial gratis",
+        "desc": "Rasakan cara belajar di Rumbasha dulu sebelum mendaftar."
+      },
+      "3": {
+        "title": "Daftar & mulai belajar",
+        "desc": "Admin mengirim rincian biaya, jadwal, dan cabang. Murid langsung masuk kelas."
+      }
+    },
+    "waMessage": "Halo Admin Rumbasha, saya tertarik dengan paket {{name}}. Boleh minta info biaya dan jadwalnya?",
+    "perMonth": "bulan"
+  },
+  "alumniPage": {
+    "eyebrow": "Bukti, Bukan Janji",
+    "title": "Kisah alumni Rumbasha yang menginspirasi",
+    "desc": "Dari bingung memilih SMA sampai diterima di sekolah impian. Dengarkan cerita mereka langsung.",
+    "testimonialsTitle": "Kata mereka tentang Rumbasha",
+    "filterAll": "Semua",
+    "student": "Murid Rumbasha"
+  },
+  "story": {
+    "back": "Kembali ke Kisah Alumni",
+    "notFound": "Kisah tidak ditemukan.",
+    "initialScore": "Skor tes awal",
+    "school": "Diterima di",
+    "branch": "Cabang"
+  },
+  "program": {
+    "comingTitle": "Halaman Program {{level}} segera hadir",
+    "comingDesc": "Sementara itu, lihat isi paket {{level}} di halaman Paket Belajar atau konsultasikan langsung dengan admin.",
+    "seePackages": "Lihat Paket Belajar"
+  },
+  "login": {
+    "title": "Masuk ke akunmu",
+    "subtitle": "Akun dibuat admin Rumbasha saat kamu daftar paket.",
+    "identifier": "Email atau No. HP",
+    "identifierPlaceholder": "nama@email.com",
+    "password": "Kata sandi",
+    "remember": "Ingat saya",
+    "forgot": "Lupa kata sandi?",
+    "forgotInfo": "Silakan hubungi admin cabang untuk reset kata sandi.",
+    "submit": "Masuk",
+    "or": "atau",
+    "tryQuiz": "Coba quiz gratis",
+    "demoTitle": "Akun Demo (Preview)",
+    "student": "Siswa",
+    "admin": "Admin",
+    "passwordLabel": "sandi",
+    "needHelp": "Butuh bantuan?",
+    "sideTitle": "Modul, quiz, dan tryout dalam satu akun.",
+    "sideDesc": "Untuk siswa SD dan SMP Rumbasha.",
+    "required": "Wajib diisi",
+    "success": "Berhasil masuk. Selamat belajar!",
+    "failed": "Email/No. HP atau kata sandi salah."
+  },
+  "quiz": {
+    "title": "Quiz Trial Gratis",
+    "desc": "Kerjakan 5 soal singkat untuk mengukur kesiapanmu. Gratis, tanpa akun.",
+    "question": "Soal {{current}} dari {{total}}",
+    "next": "Lanjut",
+    "finish": "Selesai",
+    "resultTitle": "Skor kamu: {{score}}/{{total}}",
+    "resultDesc": "Mau hasil belajar yang lebih baik? Ikut kelas trial gratis di Rumbasha.",
+    "retry": "Ulangi Quiz"
+  },
+  "dashboard": {
+    "hello": "Halo, {{name}} 👋",
+    "role": {
+      "student": "Siswa",
+      "admin": "Admin",
+      "super_admin": "Super Admin"
+    },
+    "logout": "Keluar",
+    "points": "Poin",
+    "rank": "Peringkat",
+    "package": "Paket aktif",
+    "dailyQuiz": "Daily Quiz",
+    "modules": "Modul terakhir",
+    "leads": "Lead WhatsApp masuk",
+    "students": "Total murid",
+    "adminNote": "Ini halaman demo. Hubungkan ke backend melalui VITE_API_BASE_URL."
+  },
+  "notFound": {
+    "title": "Halaman tidak ditemukan",
+    "desc": "Maaf, halaman yang kamu cari tidak tersedia."
+  }
+}

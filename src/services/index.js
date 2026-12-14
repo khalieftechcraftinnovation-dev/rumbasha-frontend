@@ -1,0 +1,21 @@
+// Service per domain, mengikuti docs/swagger. Setiap fungsi mengembalikan `data` dari response;
+// daftar berpaginasi mengembalikan { data, meta }.
+// Konten situs (paket, FAQ, alumni, dll.) ada di src/content — tidak lewat API.
+export * from './endpoints/announcement'
+export * from './endpoints/auth'
+export * from './endpoints/coin'
+export * from './endpoints/dailyQuiz'
+export * from './endpoints/dashboard'
+export * from './endpoints/image'
+export * from './endpoints/landingPage'
+export * from './endpoints/leaderboard'
+export * from './endpoints/learningModule'
+export * from './endpoints/masterData'
+export * from './endpoints/mockOnly'
+export * from './endpoints/question'
+export * from './endpoints/quizzes'
+export * from './endpoints/report'
+export * from './endpoints/subscription'
+export * from './endpoints/task'
+export * from './endpoints/trialQuiz'
+export * from './endpoints/user'
