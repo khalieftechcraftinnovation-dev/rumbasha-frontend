@@ -14,6 +14,7 @@ import {
   useMaterials
 } from '@/shared/student/data'
 import { printMaterial } from '@/shared/student/print'
+import { useStudent } from '@/shared/student/profile'
 import { Bar, Cover, TutorCard } from '@/shared/student/ui'
 import { Avatar, Button, ColorIcon, cx, Icon, Logo, Rumbi, SectionHead } from '@/shared/ui'
 import { Card } from '@/shared/ui'
@@ -559,14 +560,13 @@ const MENU = [
 ]
 
 export default function Home() {
-  const user = useDb('sUser')
+  const user = useStudent()
   const history = useDb('sHistory')
   const unread = useDb('sNotifications').filter((n) => n.unread).length
   const materials = useMaterials()
   const groups = babGroups(materials)
   const last = recentModules(materials, history)[0] ?? materials[0]
-  const me = useDb('sBoards').daily.me
-  const days = daysUntil(user.planUntil)
+  const days = user.daysLeft ?? (user.planUntil ? daysUntil(user.planUntil) : 0)
 
   const recommended = STATIC.recommended
     .map((r) => {
@@ -595,7 +595,7 @@ export default function Home() {
             {unread > 0 && <span className="bell-dot-mark" />}
           </Link>
           <Link to="/student/profile" aria-label="Profil">
-            <Avatar n={user.avatar} className="top-avatar" />
+            <Avatar n={user.avatar} src={user.photo} className="top-avatar" />
           </Link>
         </div>
       </div>
@@ -609,13 +609,13 @@ export default function Home() {
           </Link>
           <h1 className="hello">Halo, {user.name.split(' ')[0]}</h1>
           <p className="hello-sub">
-            Kelas {user.grade}
+            {user.grade && `Kelas ${user.grade}`}
             {user.target && ` · target ${user.target}`}
           </p>
           <div className="minis">
             {[
-              ['tile-accent', 'trophy', `#${me.rank}`, 'Peringkat'],
-              ['tile-primary', 'star', num(me.score), 'Poin'],
+              ['tile-accent', 'trophy', user.stats.rank ? `#${user.stats.rank}` : '–', 'Peringkat'],
+              ['tile-primary', 'star', num(user.stats.totalPoints), 'Poin'],
               ['tile-cream', 'coin', user.coin, 'Coin']
             ].map(([tone, icon, value, label]) => (
               <div key={label} className={cx('mini', tone)}>
@@ -758,10 +758,12 @@ export default function Home() {
             <Card className="plan-card">
               <div className="plan-row">
                 <div>
-                  <p className="plan-name">{user.package}</p>
-                  <p className="plan-until">
-                    Aktif s/d {dayLabel(user.planUntil, true)} · {days} hari lagi
-                  </p>
+                  <p className="plan-name">{user.package || 'Belum ada paket'}</p>
+                  {user.planUntil && (
+                    <p className="plan-until">
+                      Aktif s/d {dayLabel(user.planUntil, true)} · {days} hari lagi
+                    </p>
+                  )}
                 </div>
                 <Link to="/student/plans" className="plan-extend">
                   Perpanjang

@@ -20,6 +20,8 @@ export const storage = {
       const raw = localStorage.getItem(USER_KEY) || sessionStorage.getItem(USER_KEY)
       return raw ? JSON.parse(raw) : null
     }),
+  /** Sesi disimpan permanen ("Ingat saya") atau hanya selama tab terbuka. */
+  isRemembered: () => safe(() => localStorage.getItem(REFRESH_KEY) !== null, false),
   getRefreshToken: () =>
     safe(() => localStorage.getItem(REFRESH_KEY) || sessionStorage.getItem(REFRESH_KEY)),
   setAuth: ({ access_token, refresh_token, user }, remember = true) =>

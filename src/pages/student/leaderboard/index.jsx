@@ -3,6 +3,7 @@ import styled from 'styled-components'
 import { MAPEL } from '@/shared/curriculum'
 import { useDb } from '@/shared/store'
 import { num, STATIC } from '@/shared/student/data'
+import { useStudent } from '@/shared/student/profile'
 import { MyStats, StudentPage } from '@/shared/student/ui'
 import { Avatar, cx, Empty, Icon, Rumbi, Segment, useQuery } from '@/shared/ui'
 import { up } from '@/styles/theme'
@@ -254,7 +255,7 @@ const TIERS = [
 export default function Leaderboard() {
   const q = useQuery()
   const boards = useDb('sBoards')
-  const user = useDb('sUser')
+  const user = useStudent()
   const students = useDb('users')
   const quizzes = useDb('quizzes')
   const quiz = quizzes.find((z) => String(z.id) === q.get('quiz'))
@@ -415,7 +416,7 @@ export default function Leaderboard() {
         )}
         <div className="me-bar">
           <span className="me-place">{me.place}</span>
-          <Avatar n={user.avatar} className="me-avatar" />
+          <Avatar n={user.avatar} src={user.photo} className="me-avatar" />
           <div className="me-body">
             <p className="me-name">Kamu · {user.name}</p>
             <p className="me-delta">

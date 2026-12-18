@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 
-import NotFoundPage from '@/pages/landing/not-found'
 import { StudentPage } from '@/shared/student/ui'
 import { Button, cx, Icon, Rumbi } from '@/shared/ui'
 import { Card } from '@/shared/ui'
@@ -175,8 +174,8 @@ const BACK = {
 }
 
 export default function Result() {
-  const result = useResult()
-  if (!result) return <NotFoundPage overlay />
+  const { result, gate } = useResult()
+  if (gate) return gate
   const { stats } = result
   const cells = [
     ['Benar', stats.benar],

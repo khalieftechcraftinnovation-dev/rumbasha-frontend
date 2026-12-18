@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
 
+import { errorText } from '@/shared/admin/apiHelpers'
 import QuestionBody from '@/shared/components/Question'
 import { saveAttempt, submitAttempt } from '@/shared/student/actions'
+import { isAnsweredTf, recordTiming, submitDailyQuiz } from '@/shared/student/dailyQuiz'
 import { clock } from '@/shared/student/data'
 import { rumathAnswer, rumathLayout } from '@/shared/student/rumath'
 import { Button, cx, Dialog, Icon, Logo } from '@/shared/ui'
@@ -205,6 +207,7 @@ const Wrapper = styled.div`
 `
 
 const isAnswered = (q, given) => {
+  if (q.type === 'tf') return isAnsweredTf(q, given)
   if (q.type === 'rumath') return rumathAnswer(rumathLayout(q.prompt), given ?? []) !== ''
   return given !== undefined && given !== ''
 }
@@ -215,7 +218,12 @@ export default function Session({ attempt }) {
   const [confirm, setConfirm] = useState(false)
   const [leave, setLeave] = useState(false)
   const [now, setNow] = useState(Date.now)
+  const [busy, setBusy] = useState(false)
+  const [submitError, setSubmitError] = useState('')
   const finished = useRef(false)
+  // Daily Quiz dari backend: tanpa timer, waktu dicatat per soal
+  const remote = Boolean(attempt.remote)
+  const since = useRef(Date.now())
   const { questions, answers, doubts } = attempt
   const q = questions[index]
   const remaining = Math.max(
@@ -225,11 +233,34 @@ export default function Session({ attempt }) {
   const answered = questions.filter((item, i) => isAnswered(item, answers[i])).length
   const last = index === questions.length - 1
 
-  const finish = () => {
+  // Tambahkan lama di soal yang sedang dibuka ke catatan waktunya, lalu mulai hitung ulang
+  const flushTiming = (answeredNow = false) => {
+    if (!remote) return
+    const at = Date.now()
+    recordTiming(attempt.id, index, { spentMs: at - since.current, answered: answeredNow })
+    since.current = at
+  }
+
+  const finish = async () => {
     if (finished.current) return
     finished.current = true
-    const id = submitAttempt(attempt.id)
-    navigate(`/student/results/${id}`, { replace: true })
+    if (!remote) {
+      const id = submitAttempt(attempt.id)
+      navigate(`/student/results/${id}`, { replace: true })
+      return
+    }
+    setBusy(true)
+    setSubmitError('')
+    try {
+      flushTiming()
+      const id = await submitDailyQuiz(attempt.id)
+      navigate(`/student/results/${id}`, { replace: true })
+    } catch (e) {
+      // Jawaban tetap tersimpan, siswa bisa mencoba mengumpulkan lagi
+      finished.current = false
+      setBusy(false)
+      setSubmitError(errorText(e))
+    }
   }
   const finishRef = useRef(finish)
   finishRef.current = finish
@@ -239,16 +270,20 @@ export default function Session({ attempt }) {
     return () => clearInterval(timer)
   }, [])
   useEffect(() => {
-    if (remaining === 0) finishRef.current()
-  }, [remaining])
+    if (!remote && remaining === 0) finishRef.current()
+  }, [remaining, remote])
 
-  const setAnswer = (value) => saveAttempt(attempt.id, { answers: { ...answers, [index]: value } })
+  const setAnswer = (value) => {
+    saveAttempt(attempt.id, { answers: { ...answers, [index]: value } })
+    if (remote) recordTiming(attempt.id, index, { answered: true })
+  }
   const doubt = doubts.includes(index)
   const toggleDoubt = () =>
     saveAttempt(attempt.id, {
       doubts: doubt ? doubts.filter((d) => d !== index) : [...doubts, index]
     })
   const go = (i) => {
+    flushTiming()
     setIndex(i)
     window.scrollTo(0, 0)
   }
@@ -299,10 +334,12 @@ export default function Session({ attempt }) {
                 />
               </div>
             </div>
-            <span className="quiz-timer" aria-label="Sisa waktu">
-              <Icon name="timer" className="quiz-timer-icon" />
-              {clock(remaining)}
-            </span>
+            {!remote && (
+              <span className="quiz-timer" aria-label="Sisa waktu">
+                <Icon name="timer" className="quiz-timer-icon" />
+                {clock(remaining)}
+              </span>
+            )}
           </div>
           {q.type === 'rumath' ? (
             <h1 className="quiz-prompt">Isi kotaknya</h1>
@@ -362,13 +399,15 @@ export default function Session({ attempt }) {
         onClose={() => setConfirm(false)}
         size="sm"
         title="Kumpulkan jawaban?"
-        description={`${answered} dari ${questions.length} soal terjawab${doubts.length ? `, ${doubts.length} masih ditandai ragu` : ''}. Setelah dikumpulkan, jawaban tidak bisa diubah.`}
+        description={`${answered} dari ${questions.length} soal terjawab${doubts.length ? `, ${doubts.length} masih ditandai ragu` : ''}. Setelah dikumpulkan, jawaban tidak bisa diubah.${submitError ? ` Gagal mengumpulkan: ${submitError}` : ''}`}
         footer={
           <>
-            <Button variant="outline" onClick={() => setConfirm(false)}>
+            <Button variant="outline" disabled={busy} onClick={() => setConfirm(false)}>
               Cek lagi
             </Button>
-            <Button onClick={finish}>Kumpulkan</Button>
+            <Button disabled={busy} onClick={finish}>
+              {busy ? 'Mengumpulkan…' : 'Kumpulkan'}
+            </Button>
           </>
         }
       />
@@ -377,7 +416,11 @@ export default function Session({ attempt }) {
         onClose={() => setLeave(false)}
         size="sm"
         title="Keluar dari quiz?"
-        description="Waktu tetap berjalan. Jawabanmu tersimpan dan bisa dilanjutkan selama waktu masih ada."
+        description={
+          remote
+            ? 'Jawabanmu tersimpan di perangkat ini dan bisa dilanjutkan. Daily Quiz tidak dibatasi waktu.'
+            : 'Waktu tetap berjalan. Jawabanmu tersimpan dan bisa dilanjutkan selama waktu masih ada.'
+        }
         footer={
           <>
             <Button variant="outline" onClick={() => setLeave(false)}>

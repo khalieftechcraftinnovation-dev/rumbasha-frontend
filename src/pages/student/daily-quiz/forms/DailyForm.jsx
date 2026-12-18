@@ -2,29 +2,17 @@ import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import styled from 'styled-components'
 
-import { CURRICULUM, MAPEL } from '@/shared/curriculum'
-import { useDb } from '@/shared/store'
-import { startDaily } from '@/shared/student/actions'
-import {
-  DAILY_COUNT,
-  DAILY_MINUTES,
-  dailyUsed,
-  EXTRA_COST,
-  firstName,
-  FREE_DAILY,
-  STATIC
-} from '@/shared/student/data'
+import useFetch from '@/hooks/useFetch'
+import { dailyQuizService } from '@/services'
+import { errorText } from '@/shared/admin/apiHelpers'
+import { useLevel } from '@/shared/admin/usePlacementOptions'
+import { LEVELS, startDailyQuiz, TOTALS } from '@/shared/student/dailyQuiz'
 import { MapelPicker } from '@/shared/student/ui'
 import { Button, cx, Dialog, Field, Icon, Rumbi, Select } from '@/shared/ui'
 import { transition } from '@/styles/mixins'
 import { hover, up } from '@/styles/theme'
 
 import Stars from '../components/Stars'
-
-const Hint = styled.span`
-  font-weight: 400;
-  color: ${({ theme }) => theme.colors.subtle};
-`
 
 const Wrapper = styled.div`
   .pick-title {
@@ -133,6 +121,12 @@ const Wrapper = styled.div`
     font-weight: 600;
     color: ${({ theme }) => theme.colors.destructiveInk};
   }
+  .hint {
+    margin-top: 6px;
+    font-size: 12px;
+    line-height: ${1 / 0.75};
+    color: ${({ theme }) => theme.colors.subtle};
+  }
   .start {
     margin-top: 24px;
     width: 100%;
@@ -211,117 +205,187 @@ const Wrapper = styled.div`
   }
 `
 
-const LEVELS = [
-  { name: 'Mudah', stars: 1, hint: 'soal dasar' },
-  { name: 'Sedang', stars: 2, hint: 'campuran' },
-  { name: 'Sulit', stars: 3, hint: 'soal cerita' }
-]
+const labelOf = (options, value) => options.find((o) => o.value === value)?.label
 
-export default function DailyForm() {
+/** quota: { freeLeft, cost, coin, used } dari halaman; nilai yang belum diketahui berupa null. */
+export default function DailyForm({ quota }) {
   const [params] = useSearchParams()
   const navigate = useNavigate()
-  const user = useDb('sUser')
-  const history = useDb('sHistory')
-  const used = dailyUsed(history)
-  const free = Math.max(0, FREE_DAILY - used)
-
-  const initialMapel = MAPEL.includes(params.get('mapel')) ? params.get('mapel') : 'Matematika'
-  const pickBidang = (mapel, name) =>
-    CURRICULUM[mapel].find((b) => b.name === name) ?? CURRICULUM[mapel][0]
-  const [mapel, setMapel] = useState(initialMapel)
-  const [bidang, setBidang] = useState(() => pickBidang(initialMapel, params.get('bidang')).name)
-  const babs = pickBidang(mapel, bidang).bab
-  const [bab, setBab] = useState(() => {
-    const wanted = params.get('bab')
-    const list = pickBidang(initialMapel, params.get('bidang')).bab
-    return (list.find((b) => b.name === wanted) ?? list[0]).name
-  })
-  const [subbab, setSubbab] = useState('')
-  const [topik, setTopik] = useState('')
-  const [level, setLevel] = useState(() =>
-    LEVELS.some((l) => l.name === params.get('level')) ? params.get('level') : 'Mudah'
+  const [pick, setPick] = useState({})
+  const [level, setLevel] = useState(
+    () => LEVELS.find((l) => l.name === params.get('level')) ?? LEVELS[0]
   )
+  const [total, setTotal] = useState(TOTALS[0])
   const [confirm, setConfirm] = useState(false)
+  const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  const chooseBidang = (name, m = mapel) => {
-    setBidang(name)
-    setBab(pickBidang(m, name).bab[0].name)
-    setSubbab('')
-  }
-  const start = () => {
+  // Pilihan yang belum disentuh mengikuti bawaan: kelas default backend, mapel dan bidang pertama,
+  // atau nama dari alamat halaman (?mapel=&bidang=&bab=).
+  const grades = useFetch(() => dailyQuizService.gradeOptions(), [])
+  const gradeRows = (grades.data ?? []).map((g) => ({
+    value: g.id ?? g.value,
+    label: g.name,
+    row: g
+  }))
+  const gradeId = pick.grade_id ?? (gradeRows.find((g) => g.row.is_default) ?? gradeRows[0])?.value
+  const grade = gradeRows.find((g) => g.value === gradeId)?.row
+
+  const subjects = useLevel(
+    'subject',
+    { grade_id: gradeId, education_level_id: grade?.education_level_id },
+    Boolean(gradeId)
+  )
+  const named = (options, name) => options.find((o) => o.label === name)?.value
+  const subjectId =
+    pick.subject_id ?? named(subjects.options, params.get('mapel')) ?? subjects.options[0]?.value
+  const fields = useLevel('subject_field', { subject_id: subjectId }, Boolean(subjectId))
+  const fieldId =
+    pick.subject_field_id ?? named(fields.options, params.get('bidang')) ?? fields.options[0]?.value
+  const chapters = useLevel('chapter', { subject_field_id: fieldId }, Boolean(fieldId))
+  // null = siswa memilih "Semua", jadi nama bab dari alamat halaman tidak dipakai lagi
+  const chapterId =
+    pick.chapter_id === null
+      ? undefined
+      : (pick.chapter_id ?? named(chapters.options, params.get('bab')))
+  const subchapters = useLevel('subchapter', { chapter_id: chapterId }, Boolean(chapterId))
+  const subchapterId = pick.subchapter_id
+  const topics = useLevel('topic', { subchapter_id: subchapterId }, Boolean(subchapterId))
+  const topicId = pick.topic_id
+
+  // Mengubah satu tingkat mengosongkan tingkat di bawahnya
+  const ORDER = [
+    'grade_id',
+    'subject_id',
+    'subject_field_id',
+    'chapter_id',
+    'subchapter_id',
+    'topic_id'
+  ]
+  const choose = (key, value) =>
+    setPick((p) => ({
+      ...Object.fromEntries(ORDER.slice(0, ORDER.indexOf(key)).map((k) => [k, p[k]])),
+      [key]: value || null
+    }))
+
+  const title = [
+    labelOf(topics.options, topicId) ??
+      labelOf(subchapters.options, subchapterId) ??
+      labelOf(chapters.options, chapterId) ??
+      labelOf(fields.options, fieldId),
+    level.name
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  const ready = Boolean(subjectId && fieldId)
+  const loadError = grades.error ?? subjects.error ?? fields.error
+
+  const start = async () => {
     setConfirm(false)
-    const res = startDaily({ mapel, bidang, bab, subbab, topik, level })
-    if (res.error) setError(res.error)
-    else navigate(`/student/quiz/${res.id}`)
+    setBusy(true)
+    setError('')
+    try {
+      const placement = Object.fromEntries(
+        Object.entries({
+          grade_id: gradeId,
+          subject_id: subjectId,
+          subject_field_id: fieldId,
+          chapter_id: chapterId,
+          subchapter_id: subchapterId,
+          topic_id: topicId
+        }).filter(([, v]) => v)
+      )
+      const res = await startDailyQuiz({ placement, difficulty: level.value, total, title })
+      navigate(res.submitted ? `/student/results/${res.id}` : `/student/quiz/${res.id}`)
+    } catch (e) {
+      setError(
+        e.status === 402 ? `Coin kamu kurang untuk quiz tambahan. ${errorText(e)}` : errorText(e)
+      )
+    } finally {
+      setBusy(false)
+    }
   }
-  const optional = (text) => <Hint>{text}</Hint>
+
+  const free = quota.freeLeft
+  const jatah = free === null ? 'Sesuai jatah' : free > 0 ? 'Gratis' : `${quota.cost ?? '?'} coin`
+  const short = free === 0 && quota.cost !== null && quota.coin !== null && quota.coin < quota.cost
 
   return (
     <Wrapper className="page-content">
       <p className="pick-title">Pilih materi</p>
-      <p className="pick-sub">
-        {DAILY_COUNT} soal · {DAILY_MINUTES} menit
-      </p>
+      <p className="pick-sub">{total} soal · tanpa batas waktu</p>
+      <div className="fields">
+        <Field label="Kelas" htmlFor="kelas">
+          <Select
+            id="kelas"
+            value={gradeId}
+            onChange={(e) => choose('grade_id', e.target.value)}
+            options={gradeRows}
+            disabled={grades.loading}
+          />
+        </Field>
+      </div>
       <p className="group-title">Mapel</p>
       <MapelPicker
         compact
         className="picker"
-        items={MAPEL}
-        value={mapel}
-        onSelect={(m) => {
-          setMapel(m)
-          chooseBidang(CURRICULUM[m][0].name, m)
-        }}
+        items={subjects.options.map((o) => o.label)}
+        value={labelOf(subjects.options, subjectId)}
+        onSelect={(name) => choose('subject_id', named(subjects.options, name))}
       />
+      {!subjects.loading && gradeId && subjects.options.length === 0 && (
+        <p className="hint">Belum ada mapel untuk kelas ini.</p>
+      )}
       <div className="fields">
         <Field label="Bidang materi" htmlFor="bidang">
           <Select
             id="bidang"
-            value={bidang}
-            onChange={(e) => chooseBidang(e.target.value)}
-            options={CURRICULUM[mapel].map((b) => b.name)}
+            value={fieldId}
+            onChange={(e) => choose('subject_field_id', e.target.value)}
+            options={fields.options}
+            disabled={!subjectId}
           />
         </Field>
         <Field label="Bab" htmlFor="bab">
           <Select
             id="bab"
-            value={bab}
-            onChange={(e) => {
-              setBab(e.target.value)
-              setSubbab('')
-            }}
-            options={babs.map((b) => b.name)}
+            value={chapterId}
+            onChange={(e) => choose('chapter_id', e.target.value)}
+            placeholder="Semua"
+            options={chapters.options}
+            disabled={!fieldId}
           />
         </Field>
-        <Field label={optional('Sub bab (opsional)')} htmlFor="subbab">
+        <Field label="Sub bab" htmlFor="subbab">
           <Select
             id="subbab"
-            value={subbab}
-            onChange={(e) => setSubbab(e.target.value)}
+            value={subchapterId}
+            onChange={(e) => choose('subchapter_id', e.target.value)}
             placeholder="Semua"
-            options={STATIC.subBab[bab] ?? []}
+            options={subchapters.options}
+            disabled={!chapterId}
           />
         </Field>
-        <Field label={optional('Topik (opsional)')} htmlFor="topik">
+        <Field label="Topik" htmlFor="topik">
           <Select
             id="topik"
-            value={topik}
-            onChange={(e) => setTopik(e.target.value)}
+            value={topicId}
+            onChange={(e) => choose('topic_id', e.target.value)}
             placeholder="Semua"
-            options={['Konsep dasar', 'Soal hitungan', 'Soal cerita']}
+            options={topics.options}
+            disabled={!subchapterId}
           />
         </Field>
       </div>
       <p className="level-title">Level</p>
       <div className="levels">
         {LEVELS.map((l) => {
-          const on = l.name === level
+          const on = l.value === level.value
           return (
             <button
-              key={l.name}
+              key={l.value}
               type="button"
-              onClick={() => setLevel(l.name)}
+              onClick={() => setLevel(l)}
               aria-pressed={on}
               className={cx('level', on ? 'is-on' : 'is-off')}
             >
@@ -333,33 +397,50 @@ export default function DailyForm() {
           )
         })}
       </div>
-      {error && <p className="error">{error}</p>}
+      <p className="level-title">Jumlah soal</p>
+      <div className="levels">
+        {TOTALS.map((n) => {
+          const on = n === total
+          return (
+            <button
+              key={n}
+              type="button"
+              onClick={() => setTotal(n)}
+              aria-pressed={on}
+              className={cx('level', on ? 'is-on' : 'is-off')}
+            >
+              <p className="level-name">{n} soal</p>
+              <span className={cx('level-radio', on ? 'is-on' : 'is-off')} />
+            </button>
+          )
+        })}
+      </div>
+      {(error || loadError) && <p className="error">{error || errorText(loadError)}</p>}
       <Button
         variant="accent"
         size="lg"
         className="start"
+        disabled={!ready || busy}
         onClick={() => {
           setError('')
           setConfirm(true)
         }}
       >
-        <Icon name="zap" /> Mulai Daily Quiz
+        <Icon name="zap" /> {busy ? 'Menyiapkan soal…' : 'Mulai Daily Quiz'}
       </Button>
       <Dialog open={confirm} onClose={() => setConfirm(false)} size="sm">
         <div className="confirm-head">
           <Rumbi pose="waktu" className="confirm-rumbi" />
           <div>
-            <p className="confirm-title">Siap mulai, {firstName(user)}?</p>
-            <p className="confirm-sub">
-              {bab} · level {level}
-            </p>
+            <p className="confirm-title">Siap mulai?</p>
+            <p className="confirm-sub">{title}</p>
           </div>
         </div>
         <div className="facts">
           {[
-            ['Soal', DAILY_COUNT, 'fact is-first'],
-            ['Waktu', `${DAILY_MINUTES} menit`, 'fact is-middle'],
-            [`Jatah ke-${used + 1}`, free > 0 ? 'Gratis' : `${EXTRA_COST} coin`, 'fact is-last']
+            ['Soal', total, 'fact is-first'],
+            ['Waktu', 'Bebas', 'fact is-middle'],
+            [free === null ? 'Jatah' : `Jatah ke-${quota.used + 1}`, jatah, 'fact is-last']
           ].map(([k, v, pad]) => (
             <div key={k} className={pad}>
               <p className="fact-label">{k}</p>
@@ -369,10 +450,10 @@ export default function DailyForm() {
         </div>
         <p className="confirm-note">
           Soal diambil acak dari bank soal. Setelah dikumpulkan, jawaban tidak bisa diubah. Poinnya
-          masuk ke peringkat global.
+          masuk ke peringkat Daily Quiz bulan ini.
         </p>
-        {free <= 0 && user.coin < EXTRA_COST && (
-          <p className="confirm-warn">Coin kamu {user.coin}, kurang untuk quiz tambahan.</p>
+        {short && (
+          <p className="confirm-warn">Coin kamu {quota.coin}, kurang untuk quiz tambahan.</p>
         )}
         <Button variant="accent" size="lg" className="confirm-start" onClick={start}>
           Mulai quiz

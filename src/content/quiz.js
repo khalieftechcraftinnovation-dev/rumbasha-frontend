@@ -20,7 +20,6 @@ export const QUIZ_UI = {
   name: t('Nama lengkap', 'Full name'),
   namePh: t('Nama calon murid', "Student's name"),
   school: t('Asal sekolah', 'School'),
-  optional: t('Opsional.', 'Optional.'),
   phone: t('Nomor WhatsApp', 'WhatsApp number'),
   phoneHint: t(
     'Hasil quiz dan info kelas dikirim ke nomor ini.',

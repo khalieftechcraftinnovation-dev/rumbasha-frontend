@@ -112,7 +112,7 @@ const Wrapper = styled.div`
   }
 `
 
-export default function UserMenu({ name, sub, avatar, links }) {
+export default function UserMenu({ name, sub, avatar, photo, links }) {
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
   const { logout } = useAuth()
@@ -132,7 +132,7 @@ export default function UserMenu({ name, sub, avatar, links }) {
         aria-expanded={open}
         className="menu-trigger"
       >
-        <Avatar n={avatar} className="menu-avatar" />
+        <Avatar n={avatar} src={photo} className="menu-avatar" />
         <span className="menu-who">
           <span className="menu-name">{name}</span>
           <span className="menu-sub">{sub}</span>

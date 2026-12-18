@@ -6,6 +6,7 @@ import styled from 'styled-components'
 import { useDb } from '@/shared/store'
 import { useMaterials } from '@/shared/student/data'
 import { pdfBlocks } from '@/shared/student/pdf'
+import { useStudent } from '@/shared/student/profile'
 import { Cover, StudentPage, TutorCard, useVideos, VideoThumb } from '@/shared/student/ui'
 import { Empty, Icon, Segment, useQuery } from '@/shared/ui'
 import { hover } from '@/styles/theme'
@@ -138,7 +139,7 @@ export default function Search() {
   const navigate = useNavigate()
   const term = q.get('q').trim()
   const type = q.get('tipe')
-  const user = useDb('sUser')
+  const user = useStudent()
   const materials = useMaterials().filter((m) => m.jenjang === user.jenjang)
   const quizzes = useDb('quizzes')
   const videos = useVideos()

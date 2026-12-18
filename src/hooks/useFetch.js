@@ -8,14 +8,18 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 export default function useFetch(fetcher, deps = []) {
   const [state, setState] = useState({ data: null, loading: true, error: null })
   const mounted = useRef(true)
+  const latest = useRef(0)
 
   const run = useCallback(async () => {
+    const request = ++latest.current
+    // Hanya hasil dari pemanggilan terakhir yang dipakai
+    const current = () => mounted.current && request === latest.current
     setState((s) => ({ ...s, loading: true, error: null }))
     try {
       const data = await fetcher()
-      if (mounted.current) setState({ data, loading: false, error: null })
+      if (current()) setState({ data, loading: false, error: null })
     } catch (error) {
-      if (mounted.current) setState({ data: null, loading: false, error })
+      if (current()) setState({ data: null, loading: false, error })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps)

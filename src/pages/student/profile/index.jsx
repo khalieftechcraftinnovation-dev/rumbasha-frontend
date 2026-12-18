@@ -4,10 +4,12 @@ import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 
 import { useAuth } from '@/context/AuthContext'
-import { useDb } from '@/shared/store'
+import { errorText } from '@/shared/admin/apiHelpers'
+import ErrorNote from '@/shared/admin/components/ErrorNote'
 import { ADMIN_URL, dayLabel, daysUntil, num } from '@/shared/student/data'
+import { useStudentProfile } from '@/shared/student/profile'
 import { Bar, MyStats, StudentPage } from '@/shared/student/ui'
-import { Avatar, Badge, Icon } from '@/shared/ui'
+import { Avatar, Badge, Button, Icon } from '@/shared/ui'
 import { Card } from '@/shared/ui'
 import { hover, up } from '@/styles/theme'
 
@@ -195,6 +197,13 @@ const Wrapper = styled.div`
   .menu-row.is-full {
     width: 100%;
   }
+  .state {
+    margin-top: 24px;
+    color: ${({ theme }) => theme.colors.subtle};
+  }
+  .retry {
+    margin-top: 8px;
+  }
 `
 
 const Settings = styled(Link)`
@@ -209,11 +218,8 @@ const Settings = styled(Link)`
   }
 `
 
-const mask = (phone) =>
-  phone && phone.length > 7 ? `${phone.slice(0, 4)}-xxxx-${phone.slice(-4)}` : phone
-
 export default function Profile() {
-  const user = useDb('sUser')
+  const { user, loading, error, reload } = useStudentProfile()
   const { logout } = useAuth()
   const navigate = useNavigate()
   const [password, setPassword] = useState(false)
@@ -230,93 +236,120 @@ export default function Profile() {
     >
       <Wrapper className="page-content">
         <h1 className="profile-title">Profil</h1>
-        <div className="identity">
-          <Link
-            to="/student/profile/details?avatar=1"
-            aria-label="Ganti avatar"
-            className="identity-avatar"
-          >
-            <Avatar n={user.avatar} className="avatar" />
-            <span className="avatar-badge">
-              <Icon name="pencil" className="badge-icon" />
-            </span>
-          </Link>
-          <div className="identity-body">
-            <p className="identity-name">{user.name}</p>
-            <p className="identity-meta">
-              Kelas {user.grade} · {user.school}
-            </p>
-            <div className="identity-tags">
-              <Badge variant="outline">{user.package}</Badge>
-              {user.target && <Badge>Target {user.target}</Badge>}
-            </div>
+        {!user.ready && (
+          <div className="state">
+            {error && !loading ? (
+              <>
+                <ErrorNote>Gagal memuat profil: {errorText(error)}</ErrorNote>
+                <Button size="sm" onClick={() => reload()} className="retry">
+                  Coba lagi
+                </Button>
+              </>
+            ) : (
+              <p>Memuat profil…</p>
+            )}
           </div>
-          <Link to="/student/profile/details" className="identity-edit">
-            <Icon name="pencil" className="edit-icon" />
-            Edit
-          </Link>
-        </div>
-        <Card className="plan">
-          <div className="plan-row">
-            <div>
-              <p className="plan-name">Paket {user.package}</p>
-              <p className="plan-label">Coin</p>
-              <p className="plan-coin">{num(user.coin)}</p>
-            </div>
-            <div className="plan-side">
-              <Link to="/student/plans?tab=coin" className="plan-topup">
-                <Icon name="plus" className="topup-icon" />
-                Isi coin
+        )}
+        {user.ready && (
+          <>
+            <div className="identity">
+              <Link
+                to="/student/profile/details"
+                aria-label="Ganti foto profil"
+                className="identity-avatar"
+              >
+                <Avatar n={user.avatar} src={user.photo} className="avatar" />
+                <span className="avatar-badge">
+                  <Icon name="pencil" className="badge-icon" />
+                </span>
               </Link>
-              <p className="plan-label">Aktif sampai</p>
-              <p className="plan-until">{dayLabel(user.planUntil, true)}</p>
+              <div className="identity-body">
+                <p className="identity-name">{user.name}</p>
+                <p className="identity-meta">
+                  {[user.grade && `Kelas ${user.grade}`, user.school].filter(Boolean).join(' · ') ||
+                    user.username}
+                </p>
+                <div className="identity-tags">
+                  {user.package && <Badge variant="outline">{user.package}</Badge>}
+                  {user.target && <Badge>Target {user.target}</Badge>}
+                </div>
+              </div>
+              <Link to="/student/profile/details" className="identity-edit">
+                <Icon name="pencil" className="edit-icon" />
+                Edit
+              </Link>
             </div>
-          </div>
-          <Bar
-            value={Math.min(100, (daysUntil(user.planUntil) / 180) * 100)}
-            className="plan-bar"
-          />
-        </Card>
-        <div className="menu">
-          <Link to="/student/plans" className="menu-row">
-            <MenuText
-              icon="wallet"
-              title="Paket & Coin"
-              sub="Upgrade paket, isi coin, riwayat transaksi"
-            />
-          </Link>
-          <Link to="/student/profile/details" className="menu-row">
-            <MenuText icon="user" title="Data diri" sub="Nama, kelas, asal sekolah" />
-          </Link>
-          <Link to="/student/profile/details#ortu" className="menu-row">
-            <MenuText
-              icon="users"
-              title="Kontak orang tua / wali"
-              sub={`${user.parent.relation} · ${mask(user.parent.phone)}`}
-            />
-          </Link>
-          <Link to="/student/profile/history" className="menu-row">
-            <MenuText icon="history" title="Riwayat belajar" sub="Export PDF untuk orang tua" />
-          </Link>
-          <button type="button" onClick={() => setPassword(true)} className="menu-row is-full">
-            <MenuText icon="lock" title="Kata sandi" sub="Ubah kata sandi akun" />
-          </button>
-          <a href={ADMIN_URL} target="_blank" rel="noreferrer" className="menu-row">
-            <MenuText icon="circle-question-mark" title="Bantuan & masukan" />
-          </a>
-          <button
-            type="button"
-            onClick={() => {
-              logout()
-              navigate('/login')
-            }}
-            className="logout"
-          >
-            <Icon name="log-out" className="logout-icon" />
-            Keluar
-          </button>
-        </div>
-        <p className="version">Rumbasha 2.0.0 · preview</p>
+            <Card className="plan">
+              <div className="plan-row">
+                <div>
+                  <p className="plan-name">
+                    {user.package ? `Paket ${user.package}` : 'Belum ada paket'}
+                  </p>
+                  <p className="plan-label">Coin</p>
+                  <p className="plan-coin">{num(user.coin)}</p>
+                </div>
+                <div className="plan-side">
+                  <Link to="/student/plans?tab=coin" className="plan-topup">
+                    <Icon name="plus" className="topup-icon" />
+                    Isi coin
+                  </Link>
+                  {user.planUntil && (
+                    <>
+                      <p className="plan-label">Aktif sampai</p>
+                      <p className="plan-until">{dayLabel(user.planUntil, true)}</p>
+                    </>
+                  )}
+                </div>
+              </div>
+              {user.planUntil && (
+                <Bar
+                  value={Math.min(100, ((user.daysLeft ?? daysUntil(user.planUntil)) / 180) * 100)}
+                  className="plan-bar"
+                />
+              )}
+            </Card>
+            <div className="menu">
+              <Link to="/student/plans" className="menu-row">
+                <MenuText
+                  icon="wallet"
+                  title="Paket & Coin"
+                  sub="Upgrade paket, isi coin, riwayat transaksi"
+                />
+              </Link>
+              <Link to="/student/profile/details" className="menu-row">
+                <MenuText icon="user" title="Data diri" sub="Nama, email, nomor HP, foto" />
+              </Link>
+              <Link to="/student/profile/details#ortu" className="menu-row">
+                <MenuText
+                  icon="users"
+                  title="Kontak orang tua / wali"
+                  sub={user.parentPhoneMasked || 'Belum diisi'}
+                />
+              </Link>
+              <Link to="/student/profile/history" className="menu-row">
+                <MenuText icon="history" title="Riwayat belajar" sub="Export PDF untuk orang tua" />
+              </Link>
+              <button type="button" onClick={() => setPassword(true)} className="menu-row is-full">
+                <MenuText icon="lock" title="Kata sandi" sub="Ubah kata sandi akun" />
+              </button>
+              <a href={ADMIN_URL} target="_blank" rel="noreferrer" className="menu-row">
+                <MenuText icon="circle-question-mark" title="Bantuan & masukan" />
+              </a>
+              <button
+                type="button"
+                onClick={() => {
+                  logout()
+                  navigate('/login')
+                }}
+                className="logout"
+              >
+                <Icon name="log-out" className="logout-icon" />
+                Keluar
+              </button>
+            </div>
+            <p className="version">Rumbasha 2.0.0 · preview</p>
+          </>
+        )}
         <PasswordDialog open={password} onClose={() => setPassword(false)} />
       </Wrapper>
     </StudentPage>

@@ -2,8 +2,10 @@ import { useState } from 'react'
 import styled from 'styled-components'
 
 import { FForm, FPassword, useForm } from '@/components/form'
-import { changePassword } from '@/shared/student/actions'
+import { authService } from '@/services'
+import { errorText } from '@/shared/admin/apiHelpers'
 import { Button, Dialog } from '@/shared/ui'
+import { storage } from '@/utils/storage'
 
 const Done = styled.div`
   padding-block: 16px;
@@ -28,7 +30,32 @@ export default function PasswordDialog({ open, onClose }) {
   const [state, setState] = useState({})
   const close = () => {
     setState({})
+    form.resetFields()
     onClose()
+  }
+  const submit = async ({ current, next, confirm }) => {
+    if (next !== confirm) {
+      setState({ error: 'Ulangan kata sandi tidak sama.' })
+      return
+    }
+    setState({ saving: true })
+    try {
+      const session = await authService.changePassword({
+        current_password: current,
+        new_password: next,
+        remember_me: storage.isRemembered()
+      })
+      // Sesi lama dicabut server; simpan pasangan token yang baru supaya tidak keluar sendiri
+      if (session?.access_token) storage.setTokens(session)
+      setState({ ok: true })
+    } catch (e) {
+      if (e.errors?.some((x) => x.field === 'current_password')) {
+        form.setFields([{ name: 'current', errors: [errorText(e)] }])
+        setState({})
+      } else {
+        setState({ error: errorText(e) })
+      }
+    }
   }
   return (
     <Dialog
@@ -41,13 +68,12 @@ export default function PasswordDialog({ open, onClose }) {
       {state.ok ? (
         <Done>
           <p className="done-title">Kata sandi sudah diganti.</p>
-          <p className="done-note">Mode lokal: kata sandi akun demo tidak benar-benar berubah.</p>
           <Button className="done-close" onClick={close}>
             Tutup
           </Button>
         </Done>
       ) : (
-        <FForm form={form} onFinish={(v) => setState(changePassword(v))}>
+        <FForm form={form} onFinish={submit}>
           <FPassword
             name="current"
             label="Kata sandi lama"
@@ -74,8 +100,8 @@ export default function PasswordDialog({ open, onClose }) {
               { min: 8, message: 'Minimal 8 karakter' }
             ]}
           />
-          <Button type="submit" size="lg">
-            Simpan
+          <Button type="submit" size="lg" disabled={state.saving}>
+            {state.saving ? 'Menyimpan…' : 'Simpan'}
           </Button>
         </FForm>
       )}

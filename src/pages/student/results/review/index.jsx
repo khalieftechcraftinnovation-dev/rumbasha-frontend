@@ -2,7 +2,6 @@ import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 
 import MathText from '@/components/common/MathText'
-import NotFoundPage from '@/pages/landing/not-found'
 import QuestionBody from '@/shared/components/Question'
 import { StudentPage } from '@/shared/student/ui'
 import { Badge, cx, Icon, Segment, useQuery } from '@/shared/ui'
@@ -13,6 +12,7 @@ import useResult from '../hooks/useResult'
 import Options from './components/Options'
 import ShortAnswer from './components/ShortAnswer'
 import Stacked from './components/Stacked'
+import Statements from './components/Statements'
 
 const Wrapper = styled.div`
   .review {
@@ -233,9 +233,9 @@ const LABEL = {
 }
 
 export default function Review() {
-  const result = useResult()
+  const { result, gate } = useResult()
   const query = useQuery()
-  if (!result) return <NotFoundPage overlay />
+  if (gate) return gate
   const { questions } = result
   const filter = ['salah', 'benar'].includes(query.get('f')) ? query.get('f') : ''
   const passes = (q) =>
@@ -300,6 +300,7 @@ export default function Review() {
                 <QuestionBody prompt={q.prompt} media={q.media} className="review-prompt" />
               )}
               {q.type === 'pg' && <Options options={q.options} />}
+              {q.type === 'tf' && <Statements statements={q.statements} />}
               {q.type === 'isian' && <ShortAnswer q={q} />}
               {q.type === 'rumath' && <Stacked q={q} />}
               <Card className="explain">

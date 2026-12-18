@@ -7,6 +7,7 @@ import { rumathLayout } from '@/shared/student/rumath'
 import { Input } from '@/shared/ui'
 
 import Choice from './Choice'
+import Statements from './Statements'
 
 const RumathBox = styled.div`
   border-radius: 16px;
@@ -89,6 +90,8 @@ export default function Answer({ question: q, given, onChange }) {
       </TextBox>
     )
 
+  if (q.type === 'tf') return <Statements question={q} given={given} onChange={onChange} />
+
   const multi = q.type === 'pgk'
   const options = q.type === 'bs' ? ['Benar', 'Salah'] : q.options
   const picked = listOf(given)
@@ -112,7 +115,7 @@ export default function Answer({ question: q, given, onChange }) {
           <span>
             <MathText text={typeof o === 'string' ? o : (o.text ?? '')} />
           </span>
-          {o.imageId && <OptionImage id={o.imageId} />}
+          {(o.imageId || o.src) && <OptionImage id={o.imageId} src={o.src} />}
         </Choice>
       ))}
     </Choices>

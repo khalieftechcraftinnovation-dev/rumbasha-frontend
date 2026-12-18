@@ -4,13 +4,14 @@ import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 
 import MathText from '@/components/common/MathText'
-import { MAPEL_STYLE, mapelStyle } from '@/shared/curriculum'
+import { mapelStyle } from '@/shared/curriculum'
 import { useDb } from '@/shared/store'
 import { Badge, ColorIcon, cx, Icon, Progress, Rumbi } from '@/shared/ui'
 import { transition } from '@/styles/mixins'
 import { hover, up } from '@/styles/theme'
 
-import { clock, dayLabel, num, scoreTone, TUTOR_URL, useStats } from './data'
+import { clock, dayLabel, num, scoreTone, TUTOR_URL } from './data'
+import { useStudent } from './profile'
 
 const MobileBar = styled.div`
   gap: 8px;
@@ -752,7 +753,7 @@ export const Heading = ({ title, sub, className }) => (
 )
 
 export const CoinLink = () => {
-  const user = useDb('sUser')
+  const user = useStudent()
   return (
     <CoinAnchor to="/student/plans?tab=coin">
       <Icon name="coins" className="coin-icon" />
@@ -814,23 +815,22 @@ export function StatSection({ title, detail, children }) {
 
 /** "Statistik kamu" yang dipakai halaman peringkat, paket, dan profil. */
 export function MyStats() {
-  const { me, delta, quizThisMonth } = useStats()
-  const user = useDb('sUser')
+  const user = useStudent()
+  const { rank, totalPoints, quizzesThisMonth } = user.stats
   return (
     <>
       <StatSection title="Statistik kamu" detail="/student/profile/history">
         <StatTile
           tone="accentSoft"
           icon="trophy"
-          value={`#${me.rank}`}
+          value={rank ? `#${rank}` : '–'}
           label="Peringkat Daily Quiz"
-          extra={<Delta value={delta} />}
         />
-        <StatTile tone="primarySoft" icon="star" value={num(me.score)} label="Total poin" />
+        <StatTile tone="primarySoft" icon="star" value={num(totalPoints)} label="Total poin" />
         <StatTile
           tone="successSoft"
           icon="check"
-          value={quizThisMonth}
+          value={quizzesThisMonth}
           label="Quiz selesai bulan ini"
         />
         <StatTile
@@ -931,7 +931,7 @@ export function MapelPicker({ items, value, to, onSelect, compact, className }) 
   return (
     <PickerRow className={className}>
       {items.map((m) => {
-        const style = MAPEL_STYLE[m]
+        const style = mapelStyle(m)
         const on = m === value
         const c = cx('picker-item', on ? 'is-on' : 'is-off')
         const body = (
@@ -1152,7 +1152,7 @@ export function ResultRow({ result: r }) {
   const title = r.title.replace(/^RUMATH · /, '')
   return (
     <ResultLink to={`/student/results/${r.id}`}>
-      <MapelThumb mapel={r.type === 'rumath' ? 'Matematika' : subjectOf(r.title)} />
+      <MapelThumb mapel={r.type === 'rumath' ? 'Matematika' : (r.mapel ?? subjectOf(r.title))} />
       <div className="result-text">
         <p className="result-title">{title}</p>
         <p className="result-date">

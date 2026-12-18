@@ -8,6 +8,7 @@ import styled from 'styled-components'
 
 import UserMenu from '@/layouts/UserMenu'
 import { useDb } from '@/shared/store'
+import { StudentProfileProvider, useStudent } from '@/shared/student/profile'
 import { Button, ColorIcon, cx, Icon, Logo, Rumbi } from '@/shared/ui'
 import { transition } from '@/styles/mixins'
 import { hover, up } from '@/styles/theme'
@@ -372,7 +373,7 @@ function NavItem({ item: [href, label, icon], active, badge }) {
 }
 
 function Header({ unread }) {
-  const user = useDb('sUser')
+  const user = useStudent()
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [params] = useSearchParams()
@@ -409,8 +410,9 @@ function Header({ unread }) {
         </Link>
         <UserMenu
           name={user.name}
-          sub={`Kelas ${user.grade} · ${user.package}`}
+          sub={[user.grade && `Kelas ${user.grade}`, user.package].filter(Boolean).join(' · ')}
           avatar={user.avatar}
+          photo={user.photo}
           links={[
             { to: '/student/profile', label: 'Profil' },
             { to: '/student/plans', label: 'Paket & Coin' }
@@ -422,8 +424,15 @@ function Header({ unread }) {
 }
 
 export default function StudentLayout() {
+  return (
+    <StudentProfileProvider>
+      <StudentFrame />
+    </StudentProfileProvider>
+  )
+}
+
+function StudentFrame() {
   const { pathname } = useLocation()
-  const user = useDb('sUser')
   const unread = useDb('sNotifications').filter((n) => n.unread).length
   const pending = Object.values(useDb('sAttempts')).sort((a, b) => b.id - a.id)[0]
 
@@ -455,7 +464,7 @@ export default function StudentLayout() {
         </div>
         <div className="promo">
           <p className="promo-title">Belajar 15 menit hari ini</p>
-          <p className="promo-sub">Streak kamu {user.streak} hari. Lanjut!</p>
+          <p className="promo-sub">Yuk lanjut belajar hari ini!</p>
           <Button size="sm" to="/student/modules?lanjut=1" className="promo-button">
             Mulai
           </Button>

@@ -1,20 +1,13 @@
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 
-import { useDb } from '@/shared/store'
-import {
-  average,
-  dailyUsed,
-  decimal,
-  EXTRA_COST,
-  FREE_DAILY,
-  num,
-  resultsOf,
-  useStats
-} from '@/shared/student/data'
+import useFetch from '@/hooks/useFetch'
+import { dailyQuizService, studentProfileService } from '@/services'
+import { errorText } from '@/shared/admin/apiHelpers'
+import { toHistoryRow, wibDate } from '@/shared/student/dailyQuiz'
+import { decimal, num } from '@/shared/student/data'
 import {
   CoinLink,
-  Delta,
   Heading,
   ResultRow,
   StatSection,
@@ -114,6 +107,11 @@ const Wrapper = styled.div`
     font-weight: 600;
     color: ${({ theme }) => theme.colors.primary};
   }
+  .history-empty {
+    padding-block: 16px;
+    font-size: 14px;
+    color: ${({ theme }) => theme.colors.subtle};
+  }
   .history-list {
     & > :not(:last-child) {
       border-color: ${({ theme }) => theme.colors.border2};
@@ -123,10 +121,25 @@ const Wrapper = styled.div`
 `
 
 export default function DailyQuiz() {
-  const { results, history, me, delta } = useStats()
-  const user = useDb('sUser')
-  const used = dailyUsed(history)
-  const daily = resultsOf(results, 'daily')
+  const stats = useFetch(() => dailyQuizService.stats(), [])
+  const history = useFetch(() => dailyQuizService.history({ per_page: 20 }), [])
+  // Pengaturan dan profil hanya mempercantik panel jatah; bila gagal, panel tetap tampil tanpa angkanya
+  const settings = useFetch(() => dailyQuizService.getSettings().catch(() => null), [])
+  const profile = useFetch(() => studentProfileService.get().catch(() => null), [])
+
+  const rows = (history.data?.data ?? []).map(toHistoryRow)
+  const used = rows.filter((r) => r.date === wibDate()).length
+  const freePerDay = settings.data?.free_per_day ?? null
+  const cost = settings.data?.coin_cost ?? null
+  const coin = profile.data?.coin_balance ?? null
+  const quota = {
+    freeLeft: freePerDay === null ? null : Math.max(0, freePerDay - used),
+    cost,
+    coin,
+    used
+  }
+  const month = stats.data?.this_month
+  const rank = stats.data?.rank
 
   return (
     <StudentPage
@@ -138,16 +151,20 @@ export default function DailyQuiz() {
             <StatTile
               tone="primarySoft"
               icon="chart"
-              value={decimal(average(daily.map((r) => r.score)))}
-              label={`Rata-rata nilai · ${daily.length} quiz`}
+              value={month ? decimal(month.average_score) : '–'}
+              label={`Rata-rata nilai · ${month?.quizzes ?? 0} quiz bulan ini`}
             />
-            <StatTile tone="accentSoft" icon="star" value={num(me.score)} label="Poin Daily Quiz" />
+            <StatTile
+              tone="accentSoft"
+              icon="star"
+              value={month ? num(month.points) : '–'}
+              label="Poin Daily Quiz bulan ini"
+            />
             <StatTile
               tone="successSoft"
               icon="trophy"
-              value={`#${me.rank}`}
-              label="Peringkat dari 47 siswa"
-              extra={<Delta value={delta} />}
+              value={rank ? `#${rank.rank}` : '–'}
+              label={rank ? `Peringkat dari ${rank.total} siswa` : 'Belum ikut bulan ini'}
             />
           </StatSection>
           <TutorCard />
@@ -163,23 +180,32 @@ export default function DailyQuiz() {
           <div className="quota-body">
             <div className="quota-row">
               <span className="quota-title">Jatah gratis hari ini</span>
-              <span className="quota-count">
-                {Math.min(used, FREE_DAILY)} dari {FREE_DAILY}
-              </span>
+              {freePerDay !== null && (
+                <span className="quota-count">
+                  {Math.min(used, freePerDay)} dari {freePerDay}
+                </span>
+              )}
             </div>
-            <div className="quota-track">
-              <div
-                className="quota-fill"
-                style={{ width: `${(Math.min(used, FREE_DAILY) / FREE_DAILY) * 100}%` }}
-              />
-            </div>
+            {freePerDay !== null && (
+              <div className="quota-track">
+                <div
+                  className="quota-fill"
+                  style={{
+                    width: `${freePerDay ? (Math.min(used, freePerDay) / freePerDay) * 100 : 100}%`
+                  }}
+                />
+              </div>
+            )}
             <p className="quota-note">
-              Setelah habis, {EXTRA_COST} coin per quiz. Coin kamu: {user.coin}.
+              {cost !== null
+                ? `Setelah habis, ${cost} coin per quiz.`
+                : 'Setelah jatah habis, quiz memakai coin.'}
+              {coin !== null && ` Coin kamu: ${num(coin)}.`}
             </p>
           </div>
         </div>
         <Card className="form-panel">
-          <DailyForm />
+          <DailyForm quota={quota} />
         </Card>
         <section className="history">
           <div className="history-head">
@@ -189,7 +215,16 @@ export default function DailyQuiz() {
             </Link>
           </div>
           <div className="history-list">
-            {daily.slice(0, 5).map((r) => (
+            {history.loading && <p className="history-empty">Memuat riwayat…</p>}
+            {history.error && (
+              <p className="history-empty" role="alert">
+                {errorText(history.error)}
+              </p>
+            )}
+            {!history.loading && !history.error && rows.length === 0 && (
+              <p className="history-empty">Belum ada Daily Quiz yang dikerjakan.</p>
+            )}
+            {rows.slice(0, 5).map((r) => (
               <ResultRow key={r.id} result={r} />
             ))}
           </div>

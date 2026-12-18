@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import styled from 'styled-components'
 
-import { useDb } from '@/shared/store'
 import { purchase } from '@/shared/student/actions'
 import {
   dayLabel,
@@ -13,6 +12,7 @@ import {
   rupiahShort,
   STATIC
 } from '@/shared/student/data'
+import { useStudent } from '@/shared/student/profile'
 import { MyStats, StudentPage } from '@/shared/student/ui'
 import { Button, Card, cx, Dialog, Icon, Rumbi, Segment } from '@/shared/ui'
 import { transition } from '@/styles/mixins'
@@ -370,7 +370,7 @@ const METHODS = [
 
 export default function Plans() {
   const [params] = useSearchParams()
-  const user = useDb('sUser')
+  const user = useStudent()
   const [tab, setTab] = useState(() => (params.get('tab') === 'coin' ? 'coin' : 'paket'))
   const wanted = params.get('tab')
   useEffect(() => setTab(wanted === 'coin' ? 'coin' : 'paket'), [wanted])
@@ -394,11 +394,16 @@ export default function Plans() {
           <div>
             <p className="summary-label">Paket aktif</p>
             <p className="summary-plan">
-              {user.package} · Kelas {user.grade}
+              {[user.package || 'Belum ada paket', user.grade && `Kelas ${user.grade}`]
+                .filter(Boolean)
+                .join(' · ')}
             </p>
-            <p className="summary-label">
-              Sampai {dayLabel(user.planUntil, true)} · {daysUntil(user.planUntil)} hari lagi
-            </p>
+            {user.planUntil && (
+              <p className="summary-label">
+                Sampai {dayLabel(user.planUntil, true)} ·{' '}
+                {user.daysLeft ?? daysUntil(user.planUntil)} hari lagi
+              </p>
+            )}
           </div>
           <div className="summary-coin">
             <p className="summary-label">Coin</p>

@@ -7,6 +7,7 @@ import { CURRICULUM, MAPEL, mapelStyle } from '@/shared/curriculum'
 import { useDb } from '@/shared/store'
 import { babGroups, recentModules, useMaterials } from '@/shared/student/data'
 import { pageOfTopic, TOPICS } from '@/shared/student/pdf'
+import { useStudent } from '@/shared/student/profile'
 import { Bar, Cover, Heading, MapelPicker, PdfRow, StudentPage } from '@/shared/student/ui'
 import { Button, cx, Empty, Icon, useQuery } from '@/shared/ui'
 import { Card } from '@/shared/ui'
@@ -226,7 +227,7 @@ export default function Modules() {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const history = useDb('sHistory')
-  const user = useDb('sUser')
+  const user = useStudent()
   const all = useMaterials()
   const materials = all.filter((m) => m.jenjang === user.jenjang)
   const [search, setSearch] = useState(q.get('q'))

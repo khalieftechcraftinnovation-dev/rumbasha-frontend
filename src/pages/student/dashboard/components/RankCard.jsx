@@ -4,6 +4,7 @@ import styled from 'styled-components'
 
 import { useDb } from '@/shared/store'
 import { num, STATIC } from '@/shared/student/data'
+import { useStudent } from '@/shared/student/profile'
 import { Avatar, cx, Icon, Segment } from '@/shared/ui'
 
 const RankRow = styled.li`
@@ -127,7 +128,7 @@ const Wrapper = styled.section`
 export default function RankCard() {
   const [board, setBoard] = useState('daily')
   const boards = useDb('sBoards')
-  const user = useDb('sUser')
+  const user = useStudent()
   const data = boards[board]
   const delta = STATIC.rank[board].delta
   const unit = STATIC.rank[board].unit
@@ -138,7 +139,11 @@ export default function RankCard() {
       ) : (
         <span className="rank-number">{r.rank}</span>
       )}
-      <Avatar n={mine ? user.avatar : r.avatar} className="rank-avatar" />
+      <Avatar
+        n={mine ? user.avatar : r.avatar}
+        src={mine ? user.photo : undefined}
+        className="rank-avatar"
+      />
       <div className="rank-body">
         <p className="rank-name">{mine ? 'Kamu' : r.name}</p>
         {mine && delta > 0 ? (

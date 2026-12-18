@@ -1,13 +1,15 @@
-import { useEffect, useState } from 'react'
-import { useLocation, useSearchParams } from 'react-router-dom'
+import { App } from 'antd'
+import { useEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import styled from 'styled-components'
 
-import { FForm, FInput, FSelect, toOptions, useForm, useWatch } from '@/components/form'
-import { useDb } from '@/shared/store'
-import { updateUser } from '@/shared/student/actions'
-import { STATIC } from '@/shared/student/data'
+import { FForm, FInput, useForm } from '@/components/form'
+import { studentProfileService } from '@/services'
+import { errorText } from '@/shared/admin/apiHelpers'
+import ErrorNote from '@/shared/admin/components/ErrorNote'
+import { useStudentProfile } from '@/shared/student/profile'
 import { Heading, StudentPage, TutorCard } from '@/shared/student/ui'
-import { Avatar, Button, cx, Dialog, Icon } from '@/shared/ui'
+import { Avatar, Button, Icon } from '@/shared/ui'
 import { hover, up } from '@/styles/theme'
 
 const Wrapper = styled.div`
@@ -86,10 +88,6 @@ const Wrapper = styled.div`
     display: flex;
     flex-direction: column;
   }
-  .optional {
-    font-weight: 400;
-    color: ${({ theme }) => theme.colors.subtle};
-  }
   .saved {
     border-radius: 12px;
     padding-inline: 12px;
@@ -103,189 +101,324 @@ const Wrapper = styled.div`
   .submit {
     margin-top: 8px;
   }
-  .avatar-grid {
+  .avatar-actions {
+    gap: 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .avatar-hint {
+    font-size: 12px;
+    line-height: ${1 / 0.75};
+    color: ${({ theme }) => theme.colors.subtle};
+  }
+  .avatar-remove {
+    font-size: 12px;
+    line-height: ${1 / 0.75};
+    color: ${({ theme }) => theme.colors.destructive};
+  }
+  .locked {
+    margin-top: 16px;
+    padding-top: 20px;
+    border-top-width: 1px;
+    border-color: ${({ theme }) => theme.colors.appBorder};
+  }
+  .state {
+    color: ${({ theme }) => theme.colors.subtle};
+  }
+  .parent-actions {
     gap: 12px;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    display: flex;
+    align-items: center;
   }
-  .avatar-option {
-    padding: 2px;
-    border-radius: 9999px;
-  }
-  .avatar-option.is-on {
-    box-shadow: 0 0 0 2px ${({ theme }) => theme.colors.primary};
-  }
-  .avatar-full {
-    width: 100%;
-    height: 100%;
+  .parent-clear {
+    font-size: 14px;
+    line-height: ${1.25 / 0.875};
+    font-weight: 600;
+    color: ${({ theme }) => theme.colors.destructive};
   }
 `
 
+const PHOTO_TYPES = ['image/png', 'image/jpeg', 'image/webp']
+const PHOTO_MAX = 2 * 1024 * 1024
+const today = () => new Date().toISOString().slice(0, 10)
+
+/** Error validasi backend ditempel ke field-nya; yang tidak dikenal dikembalikan sebagai teks. */
+function showErrors(form, error, map) {
+  const fields = []
+  const rest = []
+  ;(error.errors ?? []).forEach((e) => {
+    const name = map[e.field]
+    if (name) fields.push({ name, errors: [e.message] })
+    else rest.push(e.message)
+  })
+  form.setFields(fields)
+  if (rest.length) return rest.join(' ')
+  return fields.length ? null : error.message
+}
+
 export default function ProfileDetails() {
-  const user = useDb('sUser')
-  const [params] = useSearchParams()
+  const { user, loading, error: loadError, reload } = useStudentProfile()
+  const { message } = App.useApp()
   const { hash } = useLocation()
-  const [avatar, setAvatar] = useState(user.avatar)
+  const fileInput = useRef(null)
   const [form] = useForm()
-  const jenjang = useWatch('jenjang', form) ?? user.jenjang
-  const [picking, setPicking] = useState(() => Boolean(params.get('avatar')))
-  const [saved, setSaved] = useState(false)
-  const grades = jenjang === 'SD' ? [1, 2, 3, 4, 5, 6] : [7, 8, 9]
+  const [parentForm] = useForm()
+  const [saving, setSaving] = useState(false)
+  const [parentSaving, setParentSaving] = useState(false)
+  const [photoBusy, setPhotoBusy] = useState(false)
+  const [error, setError] = useState(null)
+  const [parentError, setParentError] = useState(null)
+  const [photoError, setPhotoError] = useState(null)
 
   useEffect(() => {
-    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView()
-  }, [hash])
+    if (hash && user.ready) document.getElementById(hash.slice(1))?.scrollIntoView()
+  }, [hash, user.ready])
 
-  const initialValues = {
-    name: user.name,
-    email: user.email,
-    phone: user.phone,
-    jenjang: user.jenjang,
-    grade: grades.includes(user.grade) ? user.grade : grades.at(-1),
-    school: user.school,
-    target: user.target,
-    parentName: user.parent.name,
-    parentRelation: user.parent.relation,
-    parentPhone: user.parent.phone,
-    parentEmail: user.parent.email
+  const submit = async (f) => {
+    setError(null)
+    setSaving(true)
+    try {
+      await studentProfileService.update({
+        name: f.name.trim(),
+        email: f.email?.trim() || null,
+        phone: f.phone?.trim() || null,
+        date_of_birth: f.dateOfBirth || null
+      })
+      await reload({ silent: true })
+      message.success('Data diri tersimpan.')
+    } catch (e) {
+      setError(
+        showErrors(form, e, {
+          name: 'name',
+          email: 'email',
+          phone: 'phone',
+          date_of_birth: 'dateOfBirth'
+        })
+      )
+    } finally {
+      setSaving(false)
+    }
   }
-  const submit = (f) => {
-    updateUser({
-      avatar,
-      name: f.name.trim(),
-      email: f.email.trim(),
-      phone: f.phone,
-      jenjang,
-      grade: Number(f.grade),
-      school: f.school,
-      target: f.target,
-      parent: {
-        name: f.parentName,
-        relation: f.parentRelation,
-        phone: f.parentPhone,
-        email: f.parentEmail
-      }
-    })
-    setSaved(true)
+
+  const saveParent = async (phone) => {
+    setParentError(null)
+    setParentSaving(true)
+    try {
+      await studentProfileService.updateParentContact({ parent_phone: phone || null })
+      await reload({ silent: true })
+      parentForm.resetFields()
+      message.success(
+        phone ? 'Nomor orang tua / wali tersimpan.' : 'Nomor orang tua / wali dihapus.'
+      )
+    } catch (e) {
+      setParentError(showErrors(parentForm, e, { parent_phone: 'parentPhone' }))
+    } finally {
+      setParentSaving(false)
+    }
   }
+
+  const pickPhoto = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setPhotoError(null)
+    if (!PHOTO_TYPES.includes(file.type)) return setPhotoError('Foto harus PNG, JPG, atau WebP.')
+    if (file.size > PHOTO_MAX) return setPhotoError('Ukuran foto maksimal 2 MB.')
+    setPhotoBusy(true)
+    try {
+      await studentProfileService.uploadPhoto(file)
+      await reload({ silent: true })
+      message.success('Foto profil diganti.')
+    } catch (err) {
+      setPhotoError(errorText(err))
+    } finally {
+      setPhotoBusy(false)
+    }
+  }
+
+  const removePhoto = async () => {
+    setPhotoError(null)
+    setPhotoBusy(true)
+    try {
+      await studentProfileService.removePhoto()
+      await reload({ silent: true })
+      message.success('Foto profil dihapus.')
+    } catch (err) {
+      setPhotoError(errorText(err))
+    } finally {
+      setPhotoBusy(false)
+    }
+  }
+
   return (
     <StudentPage title="Data diri" back="/student/profile" aside={<TutorCard />}>
       <Wrapper className="page-content">
         <Heading title="Data diri" className="details-heading" />
-        <FForm
-          form={form}
-          initialValues={initialValues}
-          onFinish={submit}
-          onValuesChange={() => setSaved(false)}
-          style={{ maxWidth: 560 }}
-        >
-          <div className="avatar-row">
-            <button
-              type="button"
-              onClick={() => setPicking(true)}
-              aria-label="Ganti avatar"
-              className="avatar-button"
-            >
-              <Avatar n={avatar} className="avatar" />
-              <span className="avatar-badge">
-                <Icon name="pencil" className="avatar-badge-icon" />
-              </span>
-            </button>
-            <button type="button" onClick={() => setPicking(true)} className="avatar-link">
-              Ganti avatar
-            </button>
+        {!user.ready ? (
+          <div className="state">
+            {loadError && !loading ? (
+              <>
+                <ErrorNote>Gagal memuat data diri: {errorText(loadError)}</ErrorNote>
+                <Button size="sm" onClick={() => reload()}>
+                  Coba lagi
+                </Button>
+              </>
+            ) : (
+              <p>Memuat data diri…</p>
+            )}
           </div>
-          <FInput
-            name="name"
-            label="Nama lengkap"
-            rules={[{ required: true, message: 'Wajib diisi' }]}
-          />
-          <FInput
-            name="email"
-            label="Email"
-            type="email"
-            rules={[{ required: true, type: 'email', message: 'Email belum valid' }]}
-          />
-          <FInput name="phone" label="No. WhatsApp" inputMode="tel" placeholder="0812xxxxxxx" />
-          <div className="pair">
-            <FSelect
-              name="jenjang"
-              label="Jenjang"
-              allowClear={false}
-              showSearch={false}
-              options={toOptions(['SD', 'SMP'])}
-              onChange={(j) => form.setFieldsValue({ grade: j === 'SD' ? 6 : 9 })}
-            />
-            <FSelect
-              name="grade"
-              label="Kelas"
-              allowClear={false}
-              showSearch={false}
-              options={grades.map((g) => ({ value: g, label: String(g) }))}
-            />
-          </div>
-          <FSelect
-            name="school"
-            label="Asal sekolah"
-            options={toOptions([...new Set([user.school, ...STATIC.schools].filter(Boolean))])}
-          />
-          <FInput
-            name="target"
-            label="Target sekolah"
-            extra="Dipakai untuk rekomendasi tryout."
-            placeholder="SMAN 5 Surabaya"
-          />
-          <div id="ortu" className="parent">
-            <p className="parent-title">Kontak orang tua / wali</p>
-            <p className="parent-sub">Untuk laporan belajar bulanan.</p>
-            <div className="parent-fields">
-              <FInput name="parentName" label="Nama" />
-              <FSelect
-                name="parentRelation"
-                label="Hubungan"
-                allowClear={false}
-                showSearch={false}
-                options={toOptions(['Ibu', 'Ayah', 'Wali', 'Kakak'])}
-              />
-              <FInput name="parentPhone" label="No. WhatsApp" inputMode="tel" />
-              <FInput
-                name="parentEmail"
-                label={<span className="optional">Email (opsional)</span>}
-                type="email"
-                placeholder="email@contoh.com"
+        ) : (
+          <div style={{ maxWidth: 560 }}>
+            <div className="avatar-row">
+              <button
+                type="button"
+                onClick={() => fileInput.current?.click()}
+                disabled={photoBusy}
+                aria-label="Ganti foto profil"
+                className="avatar-button"
+              >
+                <Avatar n={user.avatar} src={user.photo} className="avatar" />
+                <span className="avatar-badge">
+                  <Icon name="pencil" className="avatar-badge-icon" />
+                </span>
+              </button>
+              <div className="avatar-actions">
+                <button
+                  type="button"
+                  onClick={() => fileInput.current?.click()}
+                  disabled={photoBusy}
+                  className="avatar-link"
+                >
+                  {photoBusy ? 'Memproses…' : user.photo ? 'Ganti foto' : 'Unggah foto'}
+                </button>
+                <span className="avatar-hint">PNG, JPG, atau WebP, maksimal 2 MB.</span>
+                {user.photo && (
+                  <button
+                    type="button"
+                    onClick={removePhoto}
+                    disabled={photoBusy}
+                    className="avatar-remove"
+                  >
+                    Hapus foto
+                  </button>
+                )}
+              </div>
+              <input
+                ref={fileInput}
+                type="file"
+                accept={PHOTO_TYPES.join(',')}
+                onChange={pickPhoto}
+                hidden
               />
             </div>
-          </div>
-          {saved && <p className="saved">Data diri tersimpan.</p>}
-          <Button type="submit" size="lg" className="submit">
-            Simpan
-          </Button>
-        </FForm>
-        <Dialog
-          open={picking}
-          onClose={() => setPicking(false)}
-          title="Pilih avatar"
-          description="Pilih yang paling mirip kamu. Tekan Simpan untuk menyimpan."
-          size="sm"
-        >
-          <div className="avatar-grid">
-            {Array.from({ length: 16 }, (_, i) => (
-              <button
-                key={i}
-                type="button"
-                onClick={() => {
-                  setAvatar(i)
-                  setPicking(false)
-                  setSaved(false)
-                }}
-                aria-label={`Avatar ${i + 1}`}
-                className={cx('avatar-option', i === avatar && 'is-on')}
+            {photoError && <ErrorNote>{photoError}</ErrorNote>}
+
+            <FForm
+              form={form}
+              onFinish={submit}
+              initialValues={{
+                name: user.name,
+                email: user.email,
+                phone: user.phone,
+                dateOfBirth: user.dateOfBirth
+              }}
+              style={{ marginTop: 16 }}
+            >
+              <FInput
+                name="name"
+                label="Nama lengkap"
+                rules={[{ required: true, whitespace: true, message: 'Wajib diisi' }]}
+                maxLength={150}
+              />
+              <FInput
+                name="email"
+                label="Email"
+                type="email"
+                rules={[{ type: 'email', message: 'Email belum valid' }]}
+                maxLength={255}
+              />
+              <FInput
+                name="phone"
+                label="No. WhatsApp"
+                inputMode="tel"
+                placeholder="0812xxxxxxx"
+                maxLength={20}
+              />
+              <FInput name="dateOfBirth" label="Tanggal lahir" type="date" max={today()} />
+              {error && <ErrorNote>{error}</ErrorNote>}
+              <Button type="submit" size="lg" disabled={saving} className="submit">
+                {saving ? 'Menyimpan…' : 'Simpan'}
+              </Button>
+            </FForm>
+
+            <FForm
+              layout="vertical"
+              className="locked"
+              initialValues={{
+                username: user.username,
+                jenjang: user.jenjang,
+                grade: user.grade ? `Kelas ${user.grade}` : '',
+                school: user.school,
+                target: user.target
+              }}
+            >
+              <p className="parent-title">Data akademik</p>
+              <p className="parent-sub">
+                Hanya bisa diubah admin. Hubungi tutor bila ada yang keliru.
+              </p>
+              <div className="parent-fields">
+                <FInput name="username" label="Username" disabled />
+                <div className="pair">
+                  <FInput name="jenjang" label="Jenjang" disabled />
+                  <FInput name="grade" label="Kelas" disabled />
+                </div>
+                <FInput name="school" label="Asal sekolah" disabled />
+                <FInput name="target" label="Target sekolah" disabled />
+              </div>
+            </FForm>
+
+            <div id="ortu" className="parent">
+              <p className="parent-title">Kontak orang tua / wali</p>
+              <p className="parent-sub">Untuk laporan belajar bulanan.</p>
+              <FForm
+                form={parentForm}
+                onFinish={(f) => saveParent(f.parentPhone?.trim())}
+                initialValues={{ parentPhone: '' }}
               >
-                <Avatar n={i} className="avatar-full" />
-              </button>
-            ))}
+                <FInput
+                  name="parentPhone"
+                  label="No. WhatsApp"
+                  inputMode="tel"
+                  maxLength={20}
+                  placeholder={user.parentPhoneMasked || '0812xxxxxxx'}
+                  extra={
+                    user.parentPhoneMasked
+                      ? `Tersimpan: ${user.parentPhoneMasked}. Isi nomor baru untuk menggantinya.`
+                      : 'Belum ada nomor tersimpan.'
+                  }
+                  rules={[{ required: true, message: 'Isi nomor yang mau disimpan' }]}
+                />
+                {parentError && <ErrorNote>{parentError}</ErrorNote>}
+                <div className="parent-actions">
+                  <Button type="submit" disabled={parentSaving}>
+                    {parentSaving ? 'Menyimpan…' : 'Simpan nomor'}
+                  </Button>
+                  {user.parentPhoneMasked && (
+                    <button
+                      type="button"
+                      onClick={() => saveParent('')}
+                      disabled={parentSaving}
+                      className="parent-clear"
+                    >
+                      Hapus nomor
+                    </button>
+                  )}
+                </div>
+              </FForm>
+            </div>
           </div>
-        </Dialog>
+        )}
       </Wrapper>
     </StudentPage>
   )

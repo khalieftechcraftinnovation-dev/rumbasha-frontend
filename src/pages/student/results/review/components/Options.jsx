@@ -74,7 +74,7 @@ export default function Options({ options }) {
               <span>
                 <MathText text={o.text} />
               </span>
-              {o.imageId && <OptionImage id={o.imageId} />}
+              {(o.imageId || o.src) && <OptionImage id={o.imageId} src={o.src} />}
             </span>
             {o.key ? (
               <Badge variant="success">
