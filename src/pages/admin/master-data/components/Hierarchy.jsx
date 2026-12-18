@@ -1,9 +1,13 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 
+import useFetch from '@/hooks/useFetch'
+import { masterDataService } from '@/services'
+import { errorText } from '@/shared/admin/apiHelpers'
+import ErrorNote from '@/shared/admin/components/ErrorNote'
 import { subjectTone } from '@/shared/admin/subjects'
-import HIERARCHY from '@/shared/data/hierarchy.json'
-import { ColorIcon, Icon, useQuery } from '@/shared/ui'
+import { Button, ColorIcon, Icon } from '@/shared/ui'
 import { transition } from '@/styles/mixins'
 import { hover } from '@/styles/theme'
 
@@ -155,81 +159,157 @@ const Wrapper = styled.div`
   }
 `
 
-const Footnote = styled.p`
-  margin-top: 16px;
-  font-size: 12px;
-  line-height: ${1 / 0.75};
+const Note = styled.p`
+  padding-block: 8px;
+  padding-inline: 8px;
+  font-size: 13px;
   color: ${({ theme }) => theme.colors.subtle};
 `
 
-// Susunan dan hitungan mengikuti situs asli: [nama, pdf, soal, gambar, anak].
+const loadChildren = (type, parentId) => () =>
+  masterDataService.list({ type, parent_id: parentId, per_page: 100 }).then((res) => res.data)
+
+/** Anak satu node diambil saat node dibuka pertama kali, bukan sekaligus. */
+function Lazy({ type, parentId, children }) {
+  const { data, loading, error, refetch } = useFetch(loadChildren(type, parentId), [type, parentId])
+  if (loading) return <Note>Memuat…</Note>
+  if (error)
+    return (
+      <ErrorNote>
+        Gagal memuat: {errorText(error)}{' '}
+        <Button variant="outline" size="sm" onClick={refetch}>
+          Coba lagi
+        </Button>
+      </ErrorNote>
+    )
+  if (!data.length) return <Note>Belum ada data.</Note>
+  return children(data)
+}
+
+/** <details> yang memberi tahu isinya kalau sudah pernah dibuka. */
+function Node({ className, children }) {
+  const [opened, setOpened] = useState(false)
+  return (
+    <details className={className} onToggle={(e) => e.currentTarget.open && setOpened(true)}>
+      {children(opened)}
+    </details>
+  )
+}
+
+const usageOf = (row) => ({
+  pdf: row.usage?.modules ?? 0,
+  soal: row.usage?.questions ?? 0,
+  img: row.usage?.images ?? 0
+})
+
+function Chapters({ subject, field }) {
+  return (
+    <Lazy type="chapter" parentId={field.id}>
+      {(chapters) => (
+        <ul className="chapters">
+          {chapters.map((chapter) => (
+            <li key={chapter.id} className="chapter">
+              <div className="chapter-row">
+                <span className="kicker">Bab</span>
+                <span className="chapter-name">{chapter.name}</span>
+                <Link
+                  to={`/admin/questions?${new URLSearchParams({
+                    mapel: subject.name,
+                    bidang: field.name,
+                    bab: chapter.name
+                  })}`}
+                  className="chapter-link"
+                >
+                  Lihat soal
+                </Link>
+                <Counts {...usageOf(chapter)} />
+              </div>
+              {chapter.usage?.children > 0 && (
+                <div className="topics">
+                  <span className="kicker">{chapter.usage.children} subbab</span>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Lazy>
+  )
+}
+
+function Fields({ subject, tone }) {
+  const [bg, color] = tone
+  return (
+    <Lazy type="subject_field" parentId={subject.id}>
+      {(fields) =>
+        fields.map((field) => (
+          <Node key={field.id} className="branch">
+            {(opened) => (
+              <>
+                <summary className="branch-head">
+                  <Icon name="chevron-right" className="branch-caret" />
+                  <span className="branch-tag" style={{ background: bg, color }}>
+                    Bidang
+                  </span>
+                  <span className="branch-name">
+                    {field.name}
+                    {field.grade?.name && ` · ${field.grade.name}`}
+                  </span>
+                  <Counts {...usageOf(field)} />
+                </summary>
+                {opened && <Chapters subject={subject} field={field} />}
+              </>
+            )}
+          </Node>
+        ))
+      }
+    </Lazy>
+  )
+}
+
 export default function Hierarchy() {
-  const q = useQuery()
-  const pick = (rows, key) => rows.filter(([name]) => !q.get(key) || name === q.get(key))
+  const { data, loading, error, refetch } = useFetch(
+    () =>
+      masterDataService
+        .list({ type: 'subject', per_page: 100, status: 'active' })
+        .then((res) => res.data),
+    []
+  )
+  if (loading) return <Note>Memuat hirarki…</Note>
+  if (error)
+    return (
+      <ErrorNote>
+        Gagal memuat hirarki: {errorText(error)}{' '}
+        <Button variant="outline" size="sm" onClick={refetch}>
+          Coba lagi
+        </Button>
+      </ErrorNote>
+    )
+  if (!data.length) return <Note>Belum ada mapel.</Note>
 
   return (
-    <>
-      <Wrapper>
-        {pick(HIERARCHY, 'mapel').map(([mapel, pdf, soal, img, bidangs]) => {
-          const [bg, color] = subjectTone(mapel)
-          return (
-            <details key={mapel} className="node">
-              <summary className="node-head">
-                <ColorIcon mapel={mapel} className="node-icon" />
-                <span className="node-name">{mapel}</span>
-                <span className="node-count">{bidangs.length} bidang</span>
-                <Counts pdf={pdf} soal={soal} img={img} />
-                <Icon name="chevron-right" className="node-caret" />
-              </summary>
-              <div className="node-body">
-                {pick(bidangs, 'bidang').map(([bidang, bPdf, bSoal, bImg, babs]) => (
-                  <details key={bidang} className="branch">
-                    <summary className="branch-head">
-                      <Icon name="chevron-right" className="branch-caret" />
-                      <span className="branch-tag" style={{ background: bg, color }}>
-                        Bidang
-                      </span>
-                      <span className="branch-name">{bidang}</span>
-                      <Counts pdf={bPdf} soal={bSoal} img={bImg} />
-                    </summary>
-                    <ul className="chapters">
-                      {pick(babs, 'bab').map(([bab, cPdf, cSoal, cImg, subs]) => (
-                        <li key={bab} className="chapter">
-                          <div className="chapter-row">
-                            <span className="kicker">Bab</span>
-                            <span className="chapter-name">{bab}</span>
-                            <Link
-                              to={`/admin/questions?${new URLSearchParams({ mapel, bidang, bab })}`}
-                              className="chapter-link"
-                            >
-                              Lihat soal
-                            </Link>
-                            <Counts pdf={cPdf} soal={cSoal} img={cImg} />
-                          </div>
-                          {subs.length > 0 && (
-                            <div className="topics">
-                              <span className="kicker">Subbab</span>
-                              {subs.map((name) => (
-                                <span key={name} className="topic">
-                                  {name}
-                                </span>
-                              ))}
-                            </div>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                ))}
-              </div>
-            </details>
-          )
-        })}
-      </Wrapper>
-      <Footnote>
-        Topik di setiap subbab: Pengantar, Pengertian, Contoh soal, Langkah penyelesaian, Latihan
-        mandiri, Rangkuman.
-      </Footnote>
-    </>
+    <Wrapper>
+      {data.map((subject) => {
+        const tone = subjectTone(subject.name)
+        return (
+          <Node key={subject.id} className="node">
+            {(opened) => (
+              <>
+                <summary className="node-head">
+                  <ColorIcon mapel={subject.name} className="node-icon" />
+                  <span className="node-name">{subject.name}</span>
+                  <span className="node-count">{subject.usage?.children ?? 0} bidang</span>
+                  <Counts {...usageOf(subject)} />
+                  <Icon name="chevron-right" className="node-caret" />
+                </summary>
+                <div className="node-body">
+                  {opened && <Fields subject={subject} tone={tone} />}
+                </div>
+              </>
+            )}
+          </Node>
+        )
+      })}
+    </Wrapper>
   )
 }

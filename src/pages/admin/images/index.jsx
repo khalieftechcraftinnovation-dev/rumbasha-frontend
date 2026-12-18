@@ -1,25 +1,31 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { App, Button as AntButton, ConfigProvider, Segmented } from 'antd'
+import { useEffect, useState } from 'react'
 import styled from 'styled-components'
 
-import {
-  HierarchyBar,
-  match,
-  Page,
-  PageHeader,
-  Pager,
-  RowActions,
-  Toolbar,
-  usePaged
-} from '@/shared/admin/common'
-import { prop } from '@/shared/admin/data'
-import * as db from '@/shared/store'
-import { Button, cx, Dialog, Field, FormDialog, Icon, Select, useQuery } from '@/shared/ui'
+import useFetch from '@/hooks/useFetch'
+import { imageService } from '@/services'
+import { errorLines, errorText } from '@/shared/admin/apiHelpers'
+import { Page, PageHeader } from '@/shared/admin/common'
+import DataActions from '@/shared/admin/components/DataActions'
+import DataPager from '@/shared/admin/components/DataPager'
+import DataPlacementBar, { placementParams } from '@/shared/admin/components/DataPlacementBar'
+import DataSegment from '@/shared/admin/components/DataSegment'
+import DataToolbar from '@/shared/admin/components/DataToolbar'
+import ErrorNote from '@/shared/admin/components/ErrorNote'
+import { Button, Icon, useQuery } from '@/shared/ui'
 import { transition } from '@/styles/mixins'
-import { hover, up } from '@/styles/theme'
+import { hover, theme, up } from '@/styles/theme'
 
+import UploadDialog from './components/UploadDialog'
 import ImageTable from './tables/ImageTable'
-import { caption, FOLDERS, imageSize, readFile, today } from './utils'
+import {
+  absoluteUrl,
+  CATEGORY_LABEL,
+  formatSize,
+  hierarchyText,
+  SORT_OPTIONS,
+  usedText
+} from './utils'
 
 const Wrapper = styled.div`
   .gallery {
@@ -56,15 +62,19 @@ const Wrapper = styled.div`
     opacity: 0;
     ${transition};
   }
-  .shot-button {
-    border-radius: 9999px;
+  .shot-button.ant-btn {
     width: 32px;
+    min-width: 32px;
     height: 32px;
-    display: grid;
+    border-radius: 9999px;
+    padding: 0;
     background-color: #ffffff;
-    place-items: center;
     color: ${({ theme }) => theme.colors.ink};
     box-shadow: 0 1px 3px 0 #0e11681a;
+  }
+  .shot-button.ant-btn:not(:disabled):hover {
+    background-color: #ffffff;
+    color: ${({ theme }) => theme.colors.ink};
   }
   .shot-icon {
     width: 14px;
@@ -87,6 +97,10 @@ const Wrapper = styled.div`
     justify-content: space-between;
     color: ${({ theme }) => theme.colors.subtle};
   }
+  .category-tabs {
+    margin-bottom: 16px;
+    max-width: 520px;
+  }
   .shot-caption {
     font-size: 12px;
     line-height: ${1 / 0.75};
@@ -94,42 +108,6 @@ const Wrapper = styled.div`
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-  .upload-stack {
-    gap: 16px;
-    display: flex;
-    flex-direction: column;
-  }
-  .drop-label {
-    border-radius: 16px;
-    gap: 8px;
-    padding-block: 32px;
-    display: flex;
-    font-size: 14px;
-    line-height: ${1.25 / 0.875};
-    border-width: 1px;
-    border-style: dashed;
-    border-color: ${({ theme }) => theme.colors.appBorder};
-    cursor: pointer;
-    flex-direction: column;
-    font-weight: 600;
-    align-items: center;
-    color: ${({ theme }) => theme.colors.primary};
-  }
-  .drop-icon {
-    width: 24px;
-    height: 24px;
-  }
-  .drop-input {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-    border-width: 0;
   }
 
   ${hover} {
@@ -144,18 +122,17 @@ const Actions = styled.div`
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  .round-button {
-    border-radius: 9999px;
+  .round-button.ant-btn {
     width: 32px;
+    min-width: 32px;
     height: 32px;
-    display: grid;
-    place-items: center;
+    border-radius: 9999px;
+    padding: 0;
     color: ${({ theme }) => theme.colors.ink};
-    ${hover} {
-      &:hover {
-        background-color: ${({ theme }) => theme.colors.surface};
-      }
-    }
+  }
+  .round-button.ant-btn:not(:disabled):hover {
+    background-color: ${({ theme }) => theme.colors.surface};
+    color: ${({ theme }) => theme.colors.ink};
   }
   .round-icon {
     width: 14px;
@@ -163,25 +140,40 @@ const Actions = styled.div`
   }
 `
 
-const ViewSwitch = styled.div`
-  padding: 4px;
-  border-radius: 12px;
-  display: flex;
-  background-color: ${({ theme }) => theme.colors.surface};
-  .view-option {
-    border-radius: 8px;
-    width: 32px;
-    height: 32px;
-    display: grid;
-    place-items: center;
+const viewTheme = {
+  components: {
+    Segmented: {
+      trackBg: theme.colors.surface,
+      trackPadding: 4,
+      itemColor: theme.colors.subtle,
+      itemHoverColor: theme.colors.subtle,
+      itemHoverBg: 'transparent',
+      itemSelectedBg: '#ffffff',
+      itemSelectedColor: theme.colors.ink
+    }
   }
-  .view-option.is-on {
-    background-color: #ffffff;
-    color: ${({ theme }) => theme.colors.ink};
+}
+
+const ViewSwitch = styled.div`
+  .ant-segmented {
+    border-radius: 12px;
+  }
+  .ant-segmented-item {
+    border-radius: 8px;
+  }
+  .ant-segmented-thumb,
+  .ant-segmented-item-selected {
+    border-radius: 8px;
     box-shadow: 0 1px 3px 0 #0e11681a;
   }
-  .view-option.is-off {
-    color: ${({ theme }) => theme.colors.subtle};
+  .ant-segmented-item-label {
+    width: 32px;
+    min-height: 0;
+    height: 32px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    line-height: 1;
   }
   .view-icon {
     width: 16px;
@@ -189,195 +181,177 @@ const ViewSwitch = styled.div`
   }
 `
 
+const PER_PAGE = 15
+
 export default function Images() {
   const q = useQuery()
-  const all = db.useDb('images')
+  const { message } = App.useApp()
   const view = q.get('view', 'grid')
-  const rows = all.filter(
-    (i) =>
-      match(`${i.file} ${i.tags}`, q.get('q')) &&
-      (!q.get('folder') || i.category === q.get('folder')) &&
-      ['mapel', 'bidang', 'bab'].every((k) => !q.get(k) || i.hierarchy.includes(q.get(k)))
-  )
-  const paged = usePaged(rows, 15)
-  const [editing, setEditing] = useState(null)
+  const category = q.get('kategori')
+  const page = Math.max(1, Number(q.get('hal')) || 1)
   const [uploading, setUploading] = useState(false)
-  const [folder, setFolder] = useState('Soal')
   const [copied, setCopied] = useState(null)
-  const toolbar = prop('/admin/images', 'Toolbar')
-  const hierarchyRows = db.useDb('questions')
 
-  const upload = async (e) => {
-    const files = [...(e.target.files ?? [])]
-    for (const file of files) {
-      if (file.size > 1024 * 1024) continue
-      const src = await readFile(file)
-      db.insert('images', {
-        file: file.name,
-        dim: await imageSize(src),
-        category: folder,
-        hierarchy: '',
-        tags: '',
-        size: `${Math.max(1, Math.round(file.size / 1024))} KB`,
-        by: 'Rina Sari',
-        date: today(),
-        src
-      })
+  const { subject_id, subject_field_id, chapter_id, subchapter_id, topic_id } = placementParams(q)
+  // Angka tab mengikuti semua filter kecuali kategori
+  const filters = {
+    search: q.get('q') || undefined,
+    sort: q.get('urut') || undefined,
+    subject_id,
+    subject_field_id,
+    chapter_id,
+    subchapter_id,
+    topic_id
+  }
+  const filterKey = JSON.stringify(filters)
+
+  const list = useFetch(
+    () =>
+      imageService.list({ ...filters, category: category || undefined, page, per_page: PER_PAGE }),
+    [filterKey, category, page]
+  )
+  const counts = useFetch(() => imageService.categoryCounts(filters), [filterKey])
+
+  const rows = list.data?.data ?? []
+  const total = list.data?.meta?.total ?? 0
+  const pages = Math.max(1, Math.ceil(total / PER_PAGE))
+
+  // Halaman terakhir bisa jadi kosong setelah data dihapus
+  useEffect(() => {
+    if (!list.loading && list.data && page > pages)
+      q.set({ hal: String(pages) }, { keepPage: true })
+  }, [list.loading, list.data, page, pages]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const reload = () => {
+    list.refetch()
+    counts.refetch()
+  }
+
+  const remove = async (image) => {
+    try {
+      await imageService.removeMany([image.id])
+      message.success(`Gambar “${image.name}” dihapus.`)
+      reload()
+    } catch (error) {
+      // Gambar yang masih dipakai soal aktif ditolak backend
+      message.error(errorLines(error))
     }
-    setUploading(false)
   }
-  const copy = (i) => {
-    navigator.clipboard?.writeText(String(i.id))
-    setCopied(i.id)
-    setTimeout(() => setCopied(null), 1200)
+
+  const copy = async (image) => {
+    try {
+      await navigator.clipboard.writeText(absoluteUrl(image.url))
+      setCopied(image.id)
+      setTimeout(() => setCopied(null), 1200)
+    } catch {
+      message.error('Link tidak bisa disalin. Izinkan akses clipboard di browser.')
+    }
   }
-  const actions = (i) => (
+
+  const copyButton = (image, className, iconClass) => (
+    <AntButton
+      type="text"
+      shape="circle"
+      onClick={() => copy(image)}
+      title="Salin link gambar"
+      aria-label="Salin link gambar"
+      className={className}
+      icon={<Icon name={copied === image.id ? 'check' : 'link-2'} className={iconClass} />}
+    />
+  )
+  const deleteButton = (image) => (
+    <DataActions what={image.name} onDelete={image.can_delete ? () => remove(image) : undefined} />
+  )
+  const actions = (image) => (
     <Actions>
-      <button
-        type="button"
-        onClick={() => copy(i)}
-        title="Salin ID gambar"
-        aria-label="Salin ID gambar"
-        className="round-button"
-      >
-        <Icon name={copied === i.id ? 'check' : 'link-2'} className="round-icon" />
-      </button>
-      <RowActions
-        what={i.file}
-        onEdit={() => setEditing(i)}
-        onDelete={() => db.remove('images', i.id)}
-      />
+      {copyButton(image, 'round-button', 'round-icon')}
+      {deleteButton(image)}
     </Actions>
   )
 
+  const count = (key) => counts.data?.[key] ?? ''
   return (
     <Page>
       <Wrapper className="page-content">
-        <PageHeader desc="Gambar untuk soal, materi, dan landing page.">
+        <PageHeader desc="Gambar untuk soal, banner, dan landing page.">
           <Button onClick={() => setUploading(true)}>
             <Icon name="upload" /> Upload gambar
           </Button>
         </PageHeader>
-        <HierarchyBar rows={hierarchyRows} depth={3} />
-        <Toolbar
-          placeholder={toolbar.placeholder}
-          filters={toolbar.filters}
+        <DataSegment
+          className="category-tabs"
+          size="lg"
+          value={category || 'semua'}
+          items={[
+            { key: 'semua', label: `Semua ${count('all')}`, to: q.href({ kategori: '', hal: '' }) },
+            ...Object.entries(CATEGORY_LABEL).map(([key, label]) => ({
+              key,
+              label: `${label} ${count(key)}`,
+              to: q.href({ kategori: key, hal: '' })
+            }))
+          ]}
+        />
+        <DataPlacementBar />
+        <DataToolbar
+          placeholder="Cari nama gambar atau file"
+          filters={[{ key: 'urut', label: 'Urutan', all: 'Terbaru', options: SORT_OPTIONS }]}
           right={
-            <ViewSwitch>
-              {[
-                ['grid', 'layout-grid', 'Tampilan grid'],
-                ['list', 'list', 'Tampilan daftar']
-              ].map(([key, icon, label]) => (
-                <Link
-                  key={key}
-                  to={q.href({ view: key === 'grid' ? '' : key })}
-                  replace
-                  aria-label={label}
-                  className={cx('view-option', view === key ? 'is-on' : 'is-off')}
-                >
-                  <Icon name={icon} className="view-icon" />
-                </Link>
-              ))}
-            </ViewSwitch>
+            <ConfigProvider theme={viewTheme}>
+              <ViewSwitch>
+                <Segmented
+                  value={view}
+                  options={[
+                    {
+                      value: 'grid',
+                      title: 'Tampilan grid',
+                      label: <Icon name="layout-grid" className="view-icon" />
+                    },
+                    {
+                      value: 'list',
+                      title: 'Tampilan daftar',
+                      label: <Icon name="list" className="view-icon" />
+                    }
+                  ]}
+                  onChange={(v) => q.set({ view: v === 'grid' ? '' : v }, { keepPage: true })}
+                />
+              </ViewSwitch>
+            </ConfigProvider>
           }
         />
+        {list.error && (
+          <ErrorNote>
+            Gagal memuat gambar: {errorText(list.error)}{' '}
+            <Button variant="outline" size="sm" onClick={reload}>
+              Coba lagi
+            </Button>
+          </ErrorNote>
+        )}
         {view === 'list' ? (
-          <ImageTable rows={paged.rows} actions={actions} />
+          <ImageTable rows={rows} loading={list.loading} actions={actions} />
         ) : (
           <div className="gallery">
-            {paged.rows.map((i) => (
+            {rows.map((i) => (
               <div key={i.id} className="shot">
                 <div className="shot-frame">
-                  <img src={i.src} alt={i.file} className="shot-image" />
+                  <img src={i.url} alt={i.name} loading="lazy" className="shot-image" />
                   <div className="shot-actions">
-                    <button
-                      type="button"
-                      onClick={() => copy(i)}
-                      aria-label="Salin link gambar"
-                      title="Salin ID gambar"
-                      className="shot-button"
-                    >
-                      <Icon name={copied === i.id ? 'check' : 'link-2'} className="shot-icon" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setEditing(i)}
-                      aria-label={`Edit info ${i.file}`}
-                      className="shot-button"
-                    >
-                      <Icon name="pencil" className="shot-icon" />
-                    </button>
-                    <RowActions what={i.file} onDelete={() => db.remove('images', i.id)} />
+                    {copyButton(i, 'shot-button', 'shot-icon')}
+                    {deleteButton(i)}
                   </div>
                 </div>
-                <p className="shot-name">{i.file}</p>
+                <p className="shot-name">{i.name}</p>
                 <p className="shot-meta">
-                  <span>
-                    IMG-{i.id} · {i.category}
-                  </span>
-                  <span>{i.size}</span>
+                  <span>{CATEGORY_LABEL[i.category] ?? i.category}</span>
+                  <span>{formatSize(i.size_bytes)}</span>
                 </p>
-                <p className="shot-caption">{caption(i)}</p>
+                <p className="shot-caption">{usedText(i) || hierarchyText(i)}</p>
               </div>
             ))}
+            {!list.loading && !rows.length && <p>Belum ada gambar yang cocok.</p>}
           </div>
         )}
-        <Pager {...paged} />
-
-        <Dialog
-          open={uploading}
-          onClose={() => setUploading(false)}
-          size="sm"
-          title="Upload gambar"
-          description="PNG, JPG, WebP, atau SVG. Maksimal 1 MB per file."
-        >
-          <div className="upload-stack">
-            <Field label="Kategori" htmlFor="folder">
-              <Select
-                id="folder"
-                value={folder}
-                onChange={(e) => setFolder(e.target.value)}
-                options={FOLDERS}
-              />
-            </Field>
-            <label className="drop-label">
-              <Icon name="image-plus" className="drop-icon" />
-              Pilih gambar
-              <input
-                type="file"
-                accept="image/*"
-                multiple
-                onChange={upload}
-                className="drop-input"
-              />
-            </label>
-          </div>
-        </Dialog>
-
-        <FormDialog
-          key={editing?.id ?? 'none'}
-          open={Boolean(editing)}
-          onClose={() => setEditing(null)}
-          title="Info gambar"
-          fields={[
-            { name: 'file', label: 'Nama file', required: true, wide: true },
-            {
-              name: 'category',
-              label: 'Kategori',
-              type: 'select',
-              options: FOLDERS.map((f) => ({ value: f, label: f }))
-            },
-            { name: 'tags', label: 'Tag', hint: 'Pisahkan dengan koma.' },
-            {
-              name: 'hierarchy',
-              label: 'Hirarki',
-              wide: true,
-              placeholder: 'IPA › Fisika › Listrik'
-            }
-          ]}
-          values={editing ?? {}}
-          onSubmit={(data) => db.update('images', editing.id, data)}
-        />
+        <DataPager page={page} pages={pages} size={PER_PAGE} total={total} />
+        <UploadDialog open={uploading} onClose={() => setUploading(false)} onUploaded={reload} />
       </Wrapper>
     </Page>
   )

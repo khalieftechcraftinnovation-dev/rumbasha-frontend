@@ -89,7 +89,7 @@ function Block({ block }) {
   if (block.kind === 'image')
     return (
       <ImageBlock className={`is-${SIZES.includes(block.size) ? block.size : 'sedang'}`}>
-        <img src={src(block.imageId)} alt={block.caption ?? ''} loading="lazy" />
+        <img src={block.src ?? src(block.imageId)} alt={block.caption ?? ''} loading="lazy" />
         {block.caption && <Caption>{block.caption}</Caption>}
       </ImageBlock>
     )
@@ -125,9 +125,9 @@ function Block({ block }) {
   )
 }
 
-export function OptionImage({ id }) {
+export function OptionImage({ id, src: url }) {
   const src = useImageSrc()
-  return id ? <Option src={src(id)} alt="" loading="lazy" /> : null
+  return id || url ? <Option src={url ?? src(id)} alt="" loading="lazy" /> : null
 }
 
 export default function QuestionBody({ prompt, media, className }) {

@@ -59,7 +59,7 @@ export default function LeadForm({ onDone }) {
           required
         />
       </Field>
-      <Field label={l(QUIZ_UI.school)} htmlFor="lead-school" hint={l(QUIZ_UI.optional)}>
+      <Field label={l(QUIZ_UI.school)} htmlFor="lead-school">
         <Input
           id="lead-school"
           value={data.school}

@@ -1,7 +1,7 @@
-import { Table } from '@/shared/admin/common'
+import DataTable from '@/shared/admin/components/DataTable'
 
 import materialColumns from './MaterialColumns'
 
-export default function MaterialTable(props) {
-  return <Table columns={materialColumns()} {...props} />
+export default function MaterialTable({ onDelete, ...props }) {
+  return <DataTable columns={materialColumns({ onDelete })} {...props} />
 }

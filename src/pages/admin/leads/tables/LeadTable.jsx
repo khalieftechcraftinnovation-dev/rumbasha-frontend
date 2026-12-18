@@ -1,7 +1,7 @@
-import { Table } from '@/shared/admin/common'
+import DataTable from '@/shared/admin/components/DataTable'
 
 import leadColumns from './LeadColumns'
 
 export default function LeadTable(props) {
-  return <Table columns={leadColumns()} {...props} />
+  return <DataTable columns={leadColumns()} {...props} />
 }

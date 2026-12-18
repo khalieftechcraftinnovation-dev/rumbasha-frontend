@@ -1,10 +1,10 @@
 import styled from 'styled-components'
 
 import { FieldGrid, FInput, FInputNumber, FSelect, fullWidth, toOptions } from '@/components/form'
+import DataCard from '@/shared/admin/components/DataCard'
 import { MAPEL } from '@/shared/curriculum'
-import { Card } from '@/shared/ui'
 
-const FormCard = styled(Card)`
+const FormCard = styled(DataCard)`
   padding: 24px;
   max-width: 760px;
 `

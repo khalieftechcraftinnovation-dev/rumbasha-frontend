@@ -1,6 +1,10 @@
+import dayjs from 'dayjs'
 import styled from 'styled-components'
 
-import { Avatar, Icon } from '@/shared/ui'
+import DataActions from '@/shared/admin/components/DataActions'
+import { Avatar } from '@/shared/ui'
+
+import { avatarOf } from '../../users/constants'
 
 const Student = styled.span`
   gap: 12px;
@@ -11,53 +15,81 @@ const Student = styled.span`
     height: 32px;
   }
   .student-name {
+    display: block;
     font-weight: 600;
   }
-`
-
-const EditButton = styled.button`
-  border-radius: 16px;
-  gap: 6px;
-  padding-inline: 12px;
-  height: 32px;
-  display: inline-flex;
-  font-size: 12px;
-  line-height: ${1 / 0.75};
-  background-color: ${({ theme }) => theme.colors.primarySoft};
-  font-weight: 600;
-  align-items: center;
-  color: ${({ theme }) => theme.colors.primary};
-  .edit-icon {
-    width: 14px;
-    height: 14px;
+  .student-code {
+    font-size: 12px;
+    line-height: ${1 / 0.75};
+    color: ${({ theme }) => theme.colors.subtle};
   }
 `
 
-export default function coinColumns({ open }) {
+const Small = styled.span`
+  display: block;
+  font-size: 12px;
+  line-height: ${1 / 0.75};
+  color: ${({ theme }) => theme.colors.subtle};
+`
+
+const hasOverride = (access) =>
+  Boolean(access?.overrides) && Object.keys(access.overrides).length > 0
+
+export const classText = (u) =>
+  [u.education_level?.name, u.grade?.name].filter(Boolean).join(' · ') || '—'
+
+export const accessText = (u) => (u.access?.feature_labels ?? []).join(', ') || '—'
+
+export const untilText = (u) =>
+  u.access?.end_date ? dayjs(u.access.end_date).format('D MMM YYYY') : '—'
+
+export default function coinColumns({ onManage }) {
   return [
     {
-      head: 'Siswa',
-      cell: (r) => (
+      title: 'Siswa',
+      render: (_, u) => (
         <Student>
-          <Avatar n={r.avatar} className="student-avatar" />
-          <span className="student-name">{r.name}</span>
+          <Avatar n={avatarOf(u.id)} className="student-avatar" />
+          <span>
+            <span className="student-name">{u.name}</span>
+            {u.student_code && <span className="student-code">{u.student_code}</span>}
+          </span>
         </Student>
       )
     },
-    { head: 'Kelas', className: 'col-muted', cell: (r) => r.kelas },
-    { head: 'Paket', cell: (r) => r.plan },
-    { head: 'Akses', className: 'col-muted', cell: (r) => r.access },
-    { head: 'Coin', className: 'col-strong', cell: (r) => r.coin.toLocaleString('id-ID') },
-    { head: 'Berlaku s/d', className: 'col-muted', cell: (r) => r.until },
+    { title: 'Kelas', className: 'col-muted', render: (_, u) => classText(u) },
+    { title: 'Paket', render: (_, u) => u.access?.plan?.name ?? 'Tanpa paket' },
     {
-      head: 'Aksi',
-      headClassName: 'col-right',
-      className: 'col-right',
-      cell: (r) => (
-        <EditButton type="button" onClick={() => open('coin', [r.id])}>
-          <Icon name="pencil" className="edit-icon" /> Edit
-        </EditButton>
+      title: 'Akses',
+      className: 'col-muted',
+      render: (_, u) => (
+        <>
+          {accessText(u)}
+          {hasOverride(u.access) && <Small>Ada akses khusus</Small>}
+        </>
       )
+    },
+    {
+      title: 'Coin',
+      className: 'col-strong',
+      render: (_, u) => Number(u.coin_balance ?? 0).toLocaleString('id-ID')
+    },
+    {
+      title: 'Berlaku s/d',
+      className: 'col-muted',
+      render: (_, u) => (
+        <>
+          {untilText(u)}
+          {u.access?.days_left != null && u.access?.end_date && (
+            <Small>{u.access.days_left} hari lagi</Small>
+          )}
+        </>
+      )
+    },
+    {
+      title: 'Aksi',
+      align: 'right',
+      render: (_, u) => <DataActions what={u.name} onEdit={() => onManage([u.id])} />
     }
   ]
 }

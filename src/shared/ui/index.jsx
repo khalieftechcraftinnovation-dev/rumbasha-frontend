@@ -37,11 +37,13 @@ const AvatarImg = styled.img`
   height: 40px;
   flex-shrink: 0;
   border-radius: 9999px;
+  object-fit: cover;
 `
 
-export const Avatar = ({ n = 0, alt = '', ...rest }) => (
+/** `src` = foto profil dari backend; tanpa foto dipakai gambar bawaan nomor `n`. */
+export const Avatar = ({ n = 0, src, alt = '', ...rest }) => (
   <AvatarImg
-    src={`/illustrations/avatar/av-${((n % 16) + 16) % 16}.svg`}
+    src={src || `/illustrations/avatar/av-${((n % 16) + 16) % 16}.svg`}
     alt={alt}
     draggable={false}
     {...rest}

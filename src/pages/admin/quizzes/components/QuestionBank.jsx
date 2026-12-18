@@ -1,9 +1,11 @@
+import { Button as AntButton, Dropdown, Input } from 'antd'
 import styled from 'styled-components'
 
 import MathText from '@/components/common/MathText'
-import { Button, Card, Checkbox, Icon, MenuSelect } from '@/shared/ui'
+import DataCard from '@/shared/admin/components/DataCard'
+import { Button, Checkbox, Icon } from '@/shared/ui'
 
-const Wrapper = styled(Card)`
+const Wrapper = styled(DataCard)`
   padding: 20px;
   max-height: 640px;
   display: flex;
@@ -18,35 +20,33 @@ const Wrapper = styled(Card)`
   }
   .bank-search {
     margin-top: 12px;
-    position: relative;
+  }
+  .bank-search .ant-input-affix-wrapper {
+    border-radius: 12px;
+    padding-block: 0;
+    padding-inline: 12px;
+    height: 40px;
+    gap: 8px;
+    background-color: ${({ theme }) => theme.colors.surface};
+    box-shadow: none;
+  }
+  .bank-search .ant-input {
+    font-size: 14px;
+    line-height: ${1.25 / 0.875};
+    background-color: transparent;
   }
   .bank-search-icon {
     width: 16px;
     height: 16px;
-    left: 12px;
-    top: 50%;
-    position: absolute;
     color: ${({ theme }) => theme.colors.subtle};
-    translate: 0 calc(50% * -1);
-  }
-  .bank-input {
-    border-radius: 12px;
-    padding-left: 36px;
-    padding-right: 12px;
-    height: 40px;
-    width: 100%;
-    font-size: 14px;
-    line-height: ${1.25 / 0.875};
-    background-color: ${({ theme }) => theme.colors.surface};
-    outline-style: none;
   }
   .bank-filters {
     gap: 8px;
     margin-top: 8px;
     display: flex;
   }
-  .bank-bab,
-  .bank-level {
+  .bank-bab.ant-btn,
+  .bank-level.ant-btn {
     border-radius: 12px;
     padding-inline: 10px;
     height: 32px;
@@ -56,11 +56,17 @@ const Wrapper = styled(Card)`
     gap: 8px;
     font-size: 12px;
     line-height: ${1 / 0.75};
-    border-width: 1px;
     border-style: dashed;
     border-color: #c9cbe0;
+    background-color: transparent;
     font-weight: 600;
     white-space: nowrap;
+    box-shadow: none;
+    color: ${({ theme }) => theme.colors.ink};
+  }
+  .bank-bab.ant-btn:not(:disabled):hover,
+  .bank-level.ant-btn:not(:disabled):hover {
+    border-color: #c9cbe0;
     color: ${({ theme }) => theme.colors.ink};
   }
   .bank-bab {
@@ -134,6 +140,27 @@ const Wrapper = styled(Card)`
   }
 `
 
+// Pilihan tunggal: tombol putus-putus + menu Dropdown antd (opsi pertama = "semua")
+function FilterSelect({ value, options, onChange, label, className, children }) {
+  return (
+    <Dropdown
+      trigger={['click']}
+      menu={{
+        // key pakai indeks karena antd tidak menerima key kosong (opsi "Semua")
+        items: options.map((o, i) => ({ key: String(i), label: o.label })),
+        selectable: true,
+        selectedKeys: [String(options.findIndex((o) => o.value === value))],
+        onClick: ({ key }) => onChange(options[key].value),
+        style: { maxHeight: 280, overflowY: 'auto' }
+      }}
+    >
+      <AntButton aria-label={label} className={className}>
+        {children}
+      </AntButton>
+    </Dropdown>
+  )
+}
+
 export default function QuestionBank({
   available,
   babs,
@@ -153,41 +180,41 @@ export default function QuestionBank({
       <p className="bank-title">Bank soal</p>
       <p className="bank-sub">Centang untuk menambahkan</p>
       <div className="bank-search">
-        <Icon name="search" className="bank-search-icon" />
-        <input
+        <Input
+          variant="borderless"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Cari soal…"
-          className="bank-input"
+          prefix={<Icon name="search" className="bank-search-icon" />}
         />
       </div>
       <div className="bank-filters">
-        <MenuSelect
+        <FilterSelect
           value={bab}
           options={[
             { value: '', label: 'Semua bab' },
             ...babs.map((b) => ({ value: b, label: b }))
           ]}
           onChange={setBab}
-          aria-label="Bab"
+          label="Bab"
           className="bank-bab"
         >
           <span className="bank-value">{bab || 'Semua bab'}</span>
           <Icon name="chevron-down" className="bank-caret" />
-        </MenuSelect>
-        <MenuSelect
+        </FilterSelect>
+        <FilterSelect
           value={level}
           options={[
             { value: '', label: 'Semua level' },
             ...['Mudah', 'Sedang', 'Sulit'].map((l) => ({ value: l, label: l }))
           ]}
           onChange={setLevel}
-          aria-label="Level"
+          label="Level"
           className="bank-level"
         >
           {level || 'Semua level'}
           <Icon name="chevron-down" className="bank-caret" />
-        </MenuSelect>
+        </FilterSelect>
       </div>
       <div className="bank-list">
         {available.slice(0, 60).map((b) => (

@@ -1,15 +1,23 @@
+import { App } from 'antd'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
 
-import { FForm, FInput, FInputNumber, FTextArea, useForm } from '@/components/form'
+import { FForm, FInput, FInputNumber, FSelect, FTextArea, useForm } from '@/components/form'
+import useFetch from '@/hooks/useFetch'
+import { dropdownService, learningModuleService } from '@/services'
+import { errorText, toOptions } from '@/shared/admin/apiHelpers'
 import Block from '@/shared/admin/components/Block'
+import DropArea from '@/shared/admin/components/DropArea'
 import ErrorNote from '@/shared/admin/components/ErrorNote'
-import HierarchyFields from '@/shared/admin/components/HierarchyFields'
-import * as db from '@/shared/store'
-import { Button, cx, Icon } from '@/shared/ui'
-import { transition } from '@/styles/mixins'
-import { hover } from '@/styles/theme'
+import PlacementFields, {
+  clearPlacementBelow,
+  placementIds
+} from '@/shared/admin/components/PlacementFields'
+import { PLACEMENT } from '@/shared/admin/usePlacementOptions'
+import { Button } from '@/shared/ui'
+
+import { MAX_PDF_MB, placementOf } from '../constants'
 
 const Wrapper = styled.div`
   .form-actions {
@@ -20,130 +28,116 @@ const Wrapper = styled.div`
     align-items: center;
     justify-content: flex-end;
   }
-  .optional {
-    font-weight: 400;
-    color: ${({ theme }) => theme.colors.subtle};
-  }
-  .dropzone {
-    border-radius: 16px;
-    padding-inline: 24px;
-    padding-block: 40px;
+  .file-current {
+    margin-top: 12px;
+    gap: 12px;
     display: flex;
-    border-width: 2px;
-    border-style: dashed;
-    cursor: pointer;
-    flex-direction: column;
+    flex-wrap: wrap;
     align-items: center;
-    justify-content: center;
-    text-align: center;
-    ${transition};
-  }
-  .dropzone.is-over {
-    border-color: ${({ theme }) => theme.colors.primary};
-    background-color: ${({ theme }) => theme.colors.primarySoft};
-  }
-  .dropzone.is-idle {
-    border-color: #c9cbe0;
-    ${hover} {
-      &:hover {
-        background-color: ${({ theme }) => theme.colors.sidebar};
-      }
-    }
-  }
-  .drop-icon {
-    width: 24px;
-    height: 24px;
-    color: ${({ theme }) => theme.colors.subtle};
-  }
-  .drop-title {
-    margin-top: 8px;
     font-size: 14px;
-    line-height: ${1.25 / 0.875};
-    font-weight: 600;
     color: ${({ theme }) => theme.colors.ink};
-  }
-  .drop-note {
-    font-size: 12px;
-    line-height: ${1 / 0.75};
-    color: ${({ theme }) => theme.colors.subtle};
-  }
-  .drop-input {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-    border-width: 0;
   }
 `
 
-const today = () => new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
+const megabytes = (bytes) => `${(bytes / 1024 / 1024).toFixed(1)} MB`
+const orUndefined = (value) => (typeof value === 'string' ? value.trim() || undefined : value)
 
 export default function MaterialEditor({ record }) {
   const navigate = useNavigate()
-  const d = record?.detail
-  const [meta, setMeta] = useState(
-    d
-      ? { ...d, jenjang: d.jenjang, grade: d.grade }
-      : { jenjang: 'SMP', grade: 7, subject: 'Matematika', bidang: 'Bilangan', bab: 'Pecahan' }
-  )
+  const { message } = App.useApp()
   const [form] = useForm()
   const [file, setFile] = useState(null)
-  const [over, setOver] = useState(false)
   const [error, setError] = useState(null)
+  const [saving, setSaving] = useState(false)
+  const plans = useFetch(() => dropdownService.get('subscription_plan'), [])
 
   const pickFile = (f) => {
     if (!f) return
+    // Backend membaca jenis dari isi file; ini hanya pemeriksaan awal supaya cepat
     if (f.type !== 'application/pdf') return setError('File harus berformat PDF.')
-    if (f.size > 20 * 1024 * 1024) return setError('Ukuran file maksimal 20 MB.')
+    if (f.size > MAX_PDF_MB * 1024 * 1024) return setError(`Ukuran file maksimal ${MAX_PDF_MB} MB.`)
     setError(null)
     return setFile(f)
   }
 
-  const save = (publish) => {
-    const f = form.getFieldsValue(true)
-    if (!f.title?.trim()) return setError('Judul PDF wajib diisi.')
-    const status = publish ? 'publish' : 'draft'
-    const detail = {
-      ...(d ?? { author: 'Rina Sari', videoCount: 0 }),
-      ...meta,
-      ...f,
-      pages: Number(f.pages) || 1,
+  const openCurrent = async () => {
+    try {
+      const blob = await learningModuleService.file(record.id)
+      window.open(URL.createObjectURL(blob), '_blank')
+    } catch (e) {
+      message.error(errorText(e))
+    }
+  }
+
+  // Error validasi backend ditempel ke field-nya (mis. subject_id -> placement.subject_id)
+  const showErrors = ({ errors = [], message: fallback }) => {
+    const known = ['name', 'description', 'page_count', 'plan_ids']
+    const fields = []
+    const rest = []
+    errors.forEach((e) => {
+      const name = String(e.field ?? '')
+      if (known.includes(name)) fields.push({ name, errors: [e.message] })
+      else if (PLACEMENT.includes(name))
+        fields.push({ name: ['placement', name], errors: [e.message] })
+      else rest.push(e.message)
+    })
+    form.setFields(fields)
+    if (rest.length) setError(rest.join(' '))
+    else if (!fields.length) setError(fallback)
+  }
+
+  const save = async (status) => {
+    setError(null)
+    try {
+      await form.validateFields()
+    } catch {
+      setError('Periksa kembali isian yang ditandai.')
+      return
+    }
+    if (!record && !file) {
+      setError('File PDF wajib diunggah.')
+      return
+    }
+    const v = form.getFieldsValue(true)
+    const p = v.placement ?? {}
+    const payload = {
+      name: v.name.trim(),
+      description: orUndefined(v.description),
+      // Kosong = dihitung backend dari isi PDF
+      page_count: v.page_count || undefined,
+      subject_id: p.subject_id,
+      subject_field_id: p.subject_field_id,
+      chapter_id: p.chapter_id,
+      subchapter_id: p.subchapter_id,
+      topic_id: p.topic_id,
+      plan_ids: v.plan_ids,
       status,
-      fileName: file?.name ?? d?.fileName
+      file: file ?? undefined
     }
-    const row = {
-      title: f.title.trim(),
-      jenjang: meta.jenjang,
-      kelas: String(meta.grade),
-      mapel: meta.subject,
-      bidang: meta.bidang,
-      bab: meta.bab,
-      pages: detail.pages,
-      updated: today(),
-      status: publish ? 'Publish' : 'Draft',
-      detail
+    setSaving(true)
+    try {
+      if (record) await learningModuleService.update(record.id, payload)
+      else await learningModuleService.create(payload)
+      message.success(status === 'draft' ? 'Draf disimpan.' : 'Materi disimpan.')
+      navigate('/admin/materials')
+    } catch (e) {
+      showErrors(e)
+      window.scrollTo(0, 0)
+      setSaving(false)
     }
-    if (record) db.update('materials', record.id, row)
-    else {
-      const created = db.insert('materials', row)
-      db.update('materials', created.id, { detail: { ...detail, id: created.id } })
-    }
-    navigate('/admin/materials')
-    return null
   }
 
   return (
     <FForm
       form={form}
-      onFinish={() => save(true)}
+      onFinish={() => save('published')}
+      onValuesChange={(changed) => clearPlacementBelow(form, changed)}
       initialValues={{
-        title: d?.title ?? '',
-        summary: d?.summary ?? '',
-        pages: d?.pages ?? 12
+        name: record?.name ?? '',
+        description: record?.description ?? '',
+        page_count: record?.file?.page_count ?? undefined,
+        plan_ids: (record?.plans ?? []).map((p) => p.id ?? p),
+        placement: placementIds(placementOf(record ?? {}))
       }}
     >
       <Wrapper className="page-content">
@@ -151,71 +145,73 @@ export default function MaterialEditor({ record }) {
           <Button variant="ghost" to="/admin/materials">
             Batal
           </Button>
-          <Button variant="secondary" onClick={() => save(false)}>
+          <Button variant="secondary" disabled={saving} onClick={() => save('draft')}>
             Simpan sebagai draf
           </Button>
-          <Button type="submit">{d?.status === 'publish' ? 'Simpan' : 'Publish'}</Button>
+          <Button type="submit" disabled={saving}>
+            {saving ? 'Menyimpan…' : record?.status === 'published' ? 'Simpan' : 'Publish'}
+          </Button>
         </div>
         {error && <ErrorNote>{error}</ErrorNote>}
         <Block title="Letak materi" hint="Menentukan posisi PDF di filter level siswa.">
-          <HierarchyFields value={meta} onChange={setMeta} />
+          <PlacementFields form={form} required={4} />
         </Block>
         <Block title="Info PDF" hint="Judul dan deskripsi singkat.">
           <FInput
-            name="title"
+            name="name"
             label="Judul PDF"
             extra="Dipakai juga untuk pencarian siswa."
             placeholder="Contoh: Penjumlahan Pecahan"
+            maxLength={200}
+            rules={[{ required: true, message: 'Judul PDF wajib diisi' }]}
           />
           <FTextArea
-            name="summary"
-            label={
-              <span>
-                Deskripsi <span className="optional">(opsional)</span>
-              </span>
-            }
+            name="description"
+            label="Deskripsi"
             placeholder="Tampil di bawah judul pada halaman Modul."
+            maxLength={5000}
+          />
+          <FSelect
+            name="plan_ids"
+            label="Tersedia di paket"
+            mode="multiple"
+            loading={plans.loading}
+            options={toOptions(plans.data)}
+            extra={plans.error ? `Gagal memuat paket: ${errorText(plans.error)}` : undefined}
+            rules={[{ required: true, type: 'array', min: 1, message: 'Pilih minimal satu paket' }]}
           />
           <FInputNumber
-            name="pages"
+            name="page_count"
             label="Jumlah halaman"
             min={1}
-            extra="Terisi otomatis dari file PDF bila diupload."
+            extra="Kosongkan agar dihitung otomatis dari file PDF."
             style={{ width: 160 }}
           />
         </Block>
-        <Block title="File" hint="Format PDF, maksimal 20 MB.">
-          <label
-            onDragOver={(e) => {
-              e.preventDefault()
-              setOver(true)
-            }}
-            onDragLeave={() => setOver(false)}
-            onDrop={(e) => {
-              e.preventDefault()
-              setOver(false)
-              pickFile(e.dataTransfer.files[0])
-            }}
-            className={cx('dropzone', over ? 'is-over' : 'is-idle')}
-          >
-            <Icon name="file-up" className="drop-icon" />
-            <p className="drop-title">
-              {file ? file.name : 'Tarik file PDF ke sini atau klik untuk pilih'}
-            </p>
-            <p className="drop-note">
-              {file
-                ? `${(file.size / 1024 / 1024).toFixed(1)} MB`
+        <Block title="File" hint={`Format PDF, maksimal ${MAX_PDF_MB} MB.`}>
+          <DropArea
+            accept="application/pdf"
+            title={file ? file.name : 'Tarik file PDF ke sini atau klik untuk pilih'}
+            note={
+              file
+                ? megabytes(file.size)
                 : record
                   ? 'Kosongkan kalau tidak mengganti file.'
-                  : 'Preview: isi halaman dibuat otomatis kalau file tidak diupload.'}
+                  : 'Wajib diunggah untuk materi baru.'
+            }
+            onFiles={([f]) => pickFile(f)}
+          />
+          {record?.file && (
+            <p className="file-current">
+              <span>
+                PDF saat ini: {record.file.name}
+                {record.file.size_bytes ? ` (${megabytes(record.file.size_bytes)})` : ''}
+              </span>
+              <Button variant="outline" size="sm" onClick={openCurrent}>
+                Lihat PDF
+              </Button>
             </p>
-            <input
-              type="file"
-              accept="application/pdf"
-              onChange={(e) => pickFile(e.target.files?.[0])}
-              className="drop-input"
-            />
-          </label>
+          )}
         </Block>
       </Wrapper>
     </FForm>

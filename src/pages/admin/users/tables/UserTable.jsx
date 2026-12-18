@@ -1,7 +1,7 @@
-import { Table } from '@/shared/admin/common'
+import DataTable from '@/shared/admin/components/DataTable'
 
 import userColumns from './UserColumns'
 
-export default function UserTable(props) {
-  return <Table columns={userColumns()} {...props} />
+export default function UserTable({ me, onDelete, ...props }) {
+  return <DataTable columns={userColumns({ me, onDelete })} {...props} />
 }

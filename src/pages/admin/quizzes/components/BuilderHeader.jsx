@@ -1,6 +1,21 @@
+import { ConfigProvider, Steps } from 'antd'
 import styled from 'styled-components'
 
 import { Button, cx, Icon } from '@/shared/ui'
+import { theme } from '@/styles/theme'
+
+// Langkah dirender memakai Steps antd; ikon bulat dan teksnya disamakan dengan tampilan lama.
+const stepsTheme = {
+  components: {
+    Steps: {
+      iconSize: 28,
+      customIconSize: 28,
+      customIconTop: 0,
+      titleLineHeight: 20,
+      colorTextDescription: theme.colors.subtle
+    }
+  }
+}
 
 const Wrapper = styled.div`
   gap: 8px;
@@ -9,22 +24,66 @@ const Wrapper = styled.div`
   flex-wrap: wrap;
   align-items: center;
   .steps {
-    gap: 24px;
     margin-right: auto;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
   }
-  .step {
+  .steps .ant-steps {
+    width: auto;
+    row-gap: 8px;
+    flex-wrap: wrap;
+  }
+  .steps .ant-steps-item {
+    flex: none;
+    margin-inline-end: 24px;
+    overflow: visible;
+  }
+  .steps .ant-steps-item:last-child {
+    margin-inline-end: 0;
+  }
+  .steps .ant-steps-item-tail,
+  .steps .ant-steps-item-title::after {
+    display: none;
+  }
+  .steps .ant-steps-item-container {
     gap: 10px;
     display: flex;
     align-items: center;
     text-align: left;
   }
+  .steps .ant-steps-item-icon {
+    margin: 0;
+    flex-shrink: 0;
+  }
+  .steps .ant-steps-item-content {
+    min-height: 0;
+  }
+  .steps .ant-steps-item-title {
+    padding-inline-end: 0;
+    font-size: 14px;
+    line-height: ${1.25 / 0.875};
+    font-weight: 600;
+  }
+  .steps .ant-steps-item .ant-steps-item-title,
+  .steps .ant-steps-item-container[role='button']:hover .ant-steps-item-title {
+    color: ${({ theme }) => theme.colors.ink2};
+  }
+  .steps .ant-steps-item-active .ant-steps-item-title,
+  .steps
+    .ant-steps-item-active
+    .ant-steps-item-container[role='button']:hover
+    .ant-steps-item-title {
+    color: ${({ theme }) => theme.colors.ink};
+  }
+  .steps .ant-steps-item .ant-steps-item-description {
+    font-size: 12px;
+    line-height: ${1 / 0.75};
+    color: ${({ theme }) => theme.colors.subtle};
+  }
   .step-mark {
     border-radius: 9999px;
     width: 28px;
+    min-width: 28px;
     height: 28px;
+    flex-shrink: 0;
     display: grid;
     font-size: 12px;
     line-height: ${1 / 0.75};
@@ -35,24 +94,6 @@ const Wrapper = styled.div`
     width: 14px;
     height: 14px;
   }
-  .step-name {
-    display: block;
-    font-size: 14px;
-    line-height: ${1.25 / 0.875};
-    font-weight: 600;
-  }
-  .step-name.is-current {
-    color: ${({ theme }) => theme.colors.ink};
-  }
-  .step-name.is-other {
-    color: ${({ theme }) => theme.colors.ink2};
-  }
-  .step-note {
-    font-size: 12px;
-    line-height: ${1 / 0.75};
-    color: ${({ theme }) => theme.colors.subtle};
-  }
-
   .step-mark.is-done {
     background-color: ${({ theme }) => theme.colors.primary};
     color: #fff;
@@ -70,40 +111,39 @@ const Wrapper = styled.div`
 const STEPS = ['Info quiz', 'Pilih soal', 'Jadwal & kode']
 
 export default function BuilderHeader({ step, setStep, canNext, session, picked, title, save }) {
+  const noteOf = (i) =>
+    i === 0
+      ? 'nama, tipe, jenjang'
+      : i === 1
+        ? `${picked.length} soal dipilih`
+        : session
+          ? 'kode dibuka'
+          : 'langsung tersedia'
+
   return (
     <Wrapper>
       <div className="steps">
-        {STEPS.map((name, i) => (
-          <button
-            key={name}
-            type="button"
-            onClick={() => (i < step || canNext) && setStep(i)}
-            className="step"
-          >
-            <span
-              className={cx(
-                'step-mark',
-                i < step ? 'is-done' : i === step ? 'is-current' : 'is-todo'
-              )}
-            >
-              {i < step ? <Icon name="check" className="step-check" /> : i + 1}
-            </span>
-            <span>
-              <span className={cx('step-name', i === step ? 'is-current' : 'is-other')}>
-                {name}
-              </span>
-              <span className="step-note">
-                {i === 0
-                  ? 'nama, tipe, jenjang'
-                  : i === 1
-                    ? `${picked.length} soal dipilih`
-                    : session
-                      ? 'kode dibuka'
-                      : 'langsung tersedia'}
-              </span>
-            </span>
-          </button>
-        ))}
+        <ConfigProvider theme={stepsTheme}>
+          <Steps
+            current={step}
+            responsive={false}
+            onChange={(i) => (i < step || canNext) && setStep(i)}
+            items={STEPS.map((name, i) => ({
+              title: name,
+              description: noteOf(i),
+              icon: (
+                <span
+                  className={cx(
+                    'step-mark',
+                    i < step ? 'is-done' : i === step ? 'is-current' : 'is-todo'
+                  )}
+                >
+                  {i < step ? <Icon name="check" className="step-check" /> : i + 1}
+                </span>
+              )
+            }))}
+          />
+        </ConfigProvider>
       </div>
       <Button variant="ghost" to="/admin/quizzes">
         Batal

@@ -1,21 +1,21 @@
-import { useState } from 'react'
+import { App } from 'antd'
+import { useEffect, useRef, useState } from 'react'
 import styled from 'styled-components'
 
-import {
-  downloadCsv,
-  match,
-  Page,
-  PageHeader,
-  Pager,
-  Toolbar,
-  usePaged
-} from '@/shared/admin/common'
-import { PACKAGES, prop } from '@/shared/admin/data'
-import * as db from '@/shared/store'
-import { Button, Dialog, Field, Icon, Input, Segment, Select, useQuery } from '@/shared/ui'
+import useFetch from '@/hooks/useFetch'
+import { dropdownService, userService } from '@/services'
+import { errorText, toOptions } from '@/shared/admin/apiHelpers'
+import { downloadCsv, Page, PageHeader } from '@/shared/admin/common'
+import DataPager from '@/shared/admin/components/DataPager'
+import DataToolbar from '@/shared/admin/components/DataToolbar'
+import ErrorNote from '@/shared/admin/components/ErrorNote'
+import { Button, Icon, useQuery } from '@/shared/ui'
 
+import { useAllGradeOptions } from '../users/useMasterOptions'
+import ManageDialog from './components/ManageDialog'
+import { PER_PAGE, SUBSCRIPTION_FILTER } from './constants'
+import { accessText, classText, untilText } from './tables/CoinColumns'
 import CoinTable from './tables/CoinTable'
-import { dateLabel, parseLabel } from './utils'
 
 const Wrapper = styled.div`
   .bulk-bar {
@@ -46,111 +46,115 @@ const Wrapper = styled.div`
     line-height: ${1 / 0.75};
     color: ${({ theme }) => theme.colors.subtle};
   }
-  .form-stack {
-    gap: 16px;
-    display: flex;
-    flex-direction: column;
-  }
-  .access-link {
-    width: fit-content;
-    font-size: 12px;
-    line-height: ${1 / 0.75};
-    font-weight: 600;
-    color: ${({ theme }) => theme.colors.primary};
-  }
 `
 
 export default function Coins() {
   const q = useQuery()
-  const all = db.useDb('coins')
+  const { message } = App.useApp()
   const [selected, setSelected] = useState(() => new Set())
-  const [dialog, setDialog] = useState(null) // { kind: 'coin'|'akses', ids }
-  const [mode, setMode] = useState('tambah')
-  const [amount, setAmount] = useState(50)
-  const [plan, setPlan] = useState('')
-  const [until, setUntil] = useState('')
-  const toolbar = prop('/admin/coins', 'Toolbar')
+  const [dialog, setDialog] = useState(null) // { ids, tab }
+  const [exporting, setExporting] = useState(false)
+  // Baris yang pernah tampil, supaya siswa terpilih dari halaman lain tetap punya nama dan akses
+  const seen = useRef(new Map())
 
-  const rows = all.filter((r) => {
-    const pkg = PACKAGES.find((p) => String(p.id) === q.get('paket'))?.name
-    const ends = parseLabel(r.until)
-    const days = ends ? (ends - Date.now()) / 864e5 : null
-    const when = q.get('berakhir')
-    return (
-      match(r.name, q.get('q')) &&
-      (!q.get('paket') || r.plan === pkg) &&
-      (!q.get('kelas') || r.kelas.replace(/\D/g, '') === q.get('kelas')) &&
-      (!when || (days !== null && (when === 'lewat' ? days < 0 : days >= 0 && days <= 30)))
-    )
-  })
-  const paged = usePaged(rows, 12)
-  const targets = dialog ? all.filter((r) => dialog.ids.includes(r.id)) : []
-
-  const open = (kind, ids) => {
-    if (kind === 'akses') {
-      const first = all.find((r) => r.id === ids[0])
-      setPlan(first?.plan ?? '')
-      const d = parseLabel(first?.until)
-      setUntil(
-        d
-          ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-          : ''
-      )
-    }
-    setDialog({ kind, ids })
+  const page = Math.max(1, Number(q.get('hal')) || 1)
+  const filters = {
+    role: 'student',
+    search: q.get('q') || undefined,
+    grade_id: q.get('kelas') || undefined,
+    plan_id: q.get('paket') || undefined,
+    subscription: q.get('langganan') || undefined
   }
+  const filterKey = JSON.stringify(filters)
 
-  const save = () => {
-    db.set('coins', (list) =>
-      list.map((r) => {
-        if (!dialog.ids.includes(r.id)) return r
-        if (dialog.kind === 'coin')
-          return {
-            ...r,
-            coin: Math.max(
-              0,
-              mode === 'atur' ? amount : r.coin + (mode === 'tambah' ? amount : -amount)
-            )
-          }
-        return {
-          ...r,
-          plan: plan || '—',
-          access: plan ? r.access : '—',
-          until: until ? dateLabel(until) : r.until
-        }
-      })
-    )
+  const list = useFetch(
+    () => userService.list({ ...filters, page, per_page: PER_PAGE }),
+    [filterKey, page]
+  )
+  const plans = useFetch(() => dropdownService.get('subscription_plan'), [])
+  const grades = useAllGradeOptions()
+
+  const rows = list.data?.data ?? []
+  rows.forEach((r) => seen.current.set(r.id, r))
+  const total = list.data?.meta?.total ?? 0
+  const pages = Math.max(1, Math.ceil(total / PER_PAGE))
+  const targets = dialog ? dialog.ids.map((id) => seen.current.get(id)).filter(Boolean) : []
+
+  // Halaman terakhir bisa jadi kosong setelah data berubah
+  useEffect(() => {
+    if (!list.loading && list.data && page > pages)
+      q.set({ hal: String(pages) }, { keepPage: true })
+  }, [list.loading, list.data, page, pages]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const done = () => {
     setSelected(new Set())
     setDialog(null)
+    list.refetch()
+  }
+
+  // Export membawa semua siswa yang cocok dengan filter, bukan hanya halaman yang tampil
+  const exportAll = async () => {
+    setExporting(true)
+    try {
+      const all = []
+      for (let p = 1; p <= 100; p += 1) {
+        const res = await userService.list({ ...filters, page: p, per_page: 100 })
+        all.push(...res.data)
+        if (all.length >= res.meta.total || !res.data.length) break
+      }
+      downloadCsv(
+        'coin-akses.csv',
+        ['Siswa', 'Kode', 'Kelas', 'Paket', 'Akses', 'Coin', 'Berlaku s/d'],
+        all.map((u) => [
+          u.name,
+          u.student_code,
+          classText(u),
+          u.access?.plan?.name ?? 'Tanpa paket',
+          accessText(u),
+          u.coin_balance,
+          untilText(u)
+        ])
+      )
+    } catch (error) {
+      message.error(`Export gagal: ${errorText(error)}`)
+    } finally {
+      setExporting(false)
+    }
   }
 
   return (
     <Page>
       <Wrapper className="page-content">
-        <PageHeader desc="Ubah coin dan akses siswa, satu per satu atau sekaligus.">
-          <Button
-            variant="ghost"
-            onClick={() =>
-              downloadCsv(
-                'coin-akses.csv',
-                ['Siswa', 'Kelas', 'Paket', 'Akses', 'Coin', 'Berlaku s/d'],
-                rows.map((r) => [r.name, r.kelas, r.plan, r.access, r.coin, r.until])
-              )
-            }
-          >
-            <Icon name="download" /> Export
+        <PageHeader desc="Top up coin, beri paket, dan atur akses siswa, satu per satu atau sekaligus.">
+          <Button variant="ghost" onClick={exportAll} disabled={exporting}>
+            <Icon name="download" /> {exporting ? 'Menyiapkan…' : 'Export'}
           </Button>
         </PageHeader>
-        <Toolbar placeholder={toolbar.placeholder} filters={toolbar.filters} />
+        <DataToolbar
+          placeholder="Cari nama, username, atau email siswa"
+          filters={[
+            { key: 'paket', label: 'Paket', options: toOptions(plans.data) },
+            { key: 'kelas', label: 'Kelas', options: grades },
+            { key: 'langganan', label: 'Langganan', options: SUBSCRIPTION_FILTER }
+          ]}
+        />
         {selected.size > 0 && (
           <div className="bulk-bar">
             <span className="bulk-count">{selected.size} dipilih</span>
             <div className="bulk-actions">
-              <Button variant="ghost" size="sm" onClick={() => open('coin', [...selected])}>
-                <Icon name="coins" /> Ubah coin
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setDialog({ ids: [...selected], tab: 'coin' })}
+              >
+                <Icon name="coins" /> Top up coin
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => open('akses', [...selected])}>
-                <Icon name="key-round" /> Ubah akses
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setDialog({ ids: [...selected], tab: 'paket' })}
+              >
+                <Icon name="key-round" /> Beri paket
               </Button>
               <Button variant="ghost" size="sm" onClick={() => setSelected(new Set())}>
                 Batal
@@ -158,84 +162,36 @@ export default function Coins() {
             </div>
           </div>
         )}
+        {list.error && (
+          <ErrorNote>
+            Gagal memuat siswa: {errorText(list.error)}{' '}
+            <Button variant="outline" size="sm" onClick={list.refetch}>
+              Coba lagi
+            </Button>
+          </ErrorNote>
+        )}
         <CoinTable
-          rows={paged.rows}
+          rows={rows}
+          loading={list.loading}
           select={{ ids: selected, onChange: setSelected }}
-          open={open}
+          onManage={(ids) => setDialog({ ids, tab: 'coin' })}
         />
-        <p className="coins-count">{rows.length} siswa cocok dengan filter.</p>
-        <Pager {...paged} selected={selected.size} />
-
-        <Dialog
+        <p className="coins-count">{total} siswa cocok dengan filter.</p>
+        <DataPager
+          page={page}
+          pages={pages}
+          size={PER_PAGE}
+          total={total}
+          selected={selected.size}
+        />
+        <ManageDialog
+          key={dialog ? dialog.ids.join(',') + dialog.tab : 'closed'}
           open={Boolean(dialog)}
+          targets={targets}
+          tab={dialog?.tab}
           onClose={() => setDialog(null)}
-          size="sm"
-          title={dialog?.kind === 'coin' ? 'Ubah coin' : 'Ubah akses'}
-          description={targets.length === 1 ? targets[0].name : `${targets.length} siswa dipilih`}
-          footer={
-            <>
-              <Button variant="outline" onClick={() => setDialog(null)}>
-                Batal
-              </Button>
-              <Button onClick={save}>Simpan</Button>
-            </>
-          }
-        >
-          {dialog?.kind === 'coin' ? (
-            <div className="form-stack">
-              {targets.length === 1 && (
-                <button
-                  type="button"
-                  onClick={() => open('akses', dialog.ids)}
-                  className="access-link"
-                >
-                  Ubah akses paket siswa ini →
-                </button>
-              )}
-              <Segment
-                value={mode}
-                onChange={setMode}
-                items={[
-                  { key: 'tambah', label: 'Tambah' },
-                  { key: 'kurangi', label: 'Kurangi' },
-                  { key: 'atur', label: 'Atur jadi' }
-                ]}
-              />
-              <Field label="Jumlah coin" htmlFor="amount">
-                <Input
-                  id="amount"
-                  type="number"
-                  min={0}
-                  value={amount}
-                  onChange={(e) => setAmount(Number(e.target.value))}
-                />
-              </Field>
-              <Field label="Catatan" htmlFor="note" hint="Tampil di riwayat coin siswa.">
-                <Input id="note" placeholder="Hadiah juara Daily Quiz minggu ini" />
-              </Field>
-            </div>
-          ) : (
-            <div className="form-stack">
-              <Field label="Paket" htmlFor="pkg">
-                <Select
-                  id="pkg"
-                  value={plan}
-                  onChange={(e) => setPlan(e.target.value)}
-                  placeholder="Tanpa paket (akses dicabut)"
-                  options={PACKAGES.map((p) => p.name)}
-                />
-              </Field>
-              <Field label="Berlaku sampai" htmlFor="until">
-                <Input
-                  id="until"
-                  type="date"
-                  value={until}
-                  onChange={(e) => setUntil(e.target.value)}
-                />
-              </Field>
-            </div>
-          )}
-        </Dialog>
+          onDone={done}
+        />
       </Wrapper>
     </Page>
   )

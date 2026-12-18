@@ -1,8 +1,9 @@
 import styled from 'styled-components'
 
-import { Tag } from '@/shared/admin/common'
+import DataStatus from '@/shared/admin/components/DataStatus'
+import DataTag from '@/shared/admin/components/DataTag'
 import * as db from '@/shared/store'
-import { Avatar, Checkbox, cx, Status } from '@/shared/ui'
+import { Avatar, Checkbox, cx } from '@/shared/ui'
 
 const TaskTitle = styled.p`
   font-weight: 600;
@@ -35,9 +36,9 @@ const PRIORITY = { Tinggi: 'danger', Sedang: 'warning', Rendah: 'muted' }
 export default function taskColumns() {
   return [
     {
-      head: 'Selesai',
-      headClassName: 'col-check',
-      cell: (t) => (
+      title: 'Selesai',
+      width: 40,
+      render: (_, t) => (
         <Checkbox
           aria-label="Tandai selesai"
           checked={t.done}
@@ -46,28 +47,28 @@ export default function taskColumns() {
       )
     },
     {
-      head: 'Task',
-      cell: (t) => <TaskTitle className={cx(t.done && 'is-done')}>{t.title}</TaskTitle>
+      title: 'Task',
+      render: (_, t) => <TaskTitle className={cx(t.done && 'is-done')}>{t.title}</TaskTitle>
     },
-    { head: 'Kategori', cell: (t) => <Tag>{t.category}</Tag> },
+    { title: 'Kategori', render: (_, t) => <DataTag>{t.category}</DataTag> },
     {
-      head: 'Untuk',
-      cell: (t) => (
+      title: 'Untuk',
+      render: (_, t) => (
         <Assignee>
           <Avatar n={t.avatar} className="assignee-avatar" />
           {t.assignee}
         </Assignee>
       )
     },
-    { head: 'Tenggat', className: 'col-muted', cell: (t) => t.due },
+    { title: 'Tenggat', className: 'col-muted', render: (_, t) => t.due },
     {
-      head: 'Prioritas',
-      cell: (t) => <Status tone={PRIORITY[t.priority] ?? 'muted'}>{t.priority}</Status>
+      title: 'Prioritas',
+      render: (_, t) => <DataStatus tone={PRIORITY[t.priority] ?? 'muted'}>{t.priority}</DataStatus>
     },
     {
-      head: 'Aksi',
-      headClassName: 'col-right',
-      cell: (t) => <FromText>dari {t.from}</FromText>
+      title: 'Aksi',
+      align: 'right',
+      render: (_, t) => <FromText>dari {t.from}</FromText>
     }
   ]
 }

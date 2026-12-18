@@ -1,12 +1,13 @@
+import { Progress } from 'antd'
 import { useParams } from 'react-router-dom'
 import styled from 'styled-components'
 
 import MathText from '@/components/common/MathText'
 import NotFoundPage from '@/pages/landing/not-found'
 import { Page, PageHeader } from '@/shared/admin/common'
+import DataCard from '@/shared/admin/components/DataCard'
 import * as db from '@/shared/store'
-import { Card, Progress } from '@/shared/ui'
-import { up } from '@/styles/theme'
+import { theme, up } from '@/styles/theme'
 
 import ReportDetailTable from './tables/ReportDetailTable'
 
@@ -74,7 +75,7 @@ export default function ReportDetail() {
         <PageHeader title={d.title} desc={d.sub} back="/admin/report-quiz" />
         <div className="report-grid">
           <ReportDetailTable rows={d.rows} />
-          <Card className="hard-card">
+          <DataCard className="hard-card">
             <p className="hard-title">Soal paling sering salah</p>
             <p className="hard-sub">Persentase siswa yang menjawab benar</p>
             <div className="hard-list">
@@ -87,11 +88,17 @@ export default function ReportDetail() {
                     <span className="hard-pct">{h.pct}%</span>
                   </div>
                   <p className="hard-meta">{h.meta}</p>
-                  <Progress value={h.pct} color="#E36A20" />
+                  <Progress
+                    percent={h.pct}
+                    showInfo={false}
+                    strokeColor="#E36A20"
+                    trailColor={theme.colors.surface}
+                    size={{ height: 8 }}
+                  />
                 </div>
               ))}
             </div>
-          </Card>
+          </DataCard>
         </div>
       </Wrapper>
     </Page>

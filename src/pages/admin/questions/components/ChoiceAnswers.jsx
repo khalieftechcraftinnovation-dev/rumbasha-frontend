@@ -1,8 +1,10 @@
+import { Button as AntButton, Tag } from 'antd'
 import styled from 'styled-components'
 
+import IconButton from '@/shared/admin/components/IconButton'
 import { LETTERS, OptionImage } from '@/shared/components/Question'
 import { Button, cx, Icon, Input } from '@/shared/ui'
-import { hover, up } from '@/styles/theme'
+import { up } from '@/styles/theme'
 
 const Wrapper = styled.div`
   gap: 8px;
@@ -13,9 +15,10 @@ const Wrapper = styled.div`
     display: flex;
     align-items: flex-start;
   }
-  .choice-key {
+  .choice-key.ant-btn {
     width: 36px;
     height: 36px;
+    padding: 0;
     display: grid;
     font-size: 14px;
     line-height: ${1.25 / 0.875};
@@ -23,17 +26,21 @@ const Wrapper = styled.div`
     place-items: center;
     flex-shrink: 0;
   }
-  .choice-key.is-square {
+  .choice-key.is-square.ant-btn {
     border-radius: 8px;
   }
-  .choice-key.is-round {
+  .choice-key.is-round.ant-btn {
     border-radius: 12px;
   }
-  .choice-key.is-on {
+  .choice-key.is-on.ant-btn,
+  .choice-key.is-on.ant-btn:not(:disabled):hover,
+  .choice-key.is-on.ant-btn:not(:disabled):active {
     background-color: ${({ theme }) => theme.colors.success};
     color: #ffffff;
   }
-  .choice-key.is-off {
+  .choice-key.is-off.ant-btn,
+  .choice-key.is-off.ant-btn:not(:disabled):hover,
+  .choice-key.is-off.ant-btn:not(:disabled):active {
     background-color: ${({ theme }) => theme.colors.surface};
     color: ${({ theme }) => theme.colors.ink2};
   }
@@ -55,30 +62,12 @@ const Wrapper = styled.div`
     display: flex;
     align-items: center;
   }
-  .choice-tool {
-    border-radius: 9999px;
-    width: 36px;
-    height: 36px;
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-    color: ${({ theme }) => theme.colors.subtle};
-    ${hover} {
-      &:hover {
-        background-color: ${({ theme }) => theme.colors.surface};
-      }
-    }
-  }
-  .choice-tool-icon {
-    width: 16px;
-    height: 16px;
-  }
-  .choice-badge {
+  .choice-badge.ant-tag {
     border-radius: 12px;
     gap: 4px;
     padding-inline: 8px;
     padding-block: 4px;
-    margin-top: 6px;
+    margin: 6px 0 0;
     display: none;
     font-size: 12px;
     line-height: ${1 / 0.75};
@@ -125,8 +114,8 @@ export default function ChoiceAnswers({
         const on = isKey(i)
         return (
           <div key={i} className="choice">
-            <button
-              type="button"
+            <AntButton
+              type="text"
               aria-pressed={on}
               aria-label={`${on ? 'Batalkan' : 'Jadikan'} ${LETTERS[i]} kunci`}
               onClick={() =>
@@ -141,14 +130,12 @@ export default function ChoiceAnswers({
               )}
             >
               {type === 'pgk' && on ? <Icon name="check" className="choice-check" /> : LETTERS[i]}
-            </button>
+            </AntButton>
             <div className="choice-body">
               <Input
                 value={o}
                 onChange={(e) => setOptions(options.map((v, k) => (k === i ? e.target.value : v)))}
-                placeholder={
-                  optionImages[i] ? 'Teks opsi (opsional karena ada gambar)' : 'Teks opsi'
-                }
+                placeholder="Teks opsi"
                 className="choice-input"
               />
               {optionImages[i] && (
@@ -166,28 +153,23 @@ export default function ChoiceAnswers({
                 </div>
               )}
             </div>
-            <button
-              type="button"
-              aria-label={`Gambar untuk opsi ${LETTERS[i]}`}
+            <IconButton
+              icon="image-plus"
+              size={36}
+              label={`Gambar untuk opsi ${LETTERS[i]}`}
               onClick={() => setPicker({ target: 'option', index: i })}
-              className="choice-tool"
-            >
-              <Icon name="image-plus" className="choice-tool-icon" />
-            </button>
+            />
             {on && (
-              <span className="choice-badge">
-                <Icon name="check" className="choice-badge-icon" /> Kunci
-              </span>
+              <Tag
+                bordered={false}
+                className="choice-badge"
+                icon={<Icon name="check" className="choice-badge-icon" />}
+              >
+                Kunci
+              </Tag>
             )}
             {options.length > 2 && (
-              <button
-                type="button"
-                aria-label="Hapus opsi"
-                onClick={() => removeOption(i)}
-                className="choice-tool"
-              >
-                <Icon name="x" className="choice-tool-icon" />
-              </button>
+              <IconButton icon="x" size={36} label="Hapus opsi" onClick={() => removeOption(i)} />
             )}
           </div>
         )

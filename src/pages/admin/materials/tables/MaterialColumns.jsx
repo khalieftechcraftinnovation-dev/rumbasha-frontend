@@ -1,9 +1,12 @@
+import dayjs from 'dayjs'
 import styled from 'styled-components'
 
-import { RowActions } from '@/shared/admin/common'
+import DataActions from '@/shared/admin/components/DataActions'
+import DataStatus from '@/shared/admin/components/DataStatus'
 import { subjectTone } from '@/shared/admin/subjects'
-import * as db from '@/shared/store'
-import { Icon, Status } from '@/shared/ui'
+import { Icon } from '@/shared/ui'
+
+import { placementOf, STATUS_LABEL } from '../constants'
 
 const TitleCell = styled.span`
   gap: 12px;
@@ -30,39 +33,68 @@ const TitleCell = styled.span`
   }
 `
 
-export default function materialColumns() {
+export default function materialColumns({ onDelete }) {
   return [
     {
-      head: 'Judul PDF',
-      cell: (m) => {
-        const [bg, color] = subjectTone(m.mapel)
+      title: 'Judul PDF',
+      render: (_, m) => {
+        const [bg, color] = subjectTone(placementOf(m).subject?.name)
         return (
           <TitleCell>
             <span className="subject-tile" style={{ background: bg, color }}>
               <Icon name="file-text" className="subject-icon" />
             </span>
-            <span className="material-title">{m.title}</span>
+            <span className="material-title">{m.name}</span>
           </TitleCell>
         )
       }
     },
-    { head: 'Jenjang', className: 'col-small', cell: (m) => `${m.jenjang} ${m.kelas}` },
-    { head: 'Mapel', cell: (m) => m.mapel },
-    { head: 'Bidang › Bab', className: 'col-muted', cell: (m) => `${m.bidang} › ${m.bab}` },
-    { head: 'Halaman', className: 'col-muted', cell: (m) => `${m.pages} hlm` },
-    { head: 'Diubah', className: 'col-muted', cell: (m) => m.updated },
     {
-      head: 'Status',
-      cell: (m) => <Status tone={m.status === 'Publish' ? 'success' : 'muted'}>{m.status}</Status>
+      title: 'Jenjang',
+      className: 'col-small',
+      render: (_, m) =>
+        [placementOf(m).education_level?.name, placementOf(m).grade?.name]
+          .filter(Boolean)
+          .join(' ') || '—'
+    },
+    { title: 'Mapel', render: (_, m) => placementOf(m).subject?.name ?? '—' },
+    {
+      title: 'Bidang › Bab',
+      className: 'col-muted',
+      render: (_, m) =>
+        [placementOf(m).subject_field?.name, placementOf(m).chapter?.name]
+          .filter(Boolean)
+          .join(' › ') || '—'
     },
     {
-      head: 'Aksi',
-      headClassName: 'col-right',
-      cell: (m) => (
-        <RowActions
-          what={`materi “${m.title}”`}
+      title: 'Halaman',
+      className: 'col-muted',
+      render: (_, m) => (m.file?.page_count ? `${m.file.page_count} hlm` : '—')
+    },
+    {
+      title: 'Diubah',
+      className: 'col-muted',
+      render: (_, m) => {
+        const at = m.updated_at ?? m.created_at
+        return at ? dayjs(at).format('D MMM YYYY') : '—'
+      }
+    },
+    {
+      title: 'Status',
+      render: (_, m) => (
+        <DataStatus tone={m.status === 'published' ? 'success' : 'muted'}>
+          {STATUS_LABEL[m.status] ?? m.status}
+        </DataStatus>
+      )
+    },
+    {
+      title: 'Aksi',
+      align: 'right',
+      render: (_, m) => (
+        <DataActions
+          what={`materi “${m.name}”`}
           editTo={`/admin/materials/${m.id}`}
-          onDelete={() => db.remove('materials', m.id)}
+          onDelete={() => onDelete(m)}
         />
       )
     }

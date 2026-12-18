@@ -1,8 +1,10 @@
 import styled from 'styled-components'
 
-import { RowActions } from '@/shared/admin/common'
-import * as db from '@/shared/store'
-import { Avatar, Status } from '@/shared/ui'
+import DataActions from '@/shared/admin/components/DataActions'
+import DataStatus from '@/shared/admin/components/DataStatus'
+import { Avatar } from '@/shared/ui'
+
+import { avatarOf, manageableRoles, ROLE_LABEL } from '../constants'
 
 const Person = styled.span`
   gap: 12px;
@@ -23,36 +25,52 @@ const Person = styled.span`
   }
 `
 
-export default function userColumns() {
+const noteOf = (u) =>
+  u.role === 'student'
+    ? [u.grade?.name, u.branch?.name].filter(Boolean).join(' · ')
+    : (u.branch?.name ?? 'Semua cabang')
+
+export default function userColumns({ me, onDelete }) {
+  const roles = manageableRoles(me)
   return [
     {
-      head: 'Nama',
-      cell: (u) => (
+      title: 'Nama',
+      render: (_, u) => (
         <Person>
-          <Avatar n={u.avatar} className="person-avatar" />
+          <Avatar n={avatarOf(u.id)} className="person-avatar" />
           <span>
             <span className="person-name">{u.name}</span>
-            <span className="person-email">{u.email}</span>
+            <span className="person-email">{u.email || u.username}</span>
           </span>
         </Person>
       )
     },
-    { head: 'Role', className: 'col-small', cell: (u) => u.role },
-    { head: 'Kelas / keterangan', className: 'col-muted', cell: (u) => u.note },
     {
-      head: 'Status',
-      cell: (u) => <Status tone={u.status === 'Aktif' ? 'success' : 'muted'}>{u.status}</Status>
+      title: 'Role',
+      className: 'col-small',
+      render: (_, u) => ROLE_LABEL[u.role] ?? u.role
+    },
+    { title: 'Kelas / keterangan', className: 'col-muted', render: (_, u) => noteOf(u) },
+    {
+      title: 'Status',
+      render: (_, u) => (
+        <DataStatus tone={u.status === 'active' ? 'success' : 'muted'}>
+          {u.status === 'active' ? 'Aktif' : 'Nonaktif'}
+        </DataStatus>
+      )
     },
     {
-      head: 'Aksi',
-      headClassName: 'col-right',
-      cell: (u) => (
-        <RowActions
-          what={`akun ${u.name}`}
-          editTo={`/admin/users/${u.id}`}
-          onDelete={() => db.remove('users', u.id)}
-        />
-      )
+      title: 'Aksi',
+      align: 'right',
+      render: (_, u) =>
+        roles.includes(u.role) && (
+          <DataActions
+            what={`akun ${u.name}`}
+            editTo={`/admin/users/${u.id}`}
+            // Akun sendiri tidak bisa dihapus
+            onDelete={u.id === me?.id ? undefined : () => onDelete(u)}
+          />
+        )
     }
   ]
 }

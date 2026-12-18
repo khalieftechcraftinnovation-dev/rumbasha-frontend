@@ -1,8 +1,9 @@
+import { Button } from 'antd'
 import styled from 'styled-components'
 
+import DataModal from '@/shared/admin/components/DataModal'
 import * as db from '@/shared/store'
-import { Dialog } from '@/shared/ui'
-import { hover, up } from '@/styles/theme'
+import { up } from '@/styles/theme'
 
 const Wrapper = styled.div`
   gap: 12px;
@@ -11,17 +12,21 @@ const Wrapper = styled.div`
   ${up.sm} {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .pick {
+  .pick.ant-btn {
     padding: 8px;
+    height: auto;
+    display: block;
     border-radius: 16px;
-    border-width: 1px;
-    border-color: ${({ theme }) => theme.colors.border2};
+    border: 1px solid ${({ theme }) => theme.colors.border2};
+    background-color: transparent;
     text-align: left;
-    ${hover} {
-      &:hover {
-        border-color: ${({ theme }) => theme.colors.primary};
-      }
-    }
+    white-space: normal;
+    font-weight: 400;
+    box-shadow: none;
+  }
+  .pick.ant-btn:not(:disabled):hover {
+    border-color: ${({ theme }) => theme.colors.primary};
+    background-color: transparent;
   }
   .pick-frame {
     border-radius: 12px;
@@ -51,7 +56,7 @@ const Wrapper = styled.div`
 export default function ImagePicker({ open, onClose, onPick }) {
   const images = db.useDb('images')
   return (
-    <Dialog
+    <DataModal
       open={open}
       onClose={onClose}
       size="lg"
@@ -60,9 +65,9 @@ export default function ImagePicker({ open, onClose, onPick }) {
     >
       <Wrapper>
         {images.map((i) => (
-          <button
+          <Button
             key={i.id}
-            type="button"
+            type="text"
             onClick={() => {
               onPick(i.id)
               onClose()
@@ -73,9 +78,9 @@ export default function ImagePicker({ open, onClose, onPick }) {
               <img src={i.src} alt="" className="pick-image" />
             </div>
             <p className="pick-name">{i.file}</p>
-          </button>
+          </Button>
         ))}
       </Wrapper>
-    </Dialog>
+    </DataModal>
   )
 }

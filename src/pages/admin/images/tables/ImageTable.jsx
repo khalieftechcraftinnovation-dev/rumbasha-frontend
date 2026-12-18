@@ -1,7 +1,7 @@
-import { Table } from '@/shared/admin/common'
+import DataTable from '@/shared/admin/components/DataTable'
 
 import imageColumns from './ImageColumns'
 
 export default function ImageTable({ actions, ...props }) {
-  return <Table columns={imageColumns({ actions })} {...props} />
+  return <DataTable columns={imageColumns({ actions })} {...props} />
 }

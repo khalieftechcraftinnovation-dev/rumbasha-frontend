@@ -1,10 +1,11 @@
 import styled from 'styled-components'
 
 import { FDatePicker, FieldGrid, FInput, fullWidth } from '@/components/form'
+import DataCard from '@/shared/admin/components/DataCard'
 import { randomCode } from '@/shared/admin/quizCode'
-import { Card, Icon } from '@/shared/ui'
+import { Icon } from '@/shared/ui'
 
-const FormCard = styled(Card)`
+const FormCard = styled(DataCard)`
   padding: 24px;
   max-width: 760px;
   .summary {

@@ -1,7 +1,7 @@
 import styled from 'styled-components'
 
+import IconButton from '@/shared/admin/components/IconButton'
 import { Button, Field, Icon, Input } from '@/shared/ui'
-import { hover } from '@/styles/theme'
 
 const Wrapper = styled.div`
   gap: 8px;
@@ -12,24 +12,6 @@ const Wrapper = styled.div`
     gap: 8px;
     display: flex;
     align-items: center;
-  }
-  .answer-remove {
-    border-radius: 9999px;
-    width: 36px;
-    height: 36px;
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-    color: ${({ theme }) => theme.colors.subtle};
-    ${hover} {
-      &:hover {
-        background-color: ${({ theme }) => theme.colors.surface};
-      }
-    }
-  }
-  .answer-remove-icon {
-    width: 16px;
-    height: 16px;
   }
   .answer-add {
     width: fit-content;
@@ -56,14 +38,12 @@ export default function ShortAnswers({ accepted, setAccepted, hint, setHint }) {
             placeholder={i === 0 ? 'Jawaban benar, mis. 35' : 'Jawaban lain yang juga benar'}
           />
           {accepted.length > 1 && (
-            <button
-              type="button"
-              aria-label="Hapus kunci"
+            <IconButton
+              icon="x"
+              size={36}
+              label="Hapus kunci"
               onClick={() => setAccepted(accepted.filter((_, k) => k !== i))}
-              className="answer-remove"
-            >
-              <Icon name="x" className="answer-remove-icon" />
-            </button>
+            />
           )}
         </div>
       ))}
@@ -78,7 +58,7 @@ export default function ShortAnswers({ accepted, setAccepted, hint, setHint }) {
       <p className="answer-note">
         Huruf besar/kecil dan spasi tidak dibedakan. Angka 0,5 sama dengan 0.5.
       </p>
-      <Field label="Petunjuk (opsional)" htmlFor="hint" className="answer-hint">
+      <Field label="Petunjuk" htmlFor="hint" className="answer-hint">
         <Input
           id="hint"
           value={hint}

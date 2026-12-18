@@ -2,8 +2,9 @@ import { useMemo } from 'react'
 import styled from 'styled-components'
 
 import { Page, PageHeader } from '@/shared/admin/common'
+import DataSegment from '@/shared/admin/components/DataSegment'
 import * as db from '@/shared/store'
-import { Segment, useQuery } from '@/shared/ui'
+import { useQuery } from '@/shared/ui'
 
 import TaskTable from './tables/TaskTable'
 
@@ -30,7 +31,7 @@ export default function Tasks() {
     <Page>
       <Wrapper className="page-content">
         <PageHeader desc={`Task dari Super Admin · ${pending} belum selesai.`} />
-        <Segment
+        <DataSegment
           className="kind-tabs"
           size="lg"
           value={everything ? 'semua' : 'saya'}

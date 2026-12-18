@@ -1,8 +1,9 @@
+import { Button } from 'antd'
 import styled from 'styled-components'
 
-import { Tag } from '@/shared/admin/common'
-import { Icon, Status } from '@/shared/ui'
-import { hover } from '@/styles/theme'
+import DataStatus from '@/shared/admin/components/DataStatus'
+import DataTag from '@/shared/admin/components/DataTag'
+import { Icon } from '@/shared/ui'
 
 const LeadName = styled.span`
   display: block;
@@ -15,22 +16,22 @@ const LeadPhone = styled.span`
   color: ${({ theme }) => theme.colors.subtle};
 `
 
-const WhatsApp = styled.a`
-  border-radius: 16px;
-  gap: 6px;
-  padding-inline: 12px;
-  height: 32px;
-  display: inline-flex;
-  font-size: 12px;
-  line-height: ${1 / 0.75};
-  background-color: ${({ theme }) => theme.colors.successSoft};
-  font-weight: 600;
-  align-items: center;
-  color: ${({ theme }) => theme.colors.successInk};
-  ${hover} {
-    &:hover {
-      filter: brightness(0.95);
-    }
+const WhatsAppBox = styled.span`
+  .wa-button.ant-btn {
+    height: 32px;
+    gap: 6px;
+    border-radius: 16px;
+    padding-inline: 12px;
+    font-size: 12px;
+    line-height: ${1 / 0.75};
+    font-weight: 600;
+    background-color: ${({ theme }) => theme.colors.successSoft};
+    color: ${({ theme }) => theme.colors.successInk};
+  }
+  .wa-button.ant-btn:not(:disabled):hover {
+    background-color: ${({ theme }) => theme.colors.successSoft};
+    color: ${({ theme }) => theme.colors.successInk};
+    filter: brightness(0.95);
   }
   .wa-icon {
     width: 14px;
@@ -46,31 +47,43 @@ const waLink = (l) =>
 export default function leadColumns() {
   return [
     {
-      head: 'Nama',
-      cell: (l) => (
+      title: 'Nama',
+      render: (_, l) => (
         <>
           <LeadName>{l.name}</LeadName>
           <LeadPhone>{l.phone}</LeadPhone>
         </>
       )
     },
-    { head: 'Sekolah', className: 'col-muted', cell: (l) => l.school || '—' },
-    { head: 'Jenjang', className: 'col-muted', cell: (l) => `${l.jenjang} · Kelas ${l.kelas}` },
-    { head: 'Sumber', cell: (l) => <Tag>{l.source}</Tag> },
+    { title: 'Sekolah', className: 'col-muted', render: (_, l) => l.school || '—' },
     {
-      head: 'Skor trial',
-      cell: (l) => (l.score === '' ? '—' : <Status tone={scoreTone(+l.score)}>{l.score}</Status>)
+      title: 'Jenjang',
+      className: 'col-muted',
+      render: (_, l) => `${l.jenjang} · Kelas ${l.kelas}`
     },
-    { head: 'Masuk', className: 'col-muted', cell: (l) => l.date },
+    { title: 'Sumber', render: (_, l) => <DataTag>{l.source}</DataTag> },
     {
-      head: 'Aksi',
-      headClassName: 'col-right',
-      className: 'col-right',
-      cell: (l) => (
-        <WhatsApp href={waLink(l)} target="_blank" rel="noreferrer">
-          <Icon name="message-circle" className="wa-icon" />
-          WhatsApp
-        </WhatsApp>
+      title: 'Skor trial',
+      render: (_, l) =>
+        l.score === '' ? '—' : <DataStatus tone={scoreTone(+l.score)}>{l.score}</DataStatus>
+    },
+    { title: 'Masuk', className: 'col-muted', render: (_, l) => l.date },
+    {
+      title: 'Aksi',
+      align: 'right',
+      render: (_, l) => (
+        <WhatsAppBox>
+          <Button
+            type="text"
+            className="wa-button"
+            href={waLink(l)}
+            target="_blank"
+            rel="noreferrer"
+            icon={<Icon name="message-circle" className="wa-icon" />}
+          >
+            WhatsApp
+          </Button>
+        </WhatsAppBox>
       )
     }
   ]

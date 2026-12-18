@@ -1,6 +1,5 @@
 import styled from 'styled-components'
 
-import { RowActions } from '@/shared/admin/common'
 import { Avatar } from '@/shared/ui'
 
 const Student = styled.span`
@@ -24,32 +23,27 @@ const FromQuiz = styled.span`
   color: ${({ theme }) => theme.colors.subtle};
 `
 
-export default function leaderboardColumns({ board, setFix }) {
+export default function leaderboardColumns({ board }) {
   return [
-    { head: 'Peringkat', className: 'col-strong', cell: (r) => `#${r.rank}` },
+    { title: 'Peringkat', className: 'col-strong', render: (_, r) => `#${r.rank}` },
     {
-      head: 'Siswa',
-      cell: (r) => (
+      title: 'Siswa',
+      render: (_, r) => (
         <Student>
           <Avatar n={r.avatar} className="student-avatar" />
           <span className="student-name">{r.name}</span>
         </Student>
       )
     },
-    { head: 'Asal sekolah', className: 'col-muted', cell: (r) => r.school },
+    { title: 'Asal sekolah', className: 'col-muted', render: (_, r) => r.school },
     {
-      head: board === 'daily' ? 'Poin' : 'Skor',
-      cell: (r) => r.score.toLocaleString('id-ID')
+      title: board === 'daily' ? 'Poin' : 'Skor',
+      render: (_, r) => r.score.toLocaleString('id-ID')
     },
     {
-      head: 'Aksi',
-      headClassName: 'col-right',
-      cell: (r) =>
-        board === 'daily' ? (
-          <RowActions what={r.name} onEdit={() => setFix(r)} />
-        ) : (
-          <FromQuiz>dari nilai quiz</FromQuiz>
-        )
+      title: 'Aksi',
+      align: 'right',
+      render: () => <FromQuiz>dari nilai quiz</FromQuiz>
     }
   ]
 }

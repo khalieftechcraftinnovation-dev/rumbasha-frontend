@@ -1,22 +1,18 @@
 import { useState } from 'react'
 import styled from 'styled-components'
 
-import {
-  downloadCsv,
-  match,
-  Page,
-  PageHeader,
-  Pager,
-  Toolbar,
-  usePaged
-} from '@/shared/admin/common'
-import { PAGES, prop } from '@/shared/admin/data'
+import { Page, PageHeader } from '@/shared/admin/common'
+import DataCard from '@/shared/admin/components/DataCard'
+import DataFormDialog from '@/shared/admin/components/DataFormDialog'
+import { PAGES } from '@/shared/admin/data'
 import * as db from '@/shared/store'
-import { Button, Card, FormDialog, Icon, Segment, useQuery } from '@/shared/ui'
+import { Button, Icon, useQuery } from '@/shared/ui'
 import { up } from '@/styles/theme'
 
+import DailyBoard from './components/DailyBoard'
+import DailySettingsCard from './components/DailySettingsCard'
 import FragmentPair from './components/FragmentPair'
-import LeaderboardTable from './tables/LeaderboardTable'
+import LocalBoard from './components/LocalBoard'
 import { BOARDS, ruleFields } from './utils'
 
 const Wrapper = styled.div`
@@ -75,22 +71,10 @@ const Wrapper = styled.div`
 
 export default function Leaderboard() {
   const q = useQuery()
-  const boards = db.useDb('leaderboard')
   const rules = db.useDb('leaderboardRules')
   const board = ['ujikom', 'tryout'].includes(q.get('papan')) ? q.get('papan') : 'daily'
-  const rows = [...boards[board]]
-    .sort((a, b) => b.score - a.score)
-    .map((r, i) => ({ ...r, rank: i + 1 }))
-  const filtered = rows.filter(
-    (r) => match(r.name, q.get('q')) && (!q.get('sekolah') || r.school === q.get('sekolah'))
-  )
-  const paged = usePaged(filtered, 15)
   const [rule, setRule] = useState(null)
-  const [fix, setFix] = useState(null)
   const create = PAGES['/admin/leaderboard'].CreateButton
-  const toolbar = prop('/admin/leaderboard', 'Toolbar')
-  const label = BOARDS.find(([k]) => k === board)[1]
-  const top = rules.find((r) => r.title.endsWith(label))?.values.top ?? 10
 
   return (
     <Page>
@@ -98,10 +82,12 @@ export default function Leaderboard() {
         <PageHeader desc="Atur poin, periode, dan hadiah tiap papan peringkat." />
         <div className="boards">
           {BOARDS.map(([key, name]) => {
+            // Daily Quiz sudah dari backend; papan lain masih aturan lokal
+            if (key === 'daily') return <DailySettingsCard key={key} />
             const r = rules.find((c) => c.title.endsWith(name))
             if (!r) return null
             return (
-              <Card key={key} className="board">
+              <DataCard key={key} className="board">
                 <div className="board-head">
                   <p className="board-name">{name}</p>
                   <Button variant="secondary" size="sm" onClick={() => setRule(r)}>
@@ -118,48 +104,12 @@ export default function Leaderboard() {
                     <FragmentPair key={term} term={term} value={value} />
                   ))}
                 </dl>
-              </Card>
+              </DataCard>
             )
           })}
         </div>
-        <div className="ranking-head">
-          <div>
-            <p className="ranking-title">{label} · semua waktu</p>
-            <p className="ranking-sub">
-              {rows.length} siswa · {top} tampil di aplikasi
-            </p>
-          </div>
-          <Segment
-            className="ranking-tabs"
-            value={board}
-            items={BOARDS.slice(0, 3).map(([key, name]) => ({
-              key,
-              label: name,
-              to: `/admin/leaderboard?papan=${key}`
-            }))}
-          />
-        </div>
-        <Toolbar
-          placeholder={toolbar.placeholder}
-          filters={toolbar.filters}
-          right={
-            <Button
-              variant="ghost"
-              onClick={() =>
-                downloadCsv(
-                  `leaderboard-${board}.csv`,
-                  ['Peringkat', 'Siswa', 'Asal sekolah', 'Poin'],
-                  filtered.map((r) => [r.rank, r.name, r.school, r.score])
-                )
-              }
-            >
-              <Icon name="download" /> Export
-            </Button>
-          }
-        />
-        <LeaderboardTable rows={paged.rows} board={board} setFix={setFix} />
-        <Pager {...paged} />
-        <FormDialog
+        {board === 'daily' ? <DailyBoard /> : <LocalBoard board={board} />}
+        <DataFormDialog
           key={rule?.title ?? 'rule'}
           open={Boolean(rule)}
           onClose={() => setRule(null)}
@@ -174,29 +124,6 @@ export default function Leaderboard() {
                   : r
               )
             )
-          }
-        />
-        <FormDialog
-          key={`fix-${fix?.id}`}
-          open={Boolean(fix)}
-          onClose={() => setFix(null)}
-          title={`Koreksi poin ${fix?.name}`}
-          fields={[
-            {
-              name: 'points',
-              label: 'Poin Daily Quiz',
-              type: 'number',
-              hint: 'Dipakai bila ada kecurangan atau salah input.'
-            }
-          ]}
-          values={{ points: fix?.score }}
-          onSubmit={({ points }) =>
-            db.set('leaderboard', (b) => ({
-              ...b,
-              daily: b.daily.map((r) =>
-                r.id === fix.id ? { ...r, score: Number(points) || 0 } : r
-              )
-            }))
           }
         />
       </Wrapper>

@@ -1,4 +1,6 @@
-import { match, Page, PageHeader, Pager, Toolbar, usePaged } from '@/shared/admin/common'
+import { match, Page, PageHeader, usePaged } from '@/shared/admin/common'
+import DataPager from '@/shared/admin/components/DataPager'
+import DataToolbar from '@/shared/admin/components/DataToolbar'
 import { prop } from '@/shared/admin/data'
 import * as db from '@/shared/store'
 import { useQuery } from '@/shared/ui'
@@ -20,9 +22,9 @@ export default function Leads() {
   return (
     <Page>
       <PageHeader desc="Data dari form Quiz Trial dan landing page iklan. Hubungi lewat WhatsApp." />
-      <Toolbar placeholder={toolbar.placeholder} filters={toolbar.filters} />
+      <DataToolbar placeholder={toolbar.placeholder} filters={toolbar.filters} />
       <LeadTable rows={paged.rows} />
-      <Pager {...paged} />
+      <DataPager {...paged} />
     </Page>
   )
 }

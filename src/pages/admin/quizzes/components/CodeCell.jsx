@@ -1,15 +1,20 @@
+import { Button as AntButton, Input } from 'antd'
 import { useState } from 'react'
 import styled from 'styled-components'
 
+import DataModal from '@/shared/admin/components/DataModal'
 import { hasCode, randomCode, setCode } from '@/shared/admin/quizCode'
-import { Button, Dialog, Icon } from '@/shared/ui'
-import { hover } from '@/styles/theme'
+import { Button, Icon } from '@/shared/ui'
 
 const Auto = styled.span`
   color: ${({ theme }) => theme.colors.ink2};
 `
 
-const CodeButton = styled.button`
+const CodeButton = styled(AntButton)`
+  &.ant-btn {
+    height: auto;
+    padding: 0;
+  }
   gap: 6px;
   display: inline-flex;
   font-size: 13px;
@@ -18,6 +23,10 @@ const CodeButton = styled.button`
   align-items: center;
   color: ${({ theme }) => theme.colors.ink};
   letter-spacing: 0.05em;
+  &.ant-btn:not(:disabled):hover {
+    background-color: transparent;
+    color: ${({ theme }) => theme.colors.ink};
+  }
   .copy-icon {
     width: 14px;
     height: 14px;
@@ -31,17 +40,20 @@ const CodeButton = styled.button`
   }
 `
 
-const NewCode = styled.button`
+const NewCode = styled(AntButton)`
+  &.ant-btn {
+    height: auto;
+    padding: 0;
+  }
   gap: 6px;
   display: inline-flex;
   font-size: 13px;
   font-weight: 600;
   align-items: center;
   color: ${({ theme }) => theme.colors.ink};
-  ${hover} {
-    &:hover {
-      color: ${({ theme }) => theme.colors.primary};
-    }
+  &.ant-btn:not(:disabled):hover {
+    background-color: transparent;
+    color: ${({ theme }) => theme.colors.primary};
   }
   .new-icon {
     width: 14px;
@@ -53,23 +65,17 @@ const DraftRow = styled.div`
   gap: 8px;
   display: flex;
   align-items: center;
-  .draft-input {
+  .draft-input.ant-input {
     border-radius: 12px;
     height: 56px;
     width: 100%;
     font-size: 24px;
-    border-width: 1px;
-    border-color: ${({ theme }) => theme.colors.appBorder};
     flex: 1 1 0%;
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-weight: 600;
-    outline-style: none;
     text-align: center;
     color: ${({ theme }) => theme.colors.ink};
     letter-spacing: 0.3em;
-    &:focus {
-      border-color: ${({ theme }) => theme.colors.primary};
-    }
   }
 `
 
@@ -78,13 +84,6 @@ const DraftNote = styled.p`
   font-size: 12px;
   line-height: ${1 / 0.75};
   color: ${({ theme }) => theme.colors.subtle};
-`
-
-const DraftActions = styled.div`
-  gap: 8px;
-  margin-top: 20px;
-  display: flex;
-  justify-content: flex-end;
 `
 
 export default function CodeCell({ quiz }) {
@@ -97,7 +96,7 @@ export default function CodeCell({ quiz }) {
     <>
       {code ? (
         <CodeButton
-          type="button"
+          type="text"
           title="Salin kode"
           onClick={() => {
             navigator.clipboard?.writeText(code)
@@ -110,7 +109,7 @@ export default function CodeCell({ quiz }) {
         </CodeButton>
       ) : (
         <NewCode
-          type="button"
+          type="text"
           onClick={() => {
             setDraft(randomCode())
             setOpen(true)
@@ -119,15 +118,31 @@ export default function CodeCell({ quiz }) {
           <Icon name="key-round" className="new-icon" /> Buat kode
         </NewCode>
       )}
-      <Dialog
+      <DataModal
         open={open}
         onClose={() => setOpen(false)}
         size="sm"
         title="Kode akses"
         description={quiz.name}
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setOpen(false)}>
+              Tutup
+            </Button>
+            <Button
+              disabled={draft.length !== 6}
+              onClick={() => {
+                setCode(quiz, draft)
+                setOpen(false)
+              }}
+            >
+              Simpan kode
+            </Button>
+          </>
+        }
       >
         <DraftRow>
-          <input
+          <Input
             value={draft}
             onChange={(e) => setDraft(e.target.value.toUpperCase().slice(0, 6))}
             aria-label="Kode akses"
@@ -143,21 +158,7 @@ export default function CodeCell({ quiz }) {
           </Button>
         </DraftRow>
         <DraftNote>6 huruf/angka. Bagikan ke siswa sebelum sesi dimulai.</DraftNote>
-        <DraftActions>
-          <Button variant="outline" onClick={() => setOpen(false)}>
-            Tutup
-          </Button>
-          <Button
-            disabled={draft.length !== 6}
-            onClick={() => {
-              setCode(quiz, draft)
-              setOpen(false)
-            }}
-          >
-            Simpan kode
-          </Button>
-        </DraftActions>
-      </Dialog>
+      </DataModal>
     </>
   )
 }

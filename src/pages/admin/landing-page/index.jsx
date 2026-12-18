@@ -1,48 +1,52 @@
+import { ConfigProvider, Tabs } from 'antd'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 
-import { Page, PageHeader, RowActions } from '@/shared/admin/common'
+import { Page, PageHeader } from '@/shared/admin/common'
+import DataActions from '@/shared/admin/components/DataActions'
+import DataCard from '@/shared/admin/components/DataCard'
+import DataFormDialog from '@/shared/admin/components/DataFormDialog'
+import DataStatus from '@/shared/admin/components/DataStatus'
 import { prop } from '@/shared/admin/data'
 import * as db from '@/shared/store'
-import { Button, Card, cx, FormDialog, Icon, Status, Switch } from '@/shared/ui'
-import { transition } from '@/styles/mixins'
-import { hover, up } from '@/styles/theme'
+import { Button, cx, Icon, Switch } from '@/shared/ui'
+import { theme, up } from '@/styles/theme'
+
+// Tab bergaris bawah: tema lokal supaya tidak ikut tema Tabs global (oranye).
+const tabsTheme = {
+  components: {
+    Tabs: {
+      itemColor: theme.colors.subtle,
+      itemHoverColor: theme.colors.ink,
+      itemSelectedColor: theme.colors.primary,
+      inkBarColor: theme.colors.primary,
+      horizontalItemGutter: 24
+    }
+  }
+}
 
 const Wrapper = styled.div`
   .site-tabs {
-    gap: 24px;
     margin-bottom: 16px;
-    display: flex;
-    border-bottom-width: 1px;
-    border-color: ${({ theme }) => theme.colors.appBorder};
-    overflow-x: auto;
   }
-  .site-tab {
+  .site-tabs .ant-tabs-nav {
+    margin: 0;
+  }
+  .site-tabs .ant-tabs-nav::before {
+    border-bottom: 1px solid ${({ theme }) => theme.colors.appBorder};
+  }
+  .site-tabs .ant-tabs-tab {
     gap: 6px;
-    margin-bottom: calc(1px * -1);
     height: 40px;
-    display: flex;
+    padding: 0;
     font-size: 14px;
     line-height: ${1.25 / 0.875};
-    border-bottom-width: 2px;
     font-weight: 600;
-    align-items: center;
-    ${transition};
     white-space: nowrap;
   }
-  .site-tab.is-on {
-    border-color: ${({ theme }) => theme.colors.primary};
-    color: ${({ theme }) => theme.colors.primary};
-  }
-  .site-tab.is-off {
-    border-color: transparent;
-    color: ${({ theme }) => theme.colors.subtle};
-    ${hover} {
-      &:hover {
-        color: ${({ theme }) => theme.colors.ink};
-      }
-    }
+  .site-tabs .ant-tabs-tab-btn a {
+    color: inherit;
   }
   .site-grid {
     gap: 20px;
@@ -178,18 +182,16 @@ export default function LandingPage() {
             <Icon name="send" /> Publish
           </Button>
         </PageHeader>
-        <div className="site-tabs">
-          {tabs.map((t) => (
-            <Link
-              key={t.value}
-              to={t.href}
-              aria-selected={t.value === 'beranda'}
-              className={cx('site-tab', t.value === 'beranda' ? 'is-on' : 'is-off')}
-            >
-              {t.label}
-            </Link>
-          ))}
-        </div>
+        <ConfigProvider theme={tabsTheme}>
+          <Tabs
+            className="site-tabs"
+            activeKey="beranda"
+            items={tabs.map((t) => ({
+              key: t.value,
+              label: <Link to={t.href}>{t.label}</Link>
+            }))}
+          />
+        </ConfigProvider>
         <div className="site-grid">
           <div className="sections">
             {initial.sections.map((s, i) => (
@@ -207,9 +209,9 @@ export default function LandingPage() {
                   <p className="section-name">{s.name}</p>
                   <p className="section-desc">{s.desc}</p>
                 </div>
-                <Status tone={s.visible ? 'success' : 'muted'}>
+                <DataStatus tone={s.visible ? 'success' : 'muted'}>
                   {s.visible ? 'Tampil' : 'Disembunyikan'}
-                </Status>
+                </DataStatus>
                 <Switch
                   aria-label={`Tampilkan ${s.name}`}
                   checked={s.visible}
@@ -221,14 +223,14 @@ export default function LandingPage() {
                   }
                 />
                 {s.key === 'hero' ? (
-                  <RowActions what="Hero" onEdit={() => setEditing(true)} />
+                  <DataActions what="Hero" onEdit={() => setEditing(true)} />
                 ) : (
                   <span className="section-spacer" />
                 )}
               </div>
             ))}
           </div>
-          <Card className="publish-card">
+          <DataCard className="publish-card">
             <p className="publish-title">
               {initial.changes.length ? 'Belum dipublish' : 'Sudah dipublish'}
             </p>
@@ -253,9 +255,9 @@ export default function LandingPage() {
               })}{' '}
               oleh {initial.publishedBy}
             </p>
-          </Card>
+          </DataCard>
         </div>
-        <FormDialog
+        <DataFormDialog
           key={editing ? 'open' : 'closed'}
           open={editing}
           onClose={() => setEditing(false)}

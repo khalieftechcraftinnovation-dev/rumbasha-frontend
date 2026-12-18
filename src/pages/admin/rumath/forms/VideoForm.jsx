@@ -13,9 +13,10 @@ import {
   toOptions,
   useForm
 } from '@/components/form'
+import DataCard from '@/shared/admin/components/DataCard'
 import ErrorNote from '@/shared/admin/components/ErrorNote'
 import * as db from '@/shared/store'
-import { Button, Card } from '@/shared/ui'
+import { Button } from '@/shared/ui'
 
 const Wrapper = styled.div`
   .form-actions {
@@ -98,7 +99,7 @@ export default function VideoEditor({ record }) {
           <Button type="submit">Publish</Button>
         </div>
         {error && <ErrorNote>{error}</ErrorNote>}
-        <Card className="form-card">
+        <DataCard className="form-card">
           <FieldGrid>
             <FInput
               name="title"
@@ -137,7 +138,7 @@ export default function VideoEditor({ record }) {
             />
             <FTextArea name="description" label="Deskripsi" style={fullWidth} />
           </FieldGrid>
-        </Card>
+        </DataCard>
       </Wrapper>
     </FForm>
   )

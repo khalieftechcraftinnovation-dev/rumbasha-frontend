@@ -2,10 +2,11 @@ import styled from 'styled-components'
 
 import { downloadCsv, Page, PageHeader } from '@/shared/admin/common'
 import ChartCard from '@/shared/admin/components/ChartCard'
+import DataSegment from '@/shared/admin/components/DataSegment'
 import StatCard, { CARD_STYLE } from '@/shared/admin/components/StatCard'
 import { ColumnChart, LineChart } from '@/shared/components/charts'
 import * as db from '@/shared/store'
-import { Button, Icon, Segment, useQuery } from '@/shared/ui'
+import { Button, Icon, useQuery } from '@/shared/ui'
 import { up } from '@/styles/theme'
 
 import ReportQuizTable from './tables/ReportQuizTable'
@@ -70,7 +71,7 @@ export default function ReportQuiz() {
           </Button>
         </PageHeader>
         <div className="report-bar">
-          <Segment
+          <DataSegment
             className="report-tabs"
             value={type}
             items={[

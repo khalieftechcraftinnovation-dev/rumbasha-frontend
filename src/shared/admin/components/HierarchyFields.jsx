@@ -93,7 +93,7 @@ export default function HierarchyFields({ value, onChange, deep }) {
       </Field>
       {deep && (
         <>
-          <Field label="Subbab" htmlFor="subbab" hint="Opsional.">
+          <Field label="Subbab" htmlFor="subbab">
             <Input
               id="subbab"
               list="subbab-list"
@@ -107,7 +107,7 @@ export default function HierarchyFields({ value, onChange, deep }) {
               ))}
             </datalist>
           </Field>
-          <Field label="Topik" htmlFor="topik" hint="Opsional.">
+          <Field label="Topik" htmlFor="topik">
             <Select
               value={value.topik ?? ''}
               onChange={(e) => set({ topik: e.target.value })}

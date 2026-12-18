@@ -23,10 +23,10 @@ const Student = styled.span`
 
 export default function reportDetailColumns() {
   return [
-    { head: '#', className: 'col-strong', cell: (_, i) => i + 1 },
+    { title: '#', className: 'col-strong', render: (_, __, i) => i + 1 },
     {
-      head: 'Siswa',
-      cell: (r) => (
+      title: 'Siswa',
+      render: (_, r) => (
         <Student>
           <Avatar n={r.avatar} className="student-avatar" />
           <span>
@@ -36,13 +36,14 @@ export default function reportDetailColumns() {
         </Student>
       )
     },
-    { head: 'Benar', cell: (r) => r.correct },
+    { title: 'Benar', render: (_, r) => r.correct },
     {
-      head: 'Nilai',
-      className: (r) =>
-        cx('col-strong', r.score >= 80 ? 'col-success' : r.score < 60 && 'col-danger'),
-      cell: (r) => r.score
+      title: 'Nilai',
+      onCell: (r) => ({
+        className: cx('col-strong', r.score >= 80 ? 'col-success' : r.score < 60 && 'col-danger')
+      }),
+      render: (_, r) => r.score
     },
-    { head: 'Waktu', className: 'col-muted', cell: (r) => r.time }
+    { title: 'Waktu', className: 'col-muted', render: (_, r) => r.time }
   ]
 }

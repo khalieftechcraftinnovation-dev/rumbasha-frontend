@@ -1,8 +1,8 @@
 import styled from 'styled-components'
 
 import Block from '@/shared/admin/components/Block'
+import IconButton from '@/shared/admin/components/IconButton'
 import { Button, Icon, Input, Select } from '@/shared/ui'
-import { hover } from '@/styles/theme'
 
 import TableEditor from './TableEditor'
 
@@ -43,40 +43,6 @@ const Wrapper = styled.div`
   .media-tools {
     margin-left: auto;
     display: flex;
-  }
-  .media-tool {
-    border-radius: 9999px;
-    width: 32px;
-    height: 32px;
-    display: grid;
-    place-items: center;
-    color: ${({ theme }) => theme.colors.subtle};
-    ${hover} {
-      &:hover {
-        background-color: ${({ theme }) => theme.colors.surface};
-      }
-    }
-    &:disabled {
-      opacity: 0.3;
-    }
-  }
-  .media-tool-icon {
-    width: 16px;
-    height: 16px;
-  }
-  .media-remove {
-    border-radius: 9999px;
-    width: 32px;
-    height: 32px;
-    display: grid;
-    place-items: center;
-    color: ${({ theme }) => theme.colors.subtle};
-    ${hover} {
-      &:hover {
-        background-color: ${({ theme }) => theme.colors.destructiveSoft};
-        color: ${({ theme }) => theme.colors.destructive};
-      }
-    }
   }
   .media-image {
     border-radius: 12px;
@@ -148,32 +114,24 @@ export default function MediaSection({ blocks, setBlocks, setPicker, imageSrc })
                 />
               )}
               <span className="media-tools">
-                <button
-                  type="button"
+                <IconButton
+                  icon="arrow-up"
+                  label="Naikkan"
                   disabled={i === 0}
                   onClick={() => move(i, -1)}
-                  aria-label="Naikkan"
-                  className="media-tool"
-                >
-                  <Icon name="arrow-up" className="media-tool-icon" />
-                </button>
-                <button
-                  type="button"
+                />
+                <IconButton
+                  icon="arrow-down"
+                  label="Turunkan"
                   disabled={i === blocks.length - 1}
                   onClick={() => move(i, 1)}
-                  aria-label="Turunkan"
-                  className="media-tool"
-                >
-                  <Icon name="arrow-down" className="media-tool-icon" />
-                </button>
-                <button
-                  type="button"
+                />
+                <IconButton
+                  icon="trash"
+                  label="Hapus"
+                  danger
                   onClick={() => setBlocks(blocks.filter((_, k) => k !== i))}
-                  aria-label="Hapus"
-                  className="media-remove"
-                >
-                  <Icon name="trash" className="media-tool-icon" />
-                </button>
+                />
               </span>
             </div>
             {b.kind === 'image' ? (
@@ -184,7 +142,7 @@ export default function MediaSection({ blocks, setBlocks, setPicker, imageSrc })
             <Input
               value={b.caption ?? ''}
               onChange={(e) => setBlock(i, { ...b, caption: e.target.value || undefined })}
-              placeholder="Keterangan (opsional), mis. Gambar 1"
+              placeholder="Keterangan, mis. Gambar 1"
               className="media-caption"
             />
           </div>

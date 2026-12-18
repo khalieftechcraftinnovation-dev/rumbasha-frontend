@@ -1,3 +1,4 @@
+import { Checkbox, Input } from 'antd'
 import styled from 'styled-components'
 
 import { Button, cx, Icon } from '@/shared/ui'
@@ -15,26 +16,28 @@ const Wrapper = styled.div`
   .table-cell {
     padding: 2px;
   }
-  .table-input {
+  .table-input.ant-input {
     border-radius: 8px;
     padding-inline: 8px;
+    padding-block: 0;
     height: 36px;
     width: 112px;
     font-size: 13px;
-    border-width: 1px;
-    outline-style: none;
   }
-  .table-input.is-head {
+  .table-input.is-head.ant-input,
+  .table-input.is-head.ant-input:hover {
     border-color: color-mix(in oklab, ${({ theme }) => theme.colors.primary} 40%, transparent);
     background-color: ${({ theme }) => theme.colors.primarySoft};
     font-weight: 600;
   }
-  .table-input.is-body {
+  .table-input.is-body.ant-input,
+  .table-input.is-body.ant-input:hover {
     border-color: ${({ theme }) => theme.colors.appBorder};
     background-color: #ffffff;
   }
-  .table-input:focus {
+  .table-input.ant-input:focus {
     border-color: ${({ theme }) => theme.colors.primary};
+    box-shadow: none;
   }
   .table-actions {
     gap: 4px;
@@ -43,11 +46,8 @@ const Wrapper = styled.div`
     align-items: center;
   }
   .table-header-toggle {
-    gap: 6px;
     margin-left: 8px;
-    display: flex;
     font-size: 13px;
-    align-items: center;
     color: ${({ theme }) => theme.colors.ink2};
   }
 `
@@ -71,7 +71,7 @@ export default function TableEditor({ block, onChange }) {
               <tr key={r}>
                 {Array.from({ length: cols }, (_, c) => (
                   <td key={c} className="table-cell">
-                    <input
+                    <Input
                       value={row[c] ?? ''}
                       onChange={(e) => setCell(r, c, e.target.value)}
                       aria-label={`Baris ${r + 1} kolom ${c + 1}`}
@@ -116,14 +116,13 @@ export default function TableEditor({ block, onChange }) {
         >
           <Icon name="x" /> Kolom
         </Button>
-        <label className="table-header-toggle">
-          <input
-            type="checkbox"
-            checked={block.header}
-            onChange={(e) => onChange({ ...block, header: e.target.checked })}
-          />{' '}
+        <Checkbox
+          checked={block.header}
+          onChange={(e) => onChange({ ...block, header: e.target.checked })}
+          className="table-header-toggle"
+        >
           Baris pertama = judul
-        </label>
+        </Checkbox>
       </div>
     </Wrapper>
   )

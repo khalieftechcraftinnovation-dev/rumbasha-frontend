@@ -1,9 +1,12 @@
 import styled from 'styled-components'
 
-import { match, Page, PageHeader, Pager, Toolbar, usePaged } from '@/shared/admin/common'
+import { match, Page, PageHeader, usePaged } from '@/shared/admin/common'
+import DataPager from '@/shared/admin/components/DataPager'
+import DataSegment from '@/shared/admin/components/DataSegment'
+import DataToolbar from '@/shared/admin/components/DataToolbar'
 import { prop } from '@/shared/admin/data'
 import * as db from '@/shared/store'
-import { Button, Icon, Segment, useQuery } from '@/shared/ui'
+import { Button, Icon, useQuery } from '@/shared/ui'
 
 import RumathTable from './tables/RumathTable'
 
@@ -48,7 +51,7 @@ export default function Rumath() {
             <Icon name="plus" /> Tambah video
           </Button>
         </PageHeader>
-        <Segment
+        <DataSegment
           className="kind-tabs"
           size="lg"
           value={tab}
@@ -57,12 +60,12 @@ export default function Rumath() {
             { key: 'soal', label: `Soal isian ${questions.length}`, to: '/admin/rumath?tab=soal' }
           ]}
         />
-        <Toolbar
+        <DataToolbar
           placeholder={tab === 'video' ? toolbar.placeholder : 'Cari soal…'}
           filters={toolbar.filters}
         />
         <RumathTable rows={paged.rows} tab={tab} />
-        <Pager {...paged} />
+        <DataPager {...paged} />
       </Wrapper>
     </Page>
   )

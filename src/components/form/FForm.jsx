@@ -8,7 +8,7 @@ import { Form } from 'antd'
  */
 export default function FForm({ children, ...rest }) {
   return (
-    <Form layout="vertical" scrollToFirstError requiredMark="optional" {...rest}>
+    <Form layout="vertical" scrollToFirstError {...rest}>
       {children}
     </Form>
   )

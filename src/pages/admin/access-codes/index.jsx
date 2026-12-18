@@ -2,9 +2,10 @@ import { useState } from 'react'
 import styled from 'styled-components'
 
 import { Page, PageHeader } from '@/shared/admin/common'
+import DataSegment from '@/shared/admin/components/DataSegment'
 import { hasCode } from '@/shared/admin/quizCode'
 import * as db from '@/shared/store'
-import { Segment, useQuery } from '@/shared/ui'
+import { useQuery } from '@/shared/ui'
 import { up } from '@/styles/theme'
 
 import CodeCard from './components/CodeCard'
@@ -47,7 +48,7 @@ export default function AccessCodes() {
     <Page>
       <Wrapper className="page-content">
         <PageHeader desc="Kode akses tiap sesi Uji Kom & Tryout. Bacakan atau bagikan ke siswa saat sesi dimulai." />
-        <Segment
+        <DataSegment
           className="session-tabs"
           size="lg"
           value={done ? 'selesai' : 'aktif'}

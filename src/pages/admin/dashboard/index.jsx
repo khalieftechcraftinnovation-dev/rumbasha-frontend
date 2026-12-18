@@ -3,10 +3,12 @@ import styled from 'styled-components'
 
 import { useAuth } from '@/context/AuthContext'
 import { Page, PageHeader } from '@/shared/admin/common'
+import DataCard from '@/shared/admin/components/DataCard'
+import DataSegment from '@/shared/admin/components/DataSegment'
 import StatCard from '@/shared/admin/components/StatCard'
 import { LineChart } from '@/shared/components/charts'
 import * as db from '@/shared/store'
-import { Avatar, Button, Card, Checkbox, cx, Icon, Segment, useQuery } from '@/shared/ui'
+import { Avatar, Button, Checkbox, cx, Icon, useQuery } from '@/shared/ui'
 import { hover, up } from '@/styles/theme'
 
 import Trend from './components/Trend'
@@ -256,13 +258,13 @@ export default function Dashboard() {
           />
         </div>
 
-        <Card className="score-card">
+        <DataCard className="score-card">
           <div className="score-head">
             <div>
               <p className="panel-title">Rata-rata nilai Daily Quiz</p>
               <p className="panel-sub">{subtitle}, skala 0–100</p>
             </div>
-            <Segment
+            <DataSegment
               className="score-range"
               value={range}
               items={[
@@ -273,10 +275,10 @@ export default function Dashboard() {
             />
           </div>
           {ranges[range] && <LineChart {...ranges[range]} />}
-        </Card>
+        </DataCard>
 
         <div className="panels">
-          <Card className="panel">
+          <DataCard className="panel">
             <div className="panel-head">
               <div>
                 <p className="panel-title">Task kamu</p>
@@ -310,8 +312,8 @@ export default function Dashboard() {
                   </div>
                 ))}
             </div>
-          </Card>
-          <Card className="panel">
+          </DataCard>
+          <DataCard className="panel">
             <p className="activity-title">Aktivitas terbaru</p>
             <div className="activities">
               {ACTIVITIES.map(([what, date], i) => (
@@ -326,7 +328,7 @@ export default function Dashboard() {
                 </div>
               ))}
             </div>
-          </Card>
+          </DataCard>
         </div>
       </Wrapper>
     </Page>

@@ -1,6 +1,9 @@
+import dayjs from 'dayjs'
 import styled from 'styled-components'
 
-import { Tag } from '@/shared/admin/common'
+import DataTag from '@/shared/admin/components/DataTag'
+
+import { CATEGORY_LABEL, formatSize, hierarchyText, usedText } from '../utils'
 
 const FileCell = styled.span`
   gap: 12px;
@@ -24,11 +27,11 @@ const FileCell = styled.span`
   }
 `
 
-const HierarchyText = styled.span`
+const Line = styled.span`
   display: block;
 `
 
-const TagText = styled.span`
+const Small = styled.span`
   font-size: 12px;
   line-height: ${1 / 0.75};
   color: ${({ theme }) => theme.colors.subtle};
@@ -37,32 +40,43 @@ const TagText = styled.span`
 export default function imageColumns({ actions }) {
   return [
     {
-      head: 'File',
-      cell: (i) => (
+      title: 'File',
+      render: (_, i) => (
         <FileCell>
-          <img src={i.src} alt="" className="file-thumb" />
+          <img src={i.url} alt="" loading="lazy" className="file-thumb" />
           <span>
-            <span className="file-name">{i.file}</span>
+            <span className="file-name">{i.name}</span>
             <span className="file-meta">
-              IMG-{i.id} · {i.dim}
+              {i.file_name}
+              {i.width && i.height ? ` · ${i.width}×${i.height}` : ''}
             </span>
           </span>
         </FileCell>
       )
     },
-    { head: 'Kategori', cell: (i) => <Tag>{i.category}</Tag> },
     {
-      head: 'Hirarki · Tag',
+      title: 'Kategori',
+      render: (_, i) => <DataTag>{CATEGORY_LABEL[i.category] ?? i.category}</DataTag>
+    },
+    {
+      title: 'Hirarki · Dipakai',
       className: 'col-muted',
-      cell: (i) => (
+      render: (_, i) => (
         <>
-          <HierarchyText>{i.hierarchy || '—'}</HierarchyText>
-          {i.tags && <TagText>#{i.tags}</TagText>}
+          <Line>{hierarchyText(i) || '—'}</Line>
+          {usedText(i) && <Small>{usedText(i)}</Small>}
         </>
       )
     },
-    { head: 'Ukuran', className: 'col-muted', cell: (i) => i.size },
-    { head: 'Diupload', className: 'col-muted', cell: (i) => `${i.by} · ${i.date}` },
-    { head: 'Aksi', headClassName: 'col-right', cell: actions }
+    { title: 'Ukuran', className: 'col-muted', render: (_, i) => formatSize(i.size_bytes) },
+    {
+      title: 'Diupload',
+      className: 'col-muted',
+      render: (_, i) =>
+        [i.uploader?.name, i.created_at && dayjs(i.created_at).format('D MMM YYYY')]
+          .filter(Boolean)
+          .join(' · ')
+    },
+    { title: 'Aksi', align: 'right', render: (_, i) => actions(i) }
   ]
 }

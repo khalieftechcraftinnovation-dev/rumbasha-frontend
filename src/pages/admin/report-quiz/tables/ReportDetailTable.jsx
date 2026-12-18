@@ -1,7 +1,7 @@
-import { Table } from '@/shared/admin/common'
+import DataTable from '@/shared/admin/components/DataTable'
 
 import reportDetailColumns from './ReportDetailColumns'
 
 export default function ReportDetailTable(props) {
-  return <Table columns={reportDetailColumns()} {...props} />
+  return <DataTable columns={reportDetailColumns()} {...props} />
 }

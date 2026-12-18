@@ -1,3 +1,4 @@
+import { Button as AntButton } from 'antd'
 import { useState } from 'react'
 import styled from 'styled-components'
 
@@ -5,7 +6,6 @@ import { KIND } from '@/shared/admin/constants'
 import { randomCode, setCode } from '@/shared/admin/quizCode'
 import { Button, cx, Icon } from '@/shared/ui'
 import { transition } from '@/styles/mixins'
-import { hover } from '@/styles/theme'
 
 const Wrapper = styled.div`
   padding: 20px;
@@ -76,11 +76,15 @@ const Wrapper = styled.div`
     line-height: ${1 / 0.75};
     color: ${({ theme }) => theme.colors.subtle};
   }
-  .code-value {
+  .code-value.ant-btn {
     border-radius: 16px;
     padding-block: 16px;
     margin-top: 16px;
+    width: 100%;
+    height: auto;
+    display: block;
     font-size: 34px;
+    line-height: 1.5;
     background-color: #ffffff;
     font-weight: 700;
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -89,11 +93,11 @@ const Wrapper = styled.div`
     letter-spacing: 0.3em;
     ${transition};
     box-shadow: 0 0 0 1px ${({ theme }) => theme.colors.appBorder};
-    ${hover} {
-      &:hover {
-        box-shadow: 0 0 0 1px ${({ theme }) => theme.colors.primary};
-      }
-    }
+  }
+  .code-value.ant-btn:not(:disabled):hover {
+    background-color: #ffffff;
+    color: ${({ theme }) => theme.colors.ink};
+    box-shadow: 0 0 0 1px ${({ theme }) => theme.colors.primary};
   }
   .code-empty {
     border-radius: 16px;
@@ -114,7 +118,7 @@ const Wrapper = styled.div`
     display: flex;
     flex-wrap: wrap;
   }
-  .code-wa {
+  .code-wa.ant-btn {
     border-radius: 18px;
     gap: 6px;
     padding-inline: 14px;
@@ -125,6 +129,11 @@ const Wrapper = styled.div`
     background-color: #13a65a;
     font-weight: 600;
     align-items: center;
+    color: #ffffff;
+  }
+  .code-wa.ant-btn:not(:disabled):hover,
+  .code-wa.ant-btn:not(:disabled):active {
+    background-color: #13a65a;
     color: #ffffff;
   }
   .code-wa-icon {
@@ -165,9 +174,9 @@ export default function CodeCard({ quiz, live, ended }) {
       <p className="code-name">{quiz.name}</p>
       <p className="code-when">{when(d)}</p>
       {code ? (
-        <button type="button" onClick={copy} title="Salin kode" className="code-value">
+        <AntButton type="text" onClick={copy} title="Salin kode" className="code-value">
           {code}
-        </button>
+        </AntButton>
       ) : (
         <div className="code-empty">Belum ada kode</div>
       )}
@@ -177,9 +186,16 @@ export default function CodeCard({ quiz, live, ended }) {
             <Button size="sm" onClick={copy}>
               <Icon name={copied ? 'check' : 'copy'} /> {copied ? 'Disalin' : 'Salin'}
             </Button>
-            <a href={wa} target="_blank" rel="noreferrer" className="code-wa">
-              <Icon name="message-circle" className="code-wa-icon" /> WhatsApp
-            </a>
+            <AntButton
+              type="text"
+              href={wa}
+              target="_blank"
+              rel="noreferrer"
+              className="code-wa"
+              icon={<Icon name="message-circle" className="code-wa-icon" />}
+            >
+              WhatsApp
+            </AntButton>
             {!ended && (
               <Button
                 size="sm"

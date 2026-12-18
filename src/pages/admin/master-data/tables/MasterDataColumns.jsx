@@ -1,25 +1,66 @@
-import { RowActions, Tag } from '@/shared/admin/common'
-import * as db from '@/shared/store'
-import { Status } from '@/shared/ui'
+import styled from 'styled-components'
 
-export default function masterDataColumns({ setEditing }) {
+import DataActions from '@/shared/admin/components/DataActions'
+import DataStatus from '@/shared/admin/components/DataStatus'
+import DataTag from '@/shared/admin/components/DataTag'
+
+import { parentName, usageText } from '../constants'
+
+const Name = styled.span`
+  .md-name {
+    display: block;
+    font-weight: 600;
+  }
+  .md-code {
+    font-size: 12px;
+    line-height: ${1 / 0.75};
+    color: ${({ theme }) => theme.colors.subtle};
+  }
+`
+
+// Kelas dan bidang materi punya letak sendiri (jenjang / kelas) yang berguna sebagai pembeda.
+const placeOf = (row) =>
+  [row.education_level?.name, row.grade?.name].filter(Boolean).join(' · ') || parentName(row)
+
+export default function masterDataColumns({ onEdit, onDelete }) {
   return [
-    { head: 'Nama', className: 'col-strong', cell: (m) => m.name },
-    { head: 'Tipe', cell: (m) => <Tag>{m.type}</Tag> },
-    { head: 'Induk', className: 'col-muted', cell: (m) => m.parent || '—' },
-    { head: 'Isi', className: 'col-muted', cell: (m) => m.content || '—' },
     {
-      head: 'Status',
-      cell: (m) => <Status tone={m.status === 'Aktif' ? 'success' : 'muted'}>{m.status}</Status>
+      title: 'Nama',
+      render: (_, m) => (
+        <Name>
+          <span className="md-name">{m.name}</span>
+          {m.code && <span className="md-code">{m.code}</span>}
+        </Name>
+      )
     },
     {
-      head: 'Aksi',
-      headClassName: 'col-right',
-      cell: (m) => (
-        <RowActions
+      title: 'Tipe',
+      render: (_, m) => (
+        <>
+          <DataTag>{m.type_label}</DataTag>
+          {m.is_system && <DataTag>Sistem</DataTag>}
+        </>
+      )
+    },
+    { title: 'Induk / letak', className: 'col-muted', render: (_, m) => placeOf(m) || '—' },
+    { title: 'Isi', className: 'col-muted', render: (_, m) => usageText(m.usage) },
+    {
+      title: 'Status',
+      render: (_, m) => (
+        <DataStatus tone={m.status === 'active' ? 'success' : 'muted'}>
+          {m.status === 'active' ? 'Aktif' : 'Nonaktif'}
+        </DataStatus>
+      )
+    },
+    {
+      title: 'Aksi',
+      align: 'right',
+      render: (_, m) => (
+        <DataActions
           what={`“${m.name}”`}
-          onEdit={() => setEditing(m)}
-          onDelete={() => db.remove('master', m.id)}
+          onEdit={() => onEdit(m)}
+          // Data sistem atau yang masih dipakai tidak bisa dihapus (aturan backend)
+          onDelete={m.can_delete ? () => onDelete(m) : undefined}
         />
       )
     }

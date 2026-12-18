@@ -17,6 +17,7 @@ import Materials from '@/pages/admin/materials'
 import MaterialPage from '@/pages/admin/materials/MaterialPage'
 import Plans from '@/pages/admin/plans'
 import Questions from '@/pages/admin/questions'
+import QuestionImportPreviewPage from '@/pages/admin/questions/ImportPreviewPage'
 import QuestionPage from '@/pages/admin/questions/QuestionPage'
 import Quizzes from '@/pages/admin/quizzes'
 import QuizPage from '@/pages/admin/quizzes/QuizPage'
@@ -25,6 +26,7 @@ import ReportDetail from '@/pages/admin/report-quiz/ReportDetailPage'
 import Search from '@/pages/admin/search'
 import Tasks from '@/pages/admin/tasks'
 import Users from '@/pages/admin/users'
+import ImportPreviewPage from '@/pages/admin/users/ImportPreviewPage'
 import UserPage from '@/pages/admin/users/UserPage'
 import NotFoundPage from '@/pages/landing/not-found'
 import { Page } from '@/shared/admin/common'
@@ -47,6 +49,7 @@ export default function AdminRoutes() {
         <Route path="materials/new" element={<MaterialPage />} />
         <Route path="materials/:id" element={<MaterialPage />} />
         <Route path="questions" element={<Questions />} />
+        <Route path="questions/import" element={<QuestionImportPreviewPage />} />
         <Route path="questions/new" element={<QuestionPage />} />
         <Route path="questions/:id" element={<QuestionPage />} />
         <Route path="images" element={<Images />} />
@@ -61,6 +64,7 @@ export default function AdminRoutes() {
         <Route path="report-quiz/:id" element={<ReportDetail />} />
         <Route path="report-rumath" element={rumathClosed} />
         <Route path="users" element={<Users />} />
+        <Route path="users/import" element={<ImportPreviewPage />} />
         <Route path="users/new" element={<UserPage />} />
         <Route path="users/:id" element={<UserPage />} />
         <Route path="leads" element={<Leads />} />

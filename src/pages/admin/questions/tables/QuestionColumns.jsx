@@ -1,10 +1,11 @@
 import styled from 'styled-components'
 
 import MathText from '@/components/common/MathText'
-import { RowActions, Tag } from '@/shared/admin/common'
-import { LEVEL_TONE } from '@/shared/admin/subjects'
-import * as db from '@/shared/store'
-import { Status } from '@/shared/ui'
+import DataActions from '@/shared/admin/components/DataActions'
+import DataStatus from '@/shared/admin/components/DataStatus'
+import DataTag from '@/shared/admin/components/DataTag'
+
+import { DIFFICULTY_LABEL, DIFFICULTY_TONE, TYPE_LABEL, USED_FOR_LABEL } from '../importQuestions'
 
 const Clamp = styled.span`
   overflow: hidden;
@@ -38,52 +39,82 @@ const Chapter = styled.span`
   white-space: nowrap;
 `
 
-export default function questionColumns() {
+// Bentuk `media` di daftar belum dirinci Swagger: bisa daftar jenis ("image") atau penanda per jenis.
+const mediaCount = (media) =>
+  Array.isArray(media) ? media.length : Object.values(media ?? {}).filter(Boolean).length
+
+export default function questionColumns({ onDelete }) {
   return [
-    { head: 'Kode', className: 'col-nowrap col-muted', cell: (s) => s.code },
+    { title: 'Kode', className: 'col-nowrap col-muted', render: (_, s) => s.code },
     {
-      head: 'Pertanyaan',
+      title: 'Pertanyaan',
       className: 'col-question',
-      cell: (s) => (
+      render: (_, s) => (
         <Clamp>
-          <MathText text={s.detail?.prompt ?? s.text} />
+          <MathText text={s.question} />
         </Clamp>
       )
     },
     {
-      head: 'Tipe',
-      cell: (s) => (
+      title: 'Tipe',
+      render: (_, s) => (
         <>
-          <Tag>{s.type}</Tag>
-          {s.media > 0 && <MediaCount>+{s.media} media</MediaCount>}
+          <DataTag>{TYPE_LABEL[s.type] ?? s.type}</DataTag>
+          {mediaCount(s.media) > 0 && <MediaCount>+{mediaCount(s.media)} media</MediaCount>}
         </>
       )
     },
     {
-      head: 'Hirarki',
+      title: 'Hirarki',
       className: 'col-note col-muted',
-      cell: (s) => (
+      render: (_, s) => (
         <>
           <Path>
-            {s.mapel} › {s.bidang}
+            {[s.placement?.subject?.name, s.placement?.subject_field?.name]
+              .filter(Boolean)
+              .join(' › ')}
           </Path>
-          <Chapter>{s.bab}</Chapter>
+          <Chapter>
+            {[
+              s.placement?.education_level?.name,
+              s.placement?.grade?.name,
+              s.placement?.chapter?.name
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </Chapter>
         </>
       )
     },
     {
-      head: 'Level',
-      cell: (s) => <Status tone={LEVEL_TONE[s.level] ?? 'muted'}>{s.level}</Status>
+      title: 'Level',
+      render: (_, s) => (
+        <DataStatus tone={DIFFICULTY_TONE[s.difficulty] ?? 'muted'}>
+          {DIFFICULTY_LABEL[s.difficulty] ?? s.difficulty}
+        </DataStatus>
+      )
     },
-    { head: 'Dipakai di', className: 'col-muted', cell: (s) => s.usedIn },
     {
-      head: 'Aksi',
-      headClassName: 'col-right',
-      cell: (s) => (
-        <RowActions
+      title: 'Dipakai di',
+      className: 'col-muted',
+      render: (_, s) => (s.used_for ?? []).map((u) => USED_FOR_LABEL[u] ?? u).join(', ') || '—'
+    },
+    {
+      title: 'Status',
+      render: (_, s) => (
+        <DataStatus tone={s.status === 'inactive' ? 'muted' : 'success'}>
+          {s.status === 'inactive' ? 'Nonaktif' : 'Aktif'}
+        </DataStatus>
+      )
+    },
+    {
+      title: 'Aksi',
+      align: 'right',
+      render: (_, s) => (
+        <DataActions
           what={`soal ${s.code}`}
           editTo={`/admin/questions/${s.id}`}
-          onDelete={() => db.remove('questions', s.id)}
+          onDelete={() => onDelete(s)}
         />
       )
     }

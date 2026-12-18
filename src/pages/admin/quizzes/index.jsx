@@ -1,10 +1,13 @@
 import styled from 'styled-components'
 
-import { match, Page, PageHeader, Pager, Toolbar, usePaged } from '@/shared/admin/common'
+import { match, Page, PageHeader, usePaged } from '@/shared/admin/common'
+import DataPager from '@/shared/admin/components/DataPager'
+import DataSegment from '@/shared/admin/components/DataSegment'
+import DataToolbar from '@/shared/admin/components/DataToolbar'
 import { KIND } from '@/shared/admin/constants'
 import { prop } from '@/shared/admin/data'
 import * as db from '@/shared/store'
-import { Button, Icon, Segment, useQuery } from '@/shared/ui'
+import { Button, Icon, useQuery } from '@/shared/ui'
 
 import QuizTable from './tables/QuizTable'
 
@@ -37,7 +40,7 @@ export default function Quizzes() {
             <Icon name="plus" /> Buat quiz
           </Button>
         </PageHeader>
-        <Segment
+        <DataSegment
           className="kind-tabs"
           size="lg"
           value={type || 'semua'}
@@ -50,9 +53,9 @@ export default function Quizzes() {
             }))
           ]}
         />
-        <Toolbar placeholder={toolbar.placeholder} filters={toolbar.filters} />
+        <DataToolbar placeholder={toolbar.placeholder} filters={toolbar.filters} />
         <QuizTable rows={paged.rows} />
-        <Pager {...paged} />
+        <DataPager {...paged} />
       </Wrapper>
     </Page>
   )

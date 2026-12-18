@@ -1,7 +1,7 @@
-import { Table } from '@/shared/admin/common'
+import DataTable from '@/shared/admin/components/DataTable'
 
 import taskColumns from './TaskColumns'
 
 export default function TaskTable(props) {
-  return <Table columns={taskColumns()} {...props} />
+  return <DataTable columns={taskColumns()} {...props} />
 }

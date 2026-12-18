@@ -2,9 +2,10 @@ import { useSearchParams } from 'react-router-dom'
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 
-import { match, Page, PageHeader, Tag } from '@/shared/admin/common'
+import { match, Page, PageHeader } from '@/shared/admin/common'
+import DataCard from '@/shared/admin/components/DataCard'
+import DataTag from '@/shared/admin/components/DataTag'
 import * as db from '@/shared/store'
-import { Card } from '@/shared/ui'
 import { hover, up } from '@/styles/theme'
 
 const Wrapper = styled.div`
@@ -99,9 +100,9 @@ export default function Search() {
             groups
               .filter(([, rows]) => rows.length)
               .map(([name, rows, view]) => (
-                <Card key={name} className="hit-card">
+                <DataCard key={name} className="hit-card">
                   <p className="hit-title">
-                    {name} <Tag>{rows.length}</Tag>
+                    {name} <DataTag>{rows.length}</DataTag>
                   </p>
                   <div className="hit-list">
                     {rows.slice(0, 8).map((r) => {
@@ -114,7 +115,7 @@ export default function Search() {
                       )
                     })}
                   </div>
-                </Card>
+                </DataCard>
               ))}
         </div>
       </Wrapper>

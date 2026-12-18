@@ -1,19 +1,15 @@
-export const ROLE_LABEL = { siswa: 'Siswa', tutor: 'Tutor', admin: 'Admin', super: 'Super Admin' }
+export const ROLE_LABEL = {
+  student: 'Siswa',
+  tutor: 'Tutor',
+  admin: 'Admin',
+  super_admin: 'Super Admin'
+}
 
-export const BRANCHES = ['Surabaya Timur', 'Surabaya Barat', 'Sidoarjo']
+export { errorText, PER_PAGE, STATUS_OPTIONS } from '@/shared/admin/apiHelpers'
 
-export const SCHOOLS = [
-  'SMPN 1 Surabaya',
-  'SMPN 3 Surabaya',
-  'SMPN 6 Surabaya',
-  'SMPN 12 Surabaya',
-  'SMP Al-Hikmah',
-  'SMP Muhammadiyah 5',
-  'SMPN 19 Surabaya',
-  'SMP Ciputra',
-  'SD Al-Hikmah',
-  'SDN Kertajaya',
-  'SDN Dr. Soetomo',
-  'SD Muhammadiyah 4',
-  'SD Ciputra'
-]
+/** Aturan backend: super admin mengelola semua akun, admin hanya tutor & siswa. */
+export const manageableRoles = (actor) =>
+  actor?.role === 'super_admin' ? Object.keys(ROLE_LABEL) : ['student', 'tutor']
+
+/** Backend tidak menyimpan avatar, jadi gambarnya diturunkan dari id supaya tetap sama. */
+export const avatarOf = (id) => [...String(id)].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 16

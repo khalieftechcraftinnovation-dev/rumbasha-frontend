@@ -1,7 +1,7 @@
-import { Table } from '@/shared/admin/common'
+import DataTable from '@/shared/admin/components/DataTable'
 
 import reportRumathColumns from './ReportRumathColumns'
 
 export default function ReportRumathTable({ head, keys, ...props }) {
-  return <Table columns={reportRumathColumns({ head, keys })} {...props} />
+  return <DataTable columns={reportRumathColumns({ head, keys })} {...props} />
 }

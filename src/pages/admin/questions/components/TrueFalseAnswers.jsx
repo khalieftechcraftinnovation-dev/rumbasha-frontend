@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import styled from 'styled-components'
 
 import { BS_OPTIONS } from '@/shared/components/Question'
@@ -8,10 +9,11 @@ const Wrapper = styled.div`
   max-width: 360px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  .truth {
+  .truth.ant-btn {
     border-radius: 16px;
     gap: 8px;
     height: 48px;
+    padding: 0;
     display: flex;
     font-size: 14px;
     line-height: ${1.25 / 0.875};
@@ -19,11 +21,15 @@ const Wrapper = styled.div`
     align-items: center;
     justify-content: center;
   }
-  .truth.is-on {
+  .truth.is-on.ant-btn,
+  .truth.is-on.ant-btn:not(:disabled):hover,
+  .truth.is-on.ant-btn:not(:disabled):active {
     background-color: ${({ theme }) => theme.colors.success};
     color: #ffffff;
   }
-  .truth.is-off {
+  .truth.is-off.ant-btn,
+  .truth.is-off.ant-btn:not(:disabled):hover,
+  .truth.is-off.ant-btn:not(:disabled):active {
     background-color: ${({ theme }) => theme.colors.surface};
     color: ${({ theme }) => theme.colors.ink2};
   }
@@ -37,15 +43,16 @@ export default function TrueFalseAnswers({ truth, setTruth }) {
   return (
     <Wrapper>
       {BS_OPTIONS.map((label, i) => (
-        <button
+        <Button
           key={label}
-          type="button"
+          type="text"
           aria-pressed={truth === String(i)}
           onClick={() => setTruth(String(i))}
           className={cx('truth', truth === String(i) ? 'is-on' : 'is-off')}
+          icon={truth === String(i) ? <Icon name="check" className="truth-icon" /> : undefined}
         >
-          {truth === String(i) && <Icon name="check" className="truth-icon" />} {label}
-        </button>
+          {label}
+        </Button>
       ))}
     </Wrapper>
   )

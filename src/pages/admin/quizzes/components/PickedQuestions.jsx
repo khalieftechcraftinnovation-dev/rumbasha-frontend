@@ -1,10 +1,10 @@
 import styled from 'styled-components'
 
 import MathText from '@/components/common/MathText'
-import { Card, Icon } from '@/shared/ui'
-import { hover } from '@/styles/theme'
+import DataCard from '@/shared/admin/components/DataCard'
+import IconButton from '@/shared/admin/components/IconButton'
 
-const Wrapper = styled(Card)`
+const Wrapper = styled(DataCard)`
   padding: 20px;
   .picked-head {
     gap: 8px;
@@ -71,43 +71,6 @@ const Wrapper = styled(Card)`
     line-height: ${1 / 0.75};
     color: ${({ theme }) => theme.colors.subtle};
   }
-  .picked-move {
-    border-radius: 9999px;
-    width: 28px;
-    height: 28px;
-    display: grid;
-    place-items: center;
-    color: ${({ theme }) => theme.colors.subtle};
-    ${hover} {
-      &:hover {
-        background-color: ${({ theme }) => theme.colors.surface};
-      }
-    }
-    &:disabled {
-      opacity: 0.3;
-    }
-  }
-  .move-icon {
-    width: 14px;
-    height: 14px;
-  }
-  .picked-remove {
-    border-radius: 9999px;
-    width: 28px;
-    height: 28px;
-    display: grid;
-    place-items: center;
-    color: ${({ theme }) => theme.colors.ink};
-    ${hover} {
-      &:hover {
-        background-color: ${({ theme }) => theme.colors.surface};
-      }
-    }
-  }
-  .remove-icon {
-    width: 16px;
-    height: 16px;
-  }
 `
 
 export default function PickedQuestions({ picked, setPicked, byId }) {
@@ -146,32 +109,29 @@ export default function PickedQuestions({ picked, setPicked, byId }) {
                   Q-{1000 + id} · {item?.bab} · {item?.level}
                 </p>
               </div>
-              <button
-                type="button"
+              <IconButton
+                icon="arrow-up"
+                size={28}
+                iconSize={14}
+                label="Naikkan"
                 disabled={i === 0}
                 onClick={() => swap(i, -1)}
-                aria-label="Naikkan"
-                className="picked-move"
-              >
-                <Icon name="arrow-up" className="move-icon" />
-              </button>
-              <button
-                type="button"
+              />
+              <IconButton
+                icon="arrow-down"
+                size={28}
+                iconSize={14}
+                label="Turunkan"
                 disabled={i === picked.length - 1}
                 onClick={() => swap(i, 1)}
-                aria-label="Turunkan"
-                className="picked-move"
-              >
-                <Icon name="arrow-down" className="move-icon" />
-              </button>
-              <button
-                type="button"
+              />
+              <IconButton
+                icon="x"
+                size={28}
+                ink="ink"
+                label="Hapus dari quiz"
                 onClick={() => setPicked(picked.filter((v) => v !== id))}
-                aria-label="Hapus dari quiz"
-                className="picked-remove"
-              >
-                <Icon name="x" className="remove-icon" />
-              </button>
+              />
             </li>
           )
         })}

@@ -1,7 +1,7 @@
-import { Table } from '@/shared/admin/common'
+import DataTable from '@/shared/admin/components/DataTable'
 
 import masterDataColumns from './MasterDataColumns'
 
-export default function MasterDataTable({ setEditing, ...props }) {
-  return <Table columns={masterDataColumns({ setEditing })} {...props} />
+export default function MasterDataTable({ onEdit, onDelete, ...props }) {
+  return <DataTable columns={masterDataColumns({ onEdit, onDelete })} {...props} />
 }

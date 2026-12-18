@@ -1,6 +1,7 @@
-import { RowActions, Tag } from '@/shared/admin/common'
+import DataActions from '@/shared/admin/components/DataActions'
+import DataStatus from '@/shared/admin/components/DataStatus'
+import DataTag from '@/shared/admin/components/DataTag'
 import * as db from '@/shared/store'
-import { Status } from '@/shared/ui'
 
 import CodeCell from '../components/CodeCell'
 
@@ -8,25 +9,25 @@ const STATUS_TONE = { Publish: 'success', Draft: 'muted', Selesai: 'muted' }
 
 export default function quizColumns() {
   return [
-    { head: 'Nama quiz', className: 'col-name col-strong', cell: (z) => z.name },
-    { head: 'Tipe', cell: (z) => <Tag>{z.type}</Tag> },
-    { head: 'Mapel', className: 'col-muted', cell: (z) => z.mapel },
-    { head: 'Jenjang', className: 'col-muted', cell: (z) => z.jenjang },
+    { title: 'Nama quiz', className: 'col-name col-strong', render: (_, z) => z.name },
+    { title: 'Tipe', render: (_, z) => <DataTag>{z.type}</DataTag> },
+    { title: 'Mapel', className: 'col-muted', render: (_, z) => z.mapel },
+    { title: 'Jenjang', className: 'col-muted', render: (_, z) => z.jenjang },
     {
-      head: 'Isi',
+      title: 'Isi',
       className: 'col-nowrap col-muted',
-      cell: (z) => `${z.count} soal · ${z.minutes} mnt`
+      render: (_, z) => `${z.count} soal · ${z.minutes} mnt`
     },
-    { head: 'Kode akses', cell: (z) => <CodeCell quiz={z} /> },
+    { title: 'Kode akses', render: (_, z) => <CodeCell quiz={z} /> },
     {
-      head: 'Status',
-      cell: (z) => <Status tone={STATUS_TONE[z.status] ?? 'muted'}>{z.status}</Status>
+      title: 'Status',
+      render: (_, z) => <DataStatus tone={STATUS_TONE[z.status] ?? 'muted'}>{z.status}</DataStatus>
     },
     {
-      head: 'Aksi',
-      headClassName: 'col-right',
-      cell: (z) => (
-        <RowActions
+      title: 'Aksi',
+      align: 'right',
+      render: (_, z) => (
+        <DataActions
           what={`quiz “${z.name}”`}
           editTo={`/admin/quizzes/${z.id}`}
           onDelete={() => db.remove('quizzes', z.id)}
