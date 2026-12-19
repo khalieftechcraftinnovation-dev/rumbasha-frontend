@@ -4,6 +4,7 @@ import prettierPlugin from 'eslint-plugin-prettier'
 import react from 'eslint-plugin-react'
 import reactHooks from 'eslint-plugin-react-hooks'
 import simpleImportSort from 'eslint-plugin-simple-import-sort'
+import unusedImports from 'eslint-plugin-unused-imports'
 import globals from 'globals'
 
 export default [
@@ -23,9 +24,17 @@ export default [
     plugins: {
       'react-hooks': reactHooks,
       'simple-import-sort': simpleImportSort,
+      'unused-imports': unusedImports,
       prettier: prettierPlugin
     },
     rules: {
+      // Import tak terpakai dihapus otomatis saat save; variabel tak terpakai hanya dilaporkan
+      'no-unused-vars': 'off',
+      'unused-imports/no-unused-imports': 'error',
+      'unused-imports/no-unused-vars': [
+        'warn',
+        { vars: 'all', args: 'after-used', argsIgnorePattern: '^_', varsIgnorePattern: '^_' }
+      ],
       // Hanya aturan klasik; aturan React Compiler di plugin v7 terlalu ketat untuk kode ini
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',

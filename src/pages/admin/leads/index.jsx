@@ -1,9 +1,7 @@
-import { match, Page, PageHeader, usePaged } from '@/shared/admin/common'
+import { Page, PageHeader, usePaged } from '@/shared/admin/common'
 import DataPager from '@/shared/admin/components/DataPager'
 import DataToolbar from '@/shared/admin/components/DataToolbar'
 import { prop } from '@/shared/admin/data'
-import * as db from '@/shared/store'
-import { useQuery } from '@/shared/ui'
 
 import LeadTable from './tables/LeadTable'
 
