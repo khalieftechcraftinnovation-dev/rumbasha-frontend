@@ -1,7 +1,7 @@
 // Field akun user yang dipakai bersama: form tambah/edit dan drawer koreksi hasil import.
 import dayjs from 'dayjs'
 
-import { FDate, FieldGrid, FInput, FSelect, FSwitch } from '@/components/form'
+import { FDate, FieldGrid, FInput, FPassword, FSelect, FSwitch } from '@/components/form'
 
 import { ROLE_LABEL } from '../constants'
 
@@ -100,7 +100,7 @@ export default function UserFields({
         rules={[{ type: 'email', message: 'Email belum valid' }]}
       />
       <FInput name="phone" label="No. WhatsApp" inputMode="tel" />
-      <FInput
+      <FPassword
         name="password"
         label={editing ? 'Kata sandi baru' : 'Kata sandi awal'}
         autoComplete="new-password"

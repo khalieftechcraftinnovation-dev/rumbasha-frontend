@@ -8,6 +8,7 @@ import {
   FForm,
   FieldGrid,
   FInput,
+  FPassword,
   FSelect,
   FSwitch,
   FTextArea,
@@ -79,6 +80,8 @@ function FormBody({ fields, values, onSubmit, onClose, submitLabel }) {
           }
           if (f.type === 'textarea')
             return <FTextArea key={f.name} {...common} placeholder={f.placeholder} />
+          if (f.type === 'password')
+            return <FPassword key={f.name} {...common} placeholder={f.placeholder} />
           return (
             <FInput key={f.name} {...common} type={f.type ?? 'text'} placeholder={f.placeholder} />
           )

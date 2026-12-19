@@ -1,5 +1,5 @@
 // Design system "aplikasi" (quiz trial, login, dashboard) — dari komponen asli rumbasha.vercel.app.
-import { forwardRef } from 'react'
+import { forwardRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import styled, { css } from 'styled-components'
 
@@ -51,6 +51,20 @@ export const IconLock = (p) => (
   <Lucide {...p}>
     <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
     <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+  </Lucide>
+)
+export const IconEye = (p) => (
+  <Lucide {...p}>
+    <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
+    <circle cx="12" cy="12" r="3" />
+  </Lucide>
+)
+export const IconEyeOff = (p) => (
+  <Lucide {...p}>
+    <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" />
+    <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" />
+    <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" />
+    <path d="m2 2 20 20" />
   </Lucide>
 )
 export const IconInfo = (p) => (
@@ -254,6 +268,56 @@ export const Input = styled.input`
   ${controlCss}
   height: 44px;
 `
+
+const PasswordWrap = styled.div`
+  position: relative;
+
+  input {
+    width: 100%;
+    padding-inline-end: 44px;
+  }
+  .toggle {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    display: grid;
+    width: 44px;
+    place-items: center;
+    border-radius: 12px;
+    color: #6b6e94;
+    cursor: pointer;
+  }
+  .toggle:hover {
+    color: #0e1168;
+  }
+  .toggle:focus-visible {
+    outline: 2px solid #3f4197;
+    outline-offset: -2px;
+  }
+`
+
+/** Input kata sandi dengan tombol tampilkan/sembunyikan. Props lain diteruskan ke <input>. */
+export const PasswordInput = forwardRef(function PasswordInput(
+  { showLabel = 'Tampilkan kata sandi', hideLabel = 'Sembunyikan kata sandi', ...props },
+  ref
+) {
+  const [visible, setVisible] = useState(false)
+  const Eye = visible ? IconEyeOff : IconEye
+  return (
+    <PasswordWrap>
+      <Input {...props} ref={ref} type={visible ? 'text' : 'password'} />
+      <button
+        type="button"
+        className="toggle"
+        onClick={() => setVisible((v) => !v)}
+        aria-label={visible ? hideLabel : showLabel}
+        aria-pressed={visible}
+      >
+        <Eye size={18} />
+      </button>
+    </PasswordWrap>
+  )
+})
 
 const FieldWrap = styled.div`
   display: flex;

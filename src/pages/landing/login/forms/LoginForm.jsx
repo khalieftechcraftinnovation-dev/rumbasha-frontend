@@ -1,6 +1,6 @@
 import styled from 'styled-components'
 
-import { Button, Checkbox, Field, Input } from '@/components/app-ui'
+import { Button, Checkbox, Field, Input, PasswordInput } from '@/components/app-ui'
 import { WA_URL } from '@/content/common'
 import { LOGIN_UI } from '@/content/quiz'
 import useLocalized from '@/hooks/useLocalized'
@@ -55,10 +55,9 @@ export default function LoginForm({ form }) {
         />
       </Field>
       <Field label={l(LOGIN_UI.password)} htmlFor="password" error={error}>
-        <Input
+        <PasswordInput
           id="password"
           name="password"
-          type="password"
           autoComplete="current-password"
           placeholder="••••••••"
           value={password}
