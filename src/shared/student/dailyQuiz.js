@@ -3,6 +3,7 @@
 // Nilai benar/salah dihitung di sini (FE), lalu dikirim ke backend lewat submit.
 import { dailyQuizService } from '@/services'
 import * as db from '@/shared/store'
+import { storagePath } from '@/utils/url'
 
 /* ---------- Pembantu umum ---------- */
 
@@ -16,7 +17,7 @@ export const LEVELS = [
 ]
 export const TOTALS = [5, 10, 15]
 
-const imageOf = (x) => x?.image_url ?? x?.image?.url ?? null
+const imageOf = (x) => storagePath(x?.image_url ?? x?.image?.url)
 const list = (v) => (v === undefined || v === null || v === '' ? [] : [].concat(v))
 const nameOf = (x) => (x && typeof x === 'object' ? x.name : x)
 

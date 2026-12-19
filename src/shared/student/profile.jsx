@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 
 import { studentProfileService } from '@/services'
+import { storagePath } from '@/utils/url'
 
 const ProfileContext = createContext(null)
 
@@ -10,21 +11,6 @@ const ProfileContext = createContext(null)
 const avatarOf = (id) => [...String(id)].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 16
 
 const dateOnly = (iso) => (iso ? String(iso).slice(0, 10) : null)
-
-/**
- * Backend mengirim avatar_url dengan host internal (http://IP:8080/storage/...) yang tidak bisa
- * dibuka dari browser dan diblokir sebagai mixed content di situs https. Ambil path /storage-nya
- * saja; dilayani same-origin lewat proxy (vite.config.js dan vercel.json).
- */
-const storagePath = (url) => {
-  if (!url) return null
-  try {
-    const { pathname, search } = new URL(url, window.location.origin)
-    return pathname.startsWith('/storage/') ? pathname + search : url
-  } catch {
-    return url
-  }
-}
 
 /** Backend memberi "Kelas 4"; tampilan lama memakai angkanya saja. */
 const gradeNumber = (name) => {
