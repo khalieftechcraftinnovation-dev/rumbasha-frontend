@@ -9,7 +9,7 @@ import { errorText } from '@/shared/admin/apiHelpers'
 import ErrorNote from '@/shared/admin/components/ErrorNote'
 import { useStudentProfile } from '@/shared/student/profile'
 import { Heading, StudentPage, TutorCard } from '@/shared/student/ui'
-import { Avatar, Button, Icon } from '@/shared/ui'
+import { Avatar, Button, Dialog, Icon } from '@/shared/ui'
 import { hover, up } from '@/styles/theme'
 
 const Wrapper = styled.div`
@@ -117,6 +117,22 @@ const Wrapper = styled.div`
     line-height: ${1 / 0.75};
     color: ${({ theme }) => theme.colors.destructive};
   }
+  .photo-preview {
+    display: block;
+    margin-inline: auto;
+    border-radius: 9999px;
+    width: 192px;
+    height: 192px;
+    object-fit: cover;
+    box-shadow: 0 0 0 4px ${({ theme }) => theme.colors.accentSoft};
+  }
+  .photo-preview-note {
+    margin-top: 16px;
+    text-align: center;
+    font-size: 12px;
+    line-height: ${1 / 0.75};
+    color: ${({ theme }) => theme.colors.subtle};
+  }
   .locked {
     margin-top: 16px;
     padding-top: 20px;
@@ -170,6 +186,12 @@ export default function ProfileDetails() {
   const [error, setError] = useState(null)
   const [parentError, setParentError] = useState(null)
   const [photoError, setPhotoError] = useState(null)
+  const [preview, setPreview] = useState(null)
+
+  useEffect(() => {
+    if (!preview) return
+    return () => URL.revokeObjectURL(preview.url)
+  }, [preview])
 
   useEffect(() => {
     if (hash && user.ready) document.getElementById(hash.slice(1))?.scrollIntoView()
@@ -225,12 +247,23 @@ export default function ProfileDetails() {
     setPhotoError(null)
     if (!PHOTO_TYPES.includes(file.type)) return setPhotoError('Foto harus PNG, JPG, atau WebP.')
     if (file.size > PHOTO_MAX) return setPhotoError('Ukuran foto maksimal 2 MB.')
+    setPreview({ file, url: URL.createObjectURL(file) })
+  }
+
+  const cancelPreview = () => {
+    if (!photoBusy) setPreview(null)
+  }
+
+  const savePhoto = async () => {
+    if (!preview) return
     setPhotoBusy(true)
     try {
-      await studentProfileService.uploadPhoto(file)
+      await studentProfileService.uploadPhoto(preview.file)
       await reload({ silent: true })
+      setPreview(null)
       message.success('Foto profil diganti.')
     } catch (err) {
+      setPreview(null)
       setPhotoError(errorText(err))
     } finally {
       setPhotoBusy(false)
@@ -313,6 +346,31 @@ export default function ProfileDetails() {
               />
             </div>
             {photoError && <ErrorNote>{photoError}</ErrorNote>}
+            <Dialog
+              open={!!preview}
+              onClose={cancelPreview}
+              title="Pratinjau foto profil"
+              size="sm"
+              footer={
+                <>
+                  <Button variant="outline" onClick={cancelPreview} disabled={photoBusy}>
+                    Batal
+                  </Button>
+                  <Button onClick={savePhoto} disabled={photoBusy}>
+                    {photoBusy ? 'Menyimpan…' : 'Simpan foto'}
+                  </Button>
+                </>
+              }
+            >
+              {preview && (
+                <>
+                  <img src={preview.url} alt="Pratinjau foto profil" className="photo-preview" />
+                  <p className="photo-preview-note">
+                    Begini tampilan fotomu. Pilih Simpan foto untuk menggantinya.
+                  </p>
+                </>
+              )}
+            </Dialog>
 
             <FForm
               form={form}

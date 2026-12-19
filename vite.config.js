@@ -16,7 +16,8 @@ export default defineConfig({
     open: true,
     // Diteruskan lewat server dev karena backend belum mengirim header CORS
     proxy: {
-      '/api/v1': { target: 'https://api.rumbasha.id', changeOrigin: true }
+      '/api/v1': { target: 'https://api.rumbasha.id', changeOrigin: true },
+      '/storage': { target: 'https://api.rumbasha.id', changeOrigin: true }
     }
   }
 })

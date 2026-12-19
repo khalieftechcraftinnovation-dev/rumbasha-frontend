@@ -11,6 +11,21 @@ const avatarOf = (id) => [...String(id)].reduce((sum, c) => sum + c.charCodeAt(0
 
 const dateOnly = (iso) => (iso ? String(iso).slice(0, 10) : null)
 
+/**
+ * Backend mengirim avatar_url dengan host internal (http://IP:8080/storage/...) yang tidak bisa
+ * dibuka dari browser dan diblokir sebagai mixed content di situs https. Ambil path /storage-nya
+ * saja; dilayani same-origin lewat proxy (vite.config.js dan vercel.json).
+ */
+const storagePath = (url) => {
+  if (!url) return null
+  try {
+    const { pathname, search } = new URL(url, window.location.origin)
+    return pathname.startsWith('/storage/') ? pathname + search : url
+  } catch {
+    return url
+  }
+}
+
 /** Backend memberi "Kelas 4"; tampilan lama memakai angkanya saja. */
 const gradeNumber = (name) => {
   const n = String(name ?? '').match(/\d+/)
@@ -39,7 +54,7 @@ export function toUser(raw) {
     grade: gradeNumber(p.grade?.name),
     school: p.school_origin ?? '',
     target: p.target_school ?? '',
-    photo: p.avatar_url ?? null,
+    photo: storagePath(p.avatar_url),
     // Backend hanya menyimpan foto; gambar bawaan diturunkan dari id agar tetap sama
     avatar: avatarOf(p.id ?? p.username ?? ''),
     parentPhoneMasked: p.parent_phone_masked ?? '',
