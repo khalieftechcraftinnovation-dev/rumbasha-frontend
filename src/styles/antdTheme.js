@@ -32,6 +32,13 @@ export const antdTheme = {
       itemSelectedColor: theme.colors.orange,
       inkBarColor: theme.colors.orange
     },
+    // Ukuran panel diturunkan dari controlHeight (44) sehingga kalender jadi raksasa; dikunci di sini.
+    DatePicker: {
+      cellWidth: 36,
+      cellHeight: 28,
+      textHeight: 36,
+      withoutTimeCellHeight: 40
+    },
     Table: {
       headerBg: theme.colors.lavenderLight
     }

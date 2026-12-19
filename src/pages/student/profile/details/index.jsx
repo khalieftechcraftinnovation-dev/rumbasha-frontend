@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import styled from 'styled-components'
 
-import { FForm, FInput, useForm } from '@/components/form'
+import { FDate, FForm, FInput, useForm } from '@/components/form'
 import { studentProfileService } from '@/services'
 import { errorText } from '@/shared/admin/apiHelpers'
 import ErrorNote from '@/shared/admin/components/ErrorNote'
@@ -403,7 +403,7 @@ export default function ProfileDetails() {
                 placeholder="0812xxxxxxx"
                 maxLength={20}
               />
-              <FInput name="dateOfBirth" label="Tanggal lahir" type="date" max={today()} />
+              <FDate name="dateOfBirth" label="Tanggal lahir" max={today()} />
               {error && <ErrorNote>{error}</ErrorNote>}
               <Button type="submit" size="lg" disabled={saving} className="submit">
                 {saving ? 'Menyimpan…' : 'Simpan'}

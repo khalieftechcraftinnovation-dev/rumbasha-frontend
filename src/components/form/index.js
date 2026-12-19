@@ -1,3 +1,4 @@
+export { DateInput, FDate } from './DateInput'
 export { default as FForm, Form, useForm, useWatch } from './FForm'
 export { FieldGrid, fullWidth, toOptions } from './FieldGrid'
 export {

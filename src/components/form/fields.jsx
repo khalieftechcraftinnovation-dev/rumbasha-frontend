@@ -35,7 +35,7 @@ const itemKeys = [
   'style'
 ]
 
-function split(props) {
+export function splitItemProps(props) {
   const item = {}
   const rest = {}
   for (const key of Object.keys(props)) {
@@ -51,7 +51,7 @@ function split(props) {
  */
 function createField(Component, { valuePropName, defaultProps } = {}) {
   function Field(props) {
-    const [item, rest] = split(props)
+    const [item, rest] = splitItemProps(props)
     return (
       <FItem valuePropName={valuePropName} {...item}>
         <Component {...defaultProps} {...rest} />

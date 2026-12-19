@@ -8,16 +8,18 @@ import { useQuery } from '@/shared/ui'
 import LeadTable from './tables/LeadTable'
 
 export default function Leads() {
-  const q = useQuery()
-  const all = db.useDb('leads')
-  const rows = all.filter(
-    (l) =>
-      match(`${l.name} ${l.school} ${l.phone}`, q.get('q')) &&
-      (!q.get('sumber') ||
-        (q.get('sumber') === 'trial' ? l.source === 'Quiz Trial' : l.source !== 'Quiz Trial')) &&
-      (!q.get('jenjang') || l.jenjang === q.get('jenjang'))
-  )
-  const paged = usePaged(rows)
+  // sementara dicomment karena belum integrasi ke backend; nanti pakai usePaged(rows) untuk paging di frontend
+  // const q = useQuery()
+  // const all = db.useDb('leads')
+  // const rows = all.filter(
+  //   (l) =>
+  //     match(`${l.name} ${l.school} ${l.phone}`, q.get('q')) &&
+  //     (!q.get('sumber') ||
+  //       (q.get('sumber') === 'trial' ? l.source === 'Quiz Trial' : l.source !== 'Quiz Trial')) &&
+  //     (!q.get('jenjang') || l.jenjang === q.get('jenjang'))
+  // )
+  // const paged = usePaged(rows)
+  const paged = usePaged([])
   const toolbar = prop('/admin/leads', 'Toolbar')
   return (
     <Page>

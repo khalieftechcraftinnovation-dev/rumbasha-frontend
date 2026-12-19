@@ -1,7 +1,7 @@
 // Field akun user yang dipakai bersama: form tambah/edit dan drawer koreksi hasil import.
 import dayjs from 'dayjs'
 
-import { FieldGrid, FInput, FSelect, FSwitch } from '@/components/form'
+import { FDate, FieldGrid, FInput, FSelect, FSwitch } from '@/components/form'
 
 import { ROLE_LABEL } from '../constants'
 
@@ -119,16 +119,15 @@ export default function UserFields({
           rules={[required('Cabang')]}
         />
       )}
-      <FInput
+      <FDate
         name="join_date"
         label="Tanggal bergabung"
-        type="date"
+        allowClear={false}
         rules={[required('Tanggal bergabung')]}
       />
-      <FInput
+      <FDate
         name="end_date"
         label="Tanggal berakhir"
-        type="date"
         extra="Lewat tanggal ini akun tidak bisa login."
         dependencies={['join_date']}
         rules={[
@@ -158,7 +157,7 @@ export default function UserFields({
             options={grades.options}
             rules={[required('Kelas')]}
           />
-          <FInput name="date_of_birth" label="Tanggal lahir" type="date" />
+          <FDate name="date_of_birth" label="Tanggal lahir" max={dayjs().format('YYYY-MM-DD')} />
           <FInput name="parent_phone" label="No. HP orang tua" inputMode="tel" />
           <FInput name="school_origin" label="Asal sekolah" />
           <FInput name="target_school" label="Sekolah tujuan" />

@@ -1,7 +1,7 @@
 import { App } from 'antd'
 import { useState } from 'react'
 
-import { FInput, FInputNumber, FSelect, FTextArea, useForm, useWatch } from '@/components/form'
+import { FDate, FInputNumber, FSelect, FTextArea, useForm, useWatch } from '@/components/form'
 import useFetch from '@/hooks/useFetch'
 import { planService, subscriptionService } from '@/services'
 import { errorText } from '@/shared/admin/apiHelpers'
@@ -77,10 +77,9 @@ export default function PlanPanel({ targets, onDone, onClose }) {
           disabled: plan ? plan.prices?.[o.value] == null : false
         }))}
       />
-      <FInput
+      <FDate
         name="start_date"
         label="Mulai"
-        type="date"
         extra="Kosong = hari ini, atau sehari setelah paket siswa yang sekarang berakhir."
       />
       <FInputNumber

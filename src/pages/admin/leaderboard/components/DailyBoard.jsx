@@ -2,6 +2,7 @@
 import dayjs from 'dayjs'
 import styled from 'styled-components'
 
+import { DateInput } from '@/components/form'
 import useFetch from '@/hooks/useFetch'
 import { dailyQuizService, leaderboardService } from '@/services'
 import { errorText } from '@/shared/admin/apiHelpers'
@@ -10,7 +11,7 @@ import DataSegment from '@/shared/admin/components/DataSegment'
 import DataTable from '@/shared/admin/components/DataTable'
 import DataToolbar from '@/shared/admin/components/DataToolbar'
 import ErrorNote from '@/shared/admin/components/ErrorNote'
-import { Button, Input, useQuery } from '@/shared/ui'
+import { Button, useQuery } from '@/shared/ui'
 
 import { useAllGradeOptions, useLevelOptions } from '../../users/useMasterOptions'
 import { prizeColumns, rankingColumns } from '../tables/DailyColumns'
@@ -98,13 +99,14 @@ export default function DailyBoard() {
             { key: 'hadiah', label: 'Penerima hadiah', to: q.href({ lihat: 'hadiah', hal: '' }) }
           ]}
         />
-        <Input
-          type="month"
+        <DateInput
+          picker="month"
           className="daily-month"
           aria-label="Bulan"
+          allowClear={false}
           value={month}
           max={dayjs().format('YYYY-MM')}
-          onChange={(e) => e.target.value && q.set({ bulan: e.target.value })}
+          onChange={(value) => value && q.set({ bulan: value })}
         />
       </Controls>
       <DataToolbar
