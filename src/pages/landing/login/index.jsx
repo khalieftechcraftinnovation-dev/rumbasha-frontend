@@ -1,15 +1,18 @@
 import styled from 'styled-components'
 
-import { AppLogo, LinkButton, Rumbi } from '@/components/app-ui'
+import { AppLogo, LinkButton } from '@/components/app-ui'
+import Rumbi3D from '@/components/rumbi3d'
 import { WA_URL } from '@/content/common'
 import { LOGIN_UI } from '@/content/quiz'
 import useDocumentTitle from '@/hooks/useDocumentTitle'
 import useLocalized from '@/hooks/useLocalized'
+import useMediaQuery from '@/hooks/useMediaQuery'
 import { up } from '@/styles/theme'
 
-import DemoAccounts from './components/DemoAccounts'
+import MascotPicker from './components/MascotPicker'
 import LoginForm from './forms/LoginForm'
 import useLoginForm from './hooks/useLoginForm'
+import useMascot from './hooks/useMascot'
 
 const Wrapper = styled.div`
   display: grid;
@@ -32,13 +35,13 @@ const Wrapper = styled.div`
   }
 
   .aside-figure {
-    display: grid;
     flex: 1;
-    place-items: center;
+    min-height: 320px;
   }
 
   .aside-rumbi {
-    height: 260px;
+    width: 100%;
+    height: 100%;
   }
 
   .aside-title {
@@ -59,22 +62,36 @@ const Wrapper = styled.div`
   .main {
     display: flex;
     flex-direction: column;
+    align-items: center;
     padding: 32px 24px;
 
     ${up.lg} {
-      align-items: center;
       justify-content: center;
     }
   }
 
   .mobile-logo {
+    align-self: flex-start;
+
     ${up.lg} {
       display: none;
     }
   }
 
+  /* Panel kiri tersembunyi di bawah lg, jadi maskot tampil sebagai banner di atas form */
+  .mobile-mascot {
+    margin-top: 8px;
+    width: 100%;
+    max-width: 360px; /* selebar kolom form */
+    height: 220px;
+
+    ${up.md} {
+      height: 280px;
+    }
+  }
+
   .box {
-    margin-top: 40px;
+    margin-top: 8px;
     width: 100%;
     max-width: 360px;
 
@@ -126,6 +143,10 @@ const Wrapper = styled.div`
     }
   }
 
+  .mascot {
+    margin-top: 16px;
+  }
+
   .help {
     margin-top: 20px;
     text-align: center;
@@ -144,13 +165,15 @@ export default function LoginPage() {
   useDocumentTitle('login')
   const { l } = useLocalized()
   const form = useLoginForm()
+  const [mascot, setMascot] = useMascot()
+  const wide = useMediaQuery('(min-width: 64rem)') // sama dengan up.lg
 
   return (
     <Wrapper>
       <aside className="aside">
         <AppLogo width={190} />
         <div className="aside-figure">
-          <Rumbi pose="baca" className="aside-rumbi" />
+          {wide && <Rumbi3D mascot={mascot} className="aside-rumbi" />}
         </div>
         <p className="aside-title">{l(LOGIN_UI.asideTitle)}</p>
         <p className="aside-sub">{l(LOGIN_UI.asideSub)}</p>
@@ -160,6 +183,11 @@ export default function LoginPage() {
         <div className="mobile-logo">
           <AppLogo width={160} />
         </div>
+        {!wide && (
+          <div className="mobile-mascot">
+            <Rumbi3D mascot={mascot} className="aside-rumbi" />
+          </div>
+        )}
         <div className="box">
           <h1 className="title">{l(LOGIN_UI.title)}</h1>
           <p className="subtitle">{l(LOGIN_UI.sub)}</p>
@@ -176,12 +204,12 @@ export default function LoginPage() {
               {l(LOGIN_UI.tryQuiz)}
             </LinkButton>
 
-            <DemoAccounts
+            {/* <DemoAccounts
               onPick={(acc) => {
                 form.setEmail(acc.email)
                 form.setPassword(acc.password)
               }}
-            />
+            /> */}
 
             <p className="help">
               {l(LOGIN_UI.needHelp)}{' '}
@@ -189,6 +217,10 @@ export default function LoginPage() {
                 {l(LOGIN_UI.chatAdmin)}
               </a>
             </p>
+
+            <div className="mascot">
+              <MascotPicker value={mascot} onChange={setMascot} />
+            </div>
           </div>
         </div>
       </main>
