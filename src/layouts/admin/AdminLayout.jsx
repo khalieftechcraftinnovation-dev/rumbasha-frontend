@@ -5,6 +5,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 
+import ErrorBoundary from '@/components/common/ErrorBoundary'
 import PageLoader from '@/components/common/PageLoader'
 import { useAuth } from '@/context/AuthContext'
 import UserMenu from '@/layouts/UserMenu'
@@ -417,9 +418,11 @@ export default function AdminLayout() {
         </div>
       </Topbar>
 
-      <Suspense fallback={<PageLoader />}>
-        <Outlet />
-      </Suspense>
+      <ErrorBoundary resetKey={pathname}>
+        <Suspense fallback={<PageLoader />}>
+          <Outlet />
+        </Suspense>
+      </ErrorBoundary>
     </Wrapper>
   )
 }

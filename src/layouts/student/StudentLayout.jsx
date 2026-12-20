@@ -6,6 +6,7 @@ import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 
+import ErrorBoundary from '@/components/common/ErrorBoundary'
 import UserMenu from '@/layouts/UserMenu'
 import { useDb } from '@/shared/store'
 import { StudentProfileProvider, useStudent } from '@/shared/student/profile'
@@ -482,7 +483,9 @@ function StudentFrame() {
             <span className="pending-action">Lanjutkan</span>
           </Link>
         )}
-        <Outlet />
+        <ErrorBoundary resetKey={pathname}>
+          <Outlet />
+        </ErrorBoundary>
       </div>
 
       <BottomNav aria-label="Navigasi bawah">
