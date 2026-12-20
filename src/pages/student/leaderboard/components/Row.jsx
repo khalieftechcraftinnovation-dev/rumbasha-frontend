@@ -76,7 +76,7 @@ const Wrapper = styled.li`
 const Row = ({ row }) => (
   <Wrapper>
     <span className="row-place">{row.place}</span>
-    <Avatar n={row.avatar} className="row-avatar" />
+    <Avatar n={row.avatar} src={row.photo} className="row-avatar" />
     <div className="row-body">
       <p className="row-name">{row.name}</p>
       <p className="row-school">{row.school}</p>

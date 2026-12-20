@@ -8,7 +8,7 @@ import { storagePath } from '@/utils/url'
 const ProfileContext = createContext(null)
 
 /** Backend tidak menyimpan avatar bawaan, jadi gambarnya diturunkan dari id supaya tetap sama. */
-const avatarOf = (id) => [...String(id)].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 16
+export const avatarOf = (id) => [...String(id)].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 16
 
 const dateOnly = (iso) => (iso ? String(iso).slice(0, 10) : null)
 
@@ -37,6 +37,7 @@ export function toUser(raw) {
     phone: p.phone ?? '',
     dateOfBirth: dateOnly(p.date_of_birth) ?? '',
     jenjang: p.education_level?.name ?? access.education_level?.name ?? '',
+    gradeId: p.grade?.id,
     grade: gradeNumber(p.grade?.name),
     school: p.school_origin ?? '',
     target: p.target_school ?? '',

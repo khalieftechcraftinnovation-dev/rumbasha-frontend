@@ -1,13 +1,16 @@
+import dayjs from 'dayjs'
 import styled from 'styled-components'
 
-import { MAPEL } from '@/shared/curriculum'
-import { useDb } from '@/shared/store'
-import { num, STATIC } from '@/shared/student/data'
+import useFetch from '@/hooks/useFetch'
+import { leaderboardService, studentQuizService } from '@/services'
+import { errorText } from '@/shared/admin/apiHelpers'
+import { num } from '@/shared/student/data'
 import { useStudent } from '@/shared/student/profile'
 import { MyStats, StudentPage } from '@/shared/student/ui'
-import { Avatar, cx, Empty, Icon, Rumbi, Segment, useQuery } from '@/shared/ui'
+import { Avatar, Button, cx, Empty, Icon, Rumbi, Segment, useQuery } from '@/shared/ui'
 import { up } from '@/styles/theme'
 
+import { monthOptions, PER_PAGE, podiumOf, tierOf, TIERS, toMe, toRows } from './board'
 import Filter from './components/Filter'
 import PodiumColumn from './components/PodiumColumn'
 import Row from './components/Row'
@@ -246,54 +249,50 @@ const Help = styled.span`
   }
 `
 
-const TIERS = [
-  { from: 4, to: 6, range: '4–6', name: 'Nyaris podium' },
-  { from: 7, to: 9, range: '7–9', name: 'Papan atas' },
-  { from: 10, to: Infinity, range: '10+', name: 'Terus mendaki' }
-]
-
 export default function Leaderboard() {
   const q = useQuery()
-  const boards = useDb('sBoards')
   const user = useStudent()
-  const students = useDb('users')
-  const quizzes = useDb('quizzes')
-  const quiz = quizzes.find((z) => String(z.id) === q.get('quiz'))
-  const wanted = quiz?.detail?.kind ?? q.get('papan')
+  const wanted = q.get('papan')
   const board = ['ujikom', 'tryout'].includes(wanted) ? wanted : 'daily'
-  const data = boards[board]
-  const info = STATIC.rank[board]
-  const filters = {
-    periode: q.get('periode'),
-    kelas: q.get('kelas'),
-    sekolah: q.get('sekolah'),
-    mapel: q.get('mapel')
-  }
+  const daily = board === 'daily'
+  const month = q.get('periode') || undefined
+  const sameGrade = q.get('kelas') === 'saya'
 
-  const gradeOf = (name) => {
-    const s = students.find((u) => u.name === name)
-    return String(s?.detail?.grade ?? s?.detail?.kelas ?? '').replace(/\D/g, '')
-  }
-  const filtered = data.rows.filter(
-    (r) =>
-      (!filters.kelas || r.rank === data.me.rank || gradeOf(r.name) === String(user.grade)) &&
-      (!filters.sekolah || r.school === user.school)
+  // Uji Kom & Tryout: satu papan per quiz. Pilihan diambil dari quiz yang sudah dikerjakan.
+  const done = useFetch(
+    () =>
+      daily
+        ? Promise.resolve(null)
+        : studentQuizService.history({
+            type: board === 'ujikom' ? 'uji_kom' : 'tryout',
+            per_page: PER_PAGE
+          }),
+    [board]
   )
-  const narrowed = Boolean(filters.kelas || filters.sekolah)
-  // Nomor urut mengikuti hasil filter.
-  const rows = filtered.map((r, i) => ({
-    ...r,
-    place: narrowed ? i + 1 : r.rank,
-    mine: r.rank === data.me.rank
-  }))
-  const me = rows.find((r) => r.mine) ?? {
-    place: data.me.rank,
-    score: data.me.score,
-    name: user.name
-  }
-  const myTier = TIERS.find((t) => me.place >= t.from && me.place <= t.to)
-  const podium = [2, 1, 3].map((n) => rows.find((r) => r.place === n)).filter(Boolean)
-  const unit = info.unit
+  const quizOptions = (done.data?.data ?? []).map((r) => [
+    r.quiz_id ?? r.id,
+    `${r.name}${r.start_at ? ` · ${dayjs(String(r.start_at).slice(0, 10)).format('D MMM YYYY')}` : ''}`
+  ])
+  const quizId = q.get('quiz') || quizOptions[0]?.[0]
+
+  const ranking = useFetch(() => {
+    if (daily)
+      return leaderboardService.dailyQuiz({
+        month,
+        grade_id: sameGrade ? user.gradeId : undefined,
+        per_page: PER_PAGE
+      })
+    return quizId ? leaderboardService.quiz(quizId, { per_page: PER_PAGE }) : Promise.resolve(null)
+  }, [board, month, sameGrade, user.gradeId, quizId])
+  const payload = ranking.data?.data
+  const rows = toRows(payload?.entries, user.id)
+  const total = ranking.data?.meta?.total ?? rows.length
+  const me = toMe(payload?.me, rows)
+  const myTier = tierOf(me.place)
+  const podium = podiumOf(rows)
+  const quizName = payload?.quiz?.name
+  const loading = ranking.loading || done.loading
+  const empty = !loading && !ranking.error && rows.length === 0
 
   return (
     <StudentPage
@@ -310,19 +309,28 @@ export default function Leaderboard() {
           <div className="board-intro">
             <h1 className="board-title">Peringkat</h1>
             <p className="board-place">
-              #{me.place} <span className="board-total">dari 47 siswa</span>
+              {me.place ? `#${me.place}` : '–'}{' '}
+              <span className="board-total">
+                {total ? `dari ${total} ${daily ? 'siswa' : 'peserta'}` : 'belum ada peserta'}
+              </span>
             </p>
             <p className="board-tier">
               <Icon name="trophy" className="board-tier-icon" />
-              {myTier ? `Tier kamu: ${myTier.name} · peringkat ${myTier.range}` : 'Kamu di podium!'}
+              {myTier
+                ? `Tier kamu: ${myTier.name} · peringkat ${myTier.range}`
+                : me.place
+                  ? 'Kamu di podium!'
+                  : daily
+                    ? 'Kerjakan Daily Quiz untuk masuk peringkat bulan ini.'
+                    : 'Belum ada peringkat untuk quiz ini.'}
             </p>
           </div>
           <Rumbi pose="juara" className="board-rumbi" />
         </div>
-        {quiz && (
+        {!daily && quizName && (
           <p className="board-note">
-            Peringkat untuk “{quiz.name}” digabung ke papan{' '}
-            {board === 'daily' ? 'Daily Quiz' : board === 'ujikom' ? 'Uji Kom' : 'Tryout'}.
+            Peringkat untuk “{quizName}”. Satu quiz satu papan, dihitung dari poin lalu waktu
+            tersingkat.
           </p>
         )}
         <Segment
@@ -336,63 +344,63 @@ export default function Leaderboard() {
           ]}
         />
         <div className="board-filters">
-          {board !== 'daily' && (
-            <Filter
-              label="Mapel"
-              value={filters.mapel}
-              onChange={(mapel) => q.set({ mapel })}
-              options={[['', 'Semua mapel'], ...MAPEL.map((m) => [m, m])]}
-            />
+          {daily ? (
+            <>
+              <Filter
+                label="Periode"
+                value={month ?? ''}
+                onChange={(periode) => q.set({ periode })}
+                options={monthOptions()}
+              />
+              <Filter
+                label="Kelas"
+                value={sameGrade ? 'saya' : ''}
+                onChange={(kelas) => q.set({ kelas })}
+                options={[
+                  ['', 'Semua kelas'],
+                  ['saya', `Kelas ${user.grade}`]
+                ]}
+              />
+            </>
+          ) : (
+            quizOptions.length > 0 && (
+              <Filter
+                label="Quiz"
+                value={quizId}
+                onChange={(quiz) => q.set({ quiz })}
+                options={quizOptions}
+              />
+            )
           )}
-          <Filter
-            label="Periode"
-            value={filters.periode}
-            onChange={(periode) => q.set({ periode })}
-            options={[
-              ['', board === 'daily' ? 'Semua waktu' : 'Semua sesi'],
-              ['minggu', 'Minggu ini'],
-              ['bulan', 'Bulan ini']
-            ]}
-          />
-          <Filter
-            label="Kelas"
-            value={filters.kelas}
-            onChange={(kelas) => q.set({ kelas })}
-            options={[
-              ['', 'Semua kelas'],
-              ['saya', `Kelas ${user.grade}`]
-            ]}
-          />
-          <Filter
-            label="Sekolah"
-            value={filters.sekolah}
-            onChange={(sekolah) => q.set({ sekolah })}
-            options={[
-              ['', 'Semua sekolah'],
-              ['saya', 'Sekolahku']
-            ]}
-          />
         </div>
-        {(filters.periode || filters.mapel) && (
-          <p className="board-hint">
-            Rincian per periode dan mapel butuh data server; yang tampil adalah total keseluruhan.
-          </p>
+        {ranking.error && (
+          <>
+            <p role="alert">Gagal memuat peringkat: {errorText(ranking.error)}</p>
+            <Button variant="outline" size="sm" onClick={ranking.refetch}>
+              Coba lagi
+            </Button>
+          </>
+        )}
+        {loading && <p role="status">Memuat peringkat…</p>}
+        {!daily && !done.loading && !done.error && quizOptions.length === 0 && !q.get('quiz') && (
+          <Empty
+            title="Belum ada quiz yang kamu kerjakan"
+            body="Kerjakan Uji Kom atau Tryout dulu untuk melihat peringkatnya."
+          />
         )}
 
-        {rows.length === 0 ? (
+        {empty && (daily || quizId) ? (
           <Empty title="Belum ada peserta" body="Coba longgarkan filternya." />
         ) : (
           <>
             <div className="board-podium">
               {podium.map((r) => (
-                <PodiumColumn key={r.place} row={r} />
+                <PodiumColumn key={r.id} row={r} />
               ))}
             </div>
             <div className="board-tiers">
               {TIERS.map((tier) => {
-                const list = rows.filter(
-                  (r) => r.place >= tier.from && r.place <= tier.to && !(r.mine && r.place > 10)
-                )
+                const list = rows.filter((r) => r.place >= tier.from && r.place <= tier.to)
                 if (!list.length) return null
                 const mine = tier === myTier
                 return (
@@ -405,7 +413,7 @@ export default function Leaderboard() {
                     </div>
                     <ul className="tier-list">
                       {list.map((r) => (
-                        <Row key={r.place} row={r} />
+                        <Row key={r.id} row={r} />
                       ))}
                     </ul>
                   </section>
@@ -415,17 +423,16 @@ export default function Leaderboard() {
           </>
         )}
         <div className="me-bar">
-          <span className="me-place">{me.place}</span>
+          <span className="me-place">{me.place ?? '–'}</span>
           <Avatar n={user.avatar} src={user.photo} className="me-avatar" />
           <div className="me-body">
             <p className="me-name">Kamu · {user.name}</p>
             <p className="me-delta">
-              {myTier?.name ?? 'Podium'}
-              {info.delta > 0 && ` · naik ${info.delta}`}
+              {myTier?.name ?? (me.place ? 'Podium' : 'Belum ada peringkat')}
             </p>
           </div>
           <p className="me-score">
-            {num(me.score)} <span className="me-unit">{unit}</span>
+            {num(me.score)} <span className="me-unit">poin</span>
           </p>
         </div>
       </Wrapper>

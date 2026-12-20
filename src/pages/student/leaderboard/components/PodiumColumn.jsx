@@ -172,7 +172,7 @@ const Wrapper = styled.div`
 export default function PodiumColumn({ row }) {
   return (
     <Wrapper className={`is-place-${row.place}`}>
-      <Avatar n={row.avatar} className="podium-avatar" />
+      <Avatar n={row.avatar} src={row.photo} className="podium-avatar" />
       <p className="podium-name">{row.name}</p>
       <p className="podium-school">{row.school}</p>
       <p className="podium-score">{num(row.score)}</p>
