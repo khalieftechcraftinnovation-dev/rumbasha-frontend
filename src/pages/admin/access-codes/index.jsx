@@ -1,11 +1,13 @@
-import { useState } from 'react'
 import styled from 'styled-components'
 
+import useFetch from '@/hooks/useFetch'
+import { quizService } from '@/services'
+import { errorText } from '@/shared/admin/apiHelpers'
 import { Page, PageHeader } from '@/shared/admin/common'
+import DataPager from '@/shared/admin/components/DataPager'
 import DataSegment from '@/shared/admin/components/DataSegment'
-import { hasCode } from '@/shared/admin/quizCode'
-import * as db from '@/shared/store'
-import { useQuery } from '@/shared/ui'
+import ErrorNote from '@/shared/admin/components/ErrorNote'
+import { Button, useQuery } from '@/shared/ui'
 import { up } from '@/styles/theme'
 
 import CodeCard from './components/CodeCard'
@@ -34,20 +36,47 @@ const Wrapper = styled.div`
   }
 `
 
+// Sesi yang sedang berjalan atau terjadwal tidak banyak, jadi dimuat sekaligus tanpa paging.
+// Sesi selesai bertambah terus, jadi berpaging.
+const ACTIVE_LIMIT = 50
+const DONE_PER_PAGE = 12
+
+const byStart = (a, b) => String(a.start_at).localeCompare(String(b.start_at))
+
+const loadActive = async () => {
+  const get = (schedule_status) =>
+    quizService.list({ status: 'published', schedule_status, per_page: ACTIVE_LIMIT })
+  const [ongoing, upcoming] = await Promise.all([get('ongoing'), get('upcoming')])
+  return {
+    rows: [...ongoing.data.sort(byStart), ...upcoming.data.sort(byStart)],
+    total: ongoing.data.length + upcoming.data.length
+  }
+}
+
+const loadDone = async (page) => {
+  const res = await quizService.list({
+    status: 'published',
+    schedule_status: 'finished',
+    page,
+    per_page: DONE_PER_PAGE
+  })
+  return { rows: res.data.sort((a, b) => byStart(b, a)), total: res.meta?.total ?? 0 }
+}
+
 export default function AccessCodes() {
   const q = useQuery()
-  const quizzes = db.useDb('quizzes')
   const done = q.get('waktu') === 'selesai'
-  const [now] = useState(Date.now)
-  const ended = (d) => d.status === 'selesai' || (d.endsAt && Date.parse(d.endsAt) < now)
-  const live = (d) => !done && Date.parse(d.startsAt) <= now
-  const rows = quizzes
-    .filter((z) => hasCode(z) && z.detail.status !== 'draft' && Boolean(ended(z.detail)) === done)
-    .sort((a, b) => String(a.detail.startsAt).localeCompare(String(b.detail.startsAt)))
+  const page = Math.max(1, Number(q.get('hal')) || 1)
+
+  const list = useFetch(() => (done ? loadDone(page) : loadActive()), [done, page])
+  const rows = list.data?.rows ?? []
+  const total = list.data?.total ?? 0
+  const pages = Math.max(1, Math.ceil(total / DONE_PER_PAGE))
+
   return (
     <Page>
       <Wrapper className="page-content">
-        <PageHeader desc="Kode akses tiap sesi Uji Kom & Tryout. Bacakan atau bagikan ke siswa saat sesi dimulai." />
+        <PageHeader desc="Kode akses tiap sesi Uji Kom & Tryout. Bacakan atau bagikan ke siswa saat sesi dimulai. Kode dibuat otomatis saat quiz disimpan." />
         <DataSegment
           className="session-tabs"
           size="lg"
@@ -57,12 +86,26 @@ export default function AccessCodes() {
             { key: 'selesai', label: 'Selesai', to: '/admin/access-codes?waktu=selesai' }
           ]}
         />
+        {list.error && (
+          <ErrorNote>
+            Gagal memuat sesi: {errorText(list.error)}{' '}
+            <Button variant="outline" size="sm" onClick={list.refetch}>
+              Coba lagi
+            </Button>
+          </ErrorNote>
+        )}
         <div className="session-grid">
           {rows.map((z) => (
-            <CodeCard key={z.id} quiz={z} live={live(z.detail)} ended={done} />
+            <CodeCard key={z.id} quiz={z} live={z.schedule_status === 'ongoing'} />
           ))}
         </div>
-        {rows.length === 0 && <p className="session-empty">Belum ada sesi di tab ini.</p>}
+        {list.loading && <p className="session-empty">Memuat sesi…</p>}
+        {!list.loading && !list.error && rows.length === 0 && (
+          <p className="session-empty">Belum ada sesi di tab ini.</p>
+        )}
+        {done && !list.error && (
+          <DataPager page={page} pages={pages} size={DONE_PER_PAGE} total={total} />
+        )}
       </Wrapper>
     </Page>
   )
