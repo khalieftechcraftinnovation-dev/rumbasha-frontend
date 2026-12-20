@@ -12,7 +12,7 @@ import { up } from '@/styles/theme'
 import DailyBoard from './components/DailyBoard'
 import DailySettingsCard from './components/DailySettingsCard'
 import FragmentPair from './components/FragmentPair'
-import LocalBoard from './components/LocalBoard'
+import QuizBoard from './components/QuizBoard'
 import { BOARDS, ruleFields } from './utils'
 
 const Wrapper = styled.div`
@@ -38,6 +38,15 @@ const Wrapper = styled.div`
     font-size: 15px;
     font-weight: 600;
     color: ${({ theme }) => theme.colors.ink};
+  }
+  .board-info {
+    margin-top: 12px;
+    font-size: 13px;
+    line-height: ${1.25 / 0.8125};
+    color: ${({ theme }) => theme.colors.ink2};
+  }
+  .board-link {
+    margin-top: 12px;
   }
   .board-rules {
     row-gap: 6px;
@@ -82,8 +91,23 @@ export default function Leaderboard() {
         <PageHeader desc="Atur poin, periode, dan hadiah tiap papan peringkat." />
         <div className="boards">
           {BOARDS.map(([key, name]) => {
-            // Daily Quiz sudah dari backend; papan lain masih aturan lokal
             if (key === 'daily') return <DailySettingsCard key={key} />
+            // Uji Kom & Tryout: poin per level dan hadiah juara diatur per quiz di backend
+            if (key === 'ujikom' || key === 'tryout')
+              return (
+                <DataCard key={key} className="board">
+                  <p className="board-name">{name}</p>
+                  <p className="board-info">
+                    Poin per level soal dan hadiah juara 1–3 diatur per quiz di langkah “Jadwal &
+                    hadiah”. Hadiah dibagikan otomatis pukul 23:59 WIB setelah event selesai.
+                  </p>
+                  <div className="board-link">
+                    <Button variant="secondary" size="sm" to="/admin/quizzes">
+                      <Icon name="pencil" /> Atur di menu Quiz
+                    </Button>
+                  </div>
+                </DataCard>
+              )
             const r = rules.find((c) => c.title.endsWith(name))
             if (!r) return null
             return (
@@ -108,7 +132,7 @@ export default function Leaderboard() {
             )
           })}
         </div>
-        {board === 'daily' ? <DailyBoard /> : <LocalBoard board={board} />}
+        {board === 'daily' ? <DailyBoard /> : <QuizBoard key={board} board={board} />}
         <DataFormDialog
           key={rule?.title ?? 'rule'}
           open={Boolean(rule)}

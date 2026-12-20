@@ -19,7 +19,7 @@ const Student = styled.span`
   }
 `
 
-const studentCell = (_, r) => (
+export const studentCell = (_, r) => (
   <Student>
     <Avatar n={avatarOf(r.student?.id ?? r.rank)} className="student-avatar" />
     <span className="student-name">{r.student?.name ?? '—'}</span>
