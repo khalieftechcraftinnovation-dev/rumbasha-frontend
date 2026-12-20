@@ -23,6 +23,7 @@ import Quizzes from '@/pages/admin/quizzes'
 import QuizPage from '@/pages/admin/quizzes/QuizPage'
 import ReportQuiz from '@/pages/admin/report-quiz'
 import ReportDetail from '@/pages/admin/report-quiz/ReportDetailPage'
+import StudentReport from '@/pages/admin/report-quiz/StudentReportPage'
 import Search from '@/pages/admin/search'
 import Tasks from '@/pages/admin/tasks'
 import Users from '@/pages/admin/users'
@@ -61,6 +62,7 @@ export default function AdminRoutes() {
         <Route path="rumath/*" element={rumathClosed} />
         <Route path="leaderboard" element={<Leaderboard />} />
         <Route path="report-quiz" element={<ReportQuiz />} />
+        <Route path="report-quiz/siswa/:id" element={<StudentReport />} />
         <Route path="report-quiz/:id" element={<ReportDetail />} />
         <Route path="report-rumath" element={rumathClosed} />
         <Route path="users" element={<Users />} />

@@ -3,12 +3,20 @@ import { useParams } from 'react-router-dom'
 import styled from 'styled-components'
 
 import MathText from '@/components/common/MathText'
+import useFetch from '@/hooks/useFetch'
 import NotFoundPage from '@/pages/landing/not-found'
+import { quizReportService } from '@/services'
+import { errorText } from '@/shared/admin/apiHelpers'
 import { Page, PageHeader } from '@/shared/admin/common'
 import DataCard from '@/shared/admin/components/DataCard'
-import * as db from '@/shared/store'
+import DataPager from '@/shared/admin/components/DataPager'
+import DataToolbar from '@/shared/admin/components/DataToolbar'
+import ErrorNote from '@/shared/admin/components/ErrorNote'
+import { Button, useQuery } from '@/shared/ui'
 import { theme, up } from '@/styles/theme'
 
+import { KIND_LABEL } from '../quizzes/constants'
+import { num, REPORT_PER_PAGE } from './constants'
 import ReportDetailTable from './tables/ReportDetailTable'
 
 const Wrapper = styled.div`
@@ -64,32 +72,80 @@ const Wrapper = styled.div`
   }
 `
 
+const HARD_SHOWN = 10
+
 export default function ReportDetail() {
   const { id } = useParams()
-  const report = db.useDb('reports').find((r) => String(r.id) === id)
-  if (!report) return <NotFoundPage overlay />
-  const d = report.detail
+  const q = useQuery()
+  const page = Math.max(1, Number(q.get('hal')) || 1)
+  const search = q.get('q') || undefined
+
+  const report = useFetch(
+    () => quizReportService.get(id, { search, page, per_page: REPORT_PER_PAGE }),
+    [id, search, page]
+  )
+  // Soal sudah urut dari persentase benar terendah (paling sering salah)
+  const stats = useFetch(() => quizReportService.questions(id), [id])
+
+  if (report.error?.status === 404) return <NotFoundPage overlay />
+  const quiz = report.data?.data?.quiz
+  const participants = report.data?.data?.participants ?? []
+  const total = report.data?.meta?.total ?? 0
+  const pages = Math.max(1, Math.ceil(total / REPORT_PER_PAGE))
+  const hard = (stats.data?.questions ?? []).slice(0, HARD_SHOWN)
+
   return (
     <Page>
       <Wrapper className="page-content">
-        <PageHeader title={d.title} desc={d.sub} back="/admin/report-quiz" />
+        <PageHeader
+          title={quiz?.name ?? 'Detail laporan'}
+          desc={
+            quiz
+              ? `${KIND_LABEL[quiz.type] ?? quiz.type} · ${quiz.participants} peserta · rata-rata ${num(quiz.average_score)}`
+              : ''
+          }
+          back="/admin/report-quiz"
+        />
         <div className="report-grid">
-          <ReportDetailTable rows={d.rows} />
+          <div>
+            <DataToolbar placeholder="Cari nama atau kode siswa" />
+            {report.error && (
+              <ErrorNote>
+                Gagal memuat laporan: {errorText(report.error)}{' '}
+                <Button variant="outline" size="sm" onClick={report.refetch}>
+                  Coba lagi
+                </Button>
+              </ErrorNote>
+            )}
+            <ReportDetailTable rows={participants} loading={report.loading} />
+            <DataPager page={page} pages={pages} size={REPORT_PER_PAGE} total={total} />
+          </div>
           <DataCard className="hard-card">
             <p className="hard-title">Soal paling sering salah</p>
             <p className="hard-sub">Persentase siswa yang menjawab benar</p>
+            {stats.loading && <p>Memuat…</p>}
+            {stats.error && (
+              <ErrorNote>
+                Gagal memuat analisis soal: {errorText(stats.error)}{' '}
+                <Button variant="outline" size="sm" onClick={stats.refetch}>
+                  Coba lagi
+                </Button>
+              </ErrorNote>
+            )}
             <div className="hard-list">
-              {d.hard.map((h) => (
-                <div key={h.meta}>
+              {hard.map((h) => (
+                <div key={h.id}>
                   <div className="hard-row">
                     <span className="hard-text">
-                      <MathText text={h.text} />
+                      <MathText text={h.question} />
                     </span>
-                    <span className="hard-pct">{h.pct}%</span>
+                    <span className="hard-pct">{num(h.correct_percent, 0)}%</span>
                   </div>
-                  <p className="hard-meta">{h.meta}</p>
+                  <p className="hard-meta">
+                    Soal {h.no} · {h.code} · {h.wrong_count} salah · {h.unanswered_count} kosong
+                  </p>
                   <Progress
-                    percent={h.pct}
+                    percent={Number(h.correct_percent) || 0}
                     showInfo={false}
                     strokeColor="#E36A20"
                     trailColor={theme.colors.surface}

@@ -1,14 +1,26 @@
+import { App, DatePicker } from 'antd'
+import dayjs from 'dayjs'
+import { useState } from 'react'
 import styled from 'styled-components'
 
+import useFetch from '@/hooks/useFetch'
+import { dailyQuizReportService, quizReportService } from '@/services'
+import { errorLines, errorText } from '@/shared/admin/apiHelpers'
 import { downloadCsv, Page, PageHeader } from '@/shared/admin/common'
-import ChartCard from '@/shared/admin/components/ChartCard'
+import DataPager from '@/shared/admin/components/DataPager'
+import DataPlacementBar, { placementParams } from '@/shared/admin/components/DataPlacementBar'
 import DataSegment from '@/shared/admin/components/DataSegment'
-import StatCard, { CARD_STYLE } from '@/shared/admin/components/StatCard'
-import { ColumnChart, LineChart } from '@/shared/components/charts'
-import * as db from '@/shared/store'
+import DataToolbar from '@/shared/admin/components/DataToolbar'
+import ErrorNote from '@/shared/admin/components/ErrorNote'
 import { Button, Icon, useQuery } from '@/shared/ui'
-import { up } from '@/styles/theme'
 
+import ReportOverview from './components/ReportOverview'
+import SettingsDialog from './components/SettingsDialog'
+import { fetchAllRows, rangeParams, REPORT_PER_PAGE, tabOf, TABS } from './constants'
+import { periodText } from './overview'
+import { DAILY_EXPORT_HEAD, dailyExportRow } from './tables/DailyStudentColumns'
+import DailyStudentTable from './tables/DailyStudentTable'
+import { EVENT_HEAD, eventCells } from './tables/ReportQuizColumns'
 import ReportQuizTable from './tables/ReportQuizTable'
 
 const Wrapper = styled.div`
@@ -24,89 +36,180 @@ const Wrapper = styled.div`
     width: 320px;
   }
   .report-range {
+    width: 280px;
+  }
+  .report-body {
+    margin-top: 20px;
+  }
+  .report-note {
+    margin-bottom: 8px;
     font-size: 13px;
-    font-weight: 600;
-    color: ${({ theme }) => theme.colors.ink};
+    color: ${({ theme }) => theme.colors.subtle};
   }
-  .report-cards {
-    gap: 16px;
-    display: grid;
-    ${up.sm} {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    ${up.xl} {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-  }
-  .report-charts {
-    gap: 20px;
-    margin-top: 20px;
-    display: grid;
-    ${up.xl} {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-  .report-table {
-    margin-top: 20px;
+  .report-loading {
+    padding-block: 24px;
+    font-size: 14px;
+    color: ${({ theme }) => theme.colors.subtle};
   }
 `
 
+const asDay = (iso) => dayjs(String(iso).slice(0, 10))
+
 export default function ReportQuiz() {
   const q = useQuery()
-  const reports = db.useDb('reports')
-  const type = ['daily', 'tryout'].includes(q.get('tipe')) ? q.get('tipe') : 'ujikom'
-  const info = db.useDb('reportPages')[type]
-  const rows = reports.filter((r) => r.type === type)
-  const head = ['Tanggal', 'Quiz', 'Kelas', 'Peserta', 'Rata-rata', 'Tertinggi', 'Terendah']
-  const cells = (r) => [r.date, r.name, r.kelas, r.players, r.avg, r.max, r.min]
+  const { message } = App.useApp()
+  const [settings, setSettings] = useState(false)
+  const [exporting, setExporting] = useState(false)
+
+  const tab = tabOf(q.get('tipe'))
+  const daily = tab.key === 'daily'
+  const page = Math.max(1, Number(q.get('hal')) || 1)
+  const range = rangeParams(q)
+  const filters = {
+    search: q.get('q') || undefined,
+    ...range,
+    ...placementParams(q)
+  }
+  const filterKey = JSON.stringify(filters)
+
+  // Kartu & grafik tidak ikut pencarian dan halaman
+  const { search: _search, ...scope } = filters
+  const overview = useFetch(
+    () => quizReportService.overview({ type: tab.api, ...scope }),
+    [tab.api, JSON.stringify(scope)]
+  )
+
+  const list = useFetch(
+    () =>
+      daily
+        ? dailyQuizReportService.list({ ...filters, page, per_page: REPORT_PER_PAGE })
+        : quizReportService.list({
+            ...filters,
+            type: tab.api,
+            page,
+            per_page: REPORT_PER_PAGE
+          }),
+    [tab.api, filterKey, page]
+  )
+  // Daily Quiz: { period, students }; Uji Kom/Tryout: daftar event
+  const rows = daily ? (list.data?.data?.students ?? []) : (list.data?.data ?? [])
+  const period = daily ? list.data?.data?.period : null
+  const total = list.data?.meta?.total ?? 0
+  const pages = Math.max(1, Math.ceil(total / REPORT_PER_PAGE))
+
+  const detailSearch = new URLSearchParams(Object.entries(range).filter(([, v]) => v)).toString()
+
+  const exportCsv = async () => {
+    setExporting(true)
+    try {
+      if (daily) {
+        const all = await fetchAllRows(async (p, per) => {
+          const r = await dailyQuizReportService.list({ ...filters, page: p, per_page: per })
+          return { rows: r.data?.students ?? [], total: r.meta?.total }
+        })
+        downloadCsv('report-quiz-daily.csv', DAILY_EXPORT_HEAD, all.map(dailyExportRow))
+      } else {
+        const all = await fetchAllRows(async (p, per) => {
+          const r = await quizReportService.list({
+            ...filters,
+            type: tab.api,
+            page: p,
+            per_page: per
+          })
+          return { rows: r.data ?? [], total: r.meta?.total }
+        })
+        downloadCsv(`report-quiz-${tab.key}.csv`, EVENT_HEAD, all.map(eventCells))
+      }
+    } catch (error) {
+      message.error(errorLines(error))
+    } finally {
+      setExporting(false)
+    }
+  }
+
+  const shown = range.date_from
+    ? [asDay(range.date_from), range.date_to ? asDay(range.date_to) : null]
+    : overview.data?.period
+      ? [asDay(overview.data.period.date_from), asDay(overview.data.period.date_to)]
+      : null
+
   return (
     <Page>
       <Wrapper className="page-content">
         <PageHeader desc="Nilai Daily Quiz, Uji Kom, dan Tryout.">
-          <Button
-            variant="ghost"
-            onClick={() => downloadCsv(`report-quiz-${type}.csv`, head, rows.map(cells))}
-          >
-            <Icon name="download" /> Export Excel
+          <Button variant="ghost" onClick={() => setSettings(true)}>
+            <Icon name="settings" /> Pengaturan
+          </Button>
+          <Button variant="ghost" disabled={exporting} onClick={exportCsv}>
+            <Icon name="download" /> {exporting ? 'Menyiapkan…' : 'Export Excel'}
           </Button>
         </PageHeader>
         <div className="report-bar">
           <DataSegment
             className="report-tabs"
-            value={type}
-            items={[
-              { key: 'daily', label: 'Daily Quiz', to: '/admin/report-quiz?tipe=daily' },
-              { key: 'ujikom', label: 'Uji Kom', to: '/admin/report-quiz' },
-              { key: 'tryout', label: 'Tryout', to: '/admin/report-quiz?tipe=tryout' }
-            ]}
+            value={tab.key}
+            items={TABS.map(({ key, label, to }) => ({ key, label, to }))}
           />
-          <p className="report-range">{info.range}</p>
+          <DatePicker.RangePicker
+            className="report-range"
+            allowClear
+            format="DD MMM YYYY"
+            value={shown}
+            onChange={(d) =>
+              q.set({
+                dari: d?.[0]?.format('YYYY-MM-DD') ?? '',
+                sampai: d?.[1]?.format('YYYY-MM-DD') ?? ''
+              })
+            }
+          />
         </div>
-        <div className="report-cards">
-          {info.cards.map((c, i) => (
-            <StatCard
-              key={c.label}
-              {...c}
-              tone={CARD_STYLE.daily[i]?.[0]}
-              icon={CARD_STYLE.daily[i]?.[1]}
+        <DataPlacementBar depth={3} />
+        <DataToolbar placeholder={daily ? 'Cari nama atau kode siswa' : 'Cari nama quiz'} />
+
+        {overview.error && (
+          <ErrorNote>
+            Gagal memuat ringkasan: {errorText(overview.error)}{' '}
+            <Button variant="outline" size="sm" onClick={overview.refetch}>
+              Coba lagi
+            </Button>
+          </ErrorNote>
+        )}
+        {overview.loading && <p className="report-loading">Memuat ringkasan…</p>}
+        {overview.data && <ReportOverview data={overview.data} />}
+
+        <div className="report-body">
+          {list.error && (
+            <ErrorNote>
+              Gagal memuat laporan: {errorText(list.error)}{' '}
+              <Button variant="outline" size="sm" onClick={list.refetch}>
+                Coba lagi
+              </Button>
+            </ErrorNote>
+          )}
+          {daily && period && (
+            <p className="report-note">
+              Rekap per siswa · periode {periodText(period)} · peringkat dari total poin
+            </p>
+          )}
+          {daily ? (
+            <DailyStudentTable
+              rows={rows}
+              loading={list.loading}
+              search={detailSearch ? `?${detailSearch}` : ''}
             />
-          ))}
-        </div>
-        <div className="report-charts">
-          {info.line && (
-            <ChartCard title={info.sections[0]?.[0]} sub={info.sections[0]?.[1]}>
-              <LineChart {...info.line} />
-            </ChartCard>
+          ) : (
+            <ReportQuizTable rows={rows} loading={list.loading} />
           )}
-          {info.column && (
-            <ChartCard title={info.sections[1]?.[0]} sub={info.sections[1]?.[1]}>
-              <ColumnChart {...info.column} />
-            </ChartCard>
-          )}
+          <DataPager page={page} pages={pages} size={REPORT_PER_PAGE} total={total} />
         </div>
-        <div className="report-table">
-          <ReportQuizTable rows={rows} head={head} cells={cells} />
-        </div>
+        <SettingsDialog
+          open={settings}
+          onClose={() => setSettings(false)}
+          onSaved={() => {
+            overview.refetch()
+            list.refetch()
+          }}
+        />
       </Wrapper>
     </Page>
   )
