@@ -171,20 +171,26 @@ const dropAttempt = (id) =>
     Object.fromEntries(Object.entries(all).filter(([key]) => key !== String(id)))
   )
 
-/** Simpan hasil `open` sebagai percobaan lokal. Bila sudah dikumpulkan, kembalikan { submitted }. */
-function keepOpened(id, data, meta = {}) {
+/**
+ * Simpan hasil `open` sebagai percobaan lokal. Bila sudah dikumpulkan, kembalikan { submitted }.
+ * meta (quiz ujian): { title, type, back, exam, startedAt, deadlineAt, minutes }.
+ */
+export function keepOpened(id, data, meta = {}) {
   if (data.state === 'submitted') return { id, submitted: true }
   setAttempt(id, {
     id,
-    type: 'daily',
+    type: meta.type ?? 'daily',
     remote: true,
-    startedAt: Date.now(),
-    minutes: 0,
+    exam: Boolean(meta.exam),
+    startedAt: meta.startedAt ?? Date.now(),
+    minutes: meta.minutes ?? 0,
+    // Hanya quiz ujian yang punya batas waktu; Daily Quiz tidak memakai timer
+    deadlineAt: meta.deadlineAt,
     answers: {},
     doubts: [],
     timing: {},
     title: meta.title ?? quizTitle(data),
-    back: '/student/daily-quiz',
+    back: meta.back ?? '/student/daily-quiz',
     usage: data.usage,
     questions: (data.questions ?? []).map(toAttemptQuestion)
   })
@@ -221,8 +227,11 @@ export function recordTiming(id, index, { spentMs = 0, answered = false } = {}) 
   })
 }
 
-/** Kumpulkan jawaban. Soal yang tidak dijawab tidak dikirim (dianggap salah oleh backend). */
-export async function submitDailyQuiz(id) {
+/**
+ * Kumpulkan jawaban lewat `send({ answers })`. Soal yang tidak dijawab tidak dikirim
+ * (dianggap salah oleh backend).
+ */
+export async function submitRemote(id, send) {
   const attempt = db.get('sAttempts')[id]
   if (!attempt) return id
   const answers = attempt.questions.flatMap((q, i) => {
@@ -245,7 +254,7 @@ export async function submitDailyQuiz(id) {
     ]
   })
   try {
-    await dailyQuizService.submit(id, { answers })
+    await send({ answers })
   } catch (e) {
     // 409: sudah pernah dikumpulkan (misalnya dari tab lain). Hasilnya tetap bisa dibuka.
     if (e?.status !== 409) throw e
@@ -253,6 +262,8 @@ export async function submitDailyQuiz(id) {
   dropAttempt(id)
   return id
 }
+
+export const submitDailyQuiz = (id) => submitRemote(id, (body) => dailyQuizService.submit(id, body))
 
 /* ---------- Hasil backend -> hasil tampilan ---------- */
 
@@ -313,17 +324,18 @@ function reviewQuestion(q) {
 }
 
 /** Respons review/submit -> bentuk hasil yang dipakai halaman hasil & pembahasan. */
-export function toResult(id, data, stats) {
+export function toResult(id, data, stats, meta = {}) {
   const r = data.result ?? {}
   const questions = (data.questions ?? []).map(reviewQuestion)
   const count = (s) => questions.filter((q) => q.status === s).length
   const score = Math.round(Number(r.score) || 0)
   const good = score >= 70
   const rank = stats?.rank?.rank ? `#${stats.rank.rank}/${stats.rank.total}` : '–'
-  const title = quizTitle(data)
+  const type = meta.type ?? 'daily'
+  const title = meta.title ?? quizTitle(data)
   return {
     id,
-    type: 'daily',
+    type,
     title,
     date: wibDate(r.submitted_at ?? undefined),
     score,
@@ -331,7 +343,9 @@ export function toResult(id, data, stats) {
     headline: good ? 'Mantap!' : 'Belum pas, tapi sudah selesai.',
     message: good
       ? `Poin +${r.points ?? 0} sudah masuk peringkat.`
-      : 'Baca pembahasannya, lalu coba lagi Daily Quiz level Mudah.',
+      : type === 'daily'
+        ? 'Baca pembahasannya, lalu coba lagi Daily Quiz level Mudah.'
+        : 'Baca pembahasannya untuk melihat bagian yang belum pas.',
     stats: {
       benar: r.correct_count ?? count('benar'),
       salah: count('salah'),

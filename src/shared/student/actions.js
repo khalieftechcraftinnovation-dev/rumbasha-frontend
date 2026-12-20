@@ -221,40 +221,6 @@ export function startDaily({ mapel, bidang, bab, subbab, topik, level }) {
   }
 }
 
-export function checkCode(quizId, code) {
-  const quiz = db.get('quizzes').find((q) => q.id === quizId)
-  if (!quiz) return { error: 'Sesi tidak ditemukan.' }
-  if (String(quiz.detail.accessCode).toUpperCase() !== code.toUpperCase())
-    return { error: 'Kode salah. Cek lagi kode dari tutor.' }
-  if (quiz.detail.endsAt && Date.parse(quiz.detail.endsAt) < Date.now())
-    return { error: 'Sesi ini sudah ditutup.' }
-  return { ok: true }
-}
-
-export function startExam(quizId, code) {
-  const check = checkCode(quizId, code)
-  if (check.error) return check
-  const quiz = db.get('quizzes').find((q) => q.id === quizId)
-  const bank = db.get('questions')
-  const questions = shuffle(
-    (quiz.detail.questionIds ?? [])
-      .map((id) => bank.find((q) => q.id === id))
-      .filter((q) => q?.detail)
-  )
-  if (!questions.length) return { error: 'Sesi ini belum punya soal.' }
-  return {
-    id: createAttempt({
-      type: quiz.detail.kind,
-      quizId,
-      title: quiz.name,
-      mapel: quiz.detail.subject,
-      minutes: quiz.detail.durationMin,
-      questions: questions.map(fromBank),
-      back: '/student/exams'
-    })
-  }
-}
-
 export function startRumath(jenis, level) {
   const user = db.get('sUser')
   if (user.coin < RUMATH_COST) return { error: 'Coin kamu kurang. Isi coin dulu di Paket & Coin.' }

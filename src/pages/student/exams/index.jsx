@@ -3,9 +3,12 @@ import { useNavigate } from 'react-router-dom'
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 
+import useFetch from '@/hooks/useFetch'
+import { studentQuizService } from '@/services'
+import { errorText } from '@/shared/admin/apiHelpers'
 import { MAPEL } from '@/shared/curriculum'
-import { useDb } from '@/shared/store'
-import { average, dayLabel, decimal, num, resultsOf, today } from '@/shared/student/data'
+import { dayLabel, decimal, num, today } from '@/shared/student/data'
+import { toExamRow } from '@/shared/student/examQuiz'
 import {
   Heading,
   MapelPicker,
@@ -14,7 +17,7 @@ import {
   StudentPage,
   TutorCard
 } from '@/shared/student/ui'
-import { ColorIcon, Empty, Icon, Segment, useQuery } from '@/shared/ui'
+import { Button, ColorIcon, Empty, Icon, Segment, useQuery } from '@/shared/ui'
 import { hover, up } from '@/styles/theme'
 
 import ExamCard from './components/ExamCard'
@@ -162,37 +165,27 @@ const Wrapper = styled.div`
 export default function Exams() {
   const q = useQuery()
   const navigate = useNavigate()
-  const quizzes = useDb('quizzes')
-  const results = useDb('sResults')
   const [now] = useState(Date.now)
   const type = q.get('jenis')
   const mapel = q.get('mapel', 'Semua')
   const query = q.get('q')
   const [search, setSearch] = useState(query)
 
-  const matches = (kind, subject, name) =>
-    (!type || kind === type) &&
-    (mapel === 'Semua' || subject === mapel) &&
-    (!query || name.toLowerCase().includes(query.toLowerCase()))
-  const upcoming = quizzes
-    .filter(
-      (z) =>
-        z.detail &&
-        KIND[z.detail.kind] &&
-        z.detail.status === 'aktif' &&
-        z.detail.startsAt &&
-        Date.parse(z.detail.endsAt) >= now &&
-        !results.some((r) => r.quizId === z.id) &&
-        matches(z.detail.kind, z.detail.subject, z.name)
-    )
-    .sort((a, b) => a.detail.startsAt.localeCompare(b.detail.startsAt))
-  const subjectOf = (r) =>
-    r.mapel ??
-    (r.title.includes('IPA') ? 'IPA' : r.title.includes('Matematika') ? 'Matematika' : 'Semua')
-  const exams = resultsOf(results, 'ujikom', 'tryout')
-  const done = exams.filter((r) => matches(r.type, subjectOf(r), r.title))
-  const lastTryout = exams.find((r) => r.type === 'tryout')
-  const points = exams.reduce((sum, r) => sum + r.stats.poin, 0)
+  // Jenis dan pencarian disaring backend; mapel disaring di sini dari nama mapel tiap quiz
+  const apiType = { ujikom: 'uji_kom', tryout: 'tryout' }[type]
+  const params = { type: apiType, search: query || undefined, per_page: 50 }
+  const upcomingList = useFetch(() => studentQuizService.upcoming(params), [apiType, query])
+  const historyList = useFetch(() => studentQuizService.history(params), [apiType, query])
+  const stats = useFetch(() => studentQuizService.stats({ type: apiType }), [apiType])
+
+  const bySubject = (name) => mapel === 'Semua' || name === mapel
+  const upcoming = (upcomingList.data?.data ?? [])
+    .filter((z) => bySubject(z.placement?.subject?.name))
+    .sort((a, b) => String(a.start_at).localeCompare(String(b.start_at)))
+  const done = (historyList.data?.data ?? []).map(toExamRow).filter((r) => bySubject(r.mapel))
+  const s = stats.data
+  const lastTryout = s?.last_tryout
+  const lastRank = lastTryout?.rank?.rank ?? lastTryout?.rank
   const href = (patch) => {
     const params = new URLSearchParams(
       Object.entries({
@@ -214,23 +207,21 @@ export default function Exams() {
             <StatTile
               tone="primarySoft"
               icon="chart"
-              value={decimal(average(exams.map((r) => r.score)))}
-              label={`Rata-rata nilai · ${exams.length} sesi`}
+              value={s ? decimal(s.average_score) : '–'}
+              label={`Rata-rata nilai · ${s?.sessions ?? 0} sesi`}
             />
             <StatTile
               tone="accentSoft"
               icon="star"
-              value={num(points)}
+              value={s ? num(s.total_points) : '–'}
               label="Poin uji kom + tryout"
             />
             {lastTryout && (
               <StatTile
                 tone="successSoft"
                 icon="trophy"
-                value={
-                  lastTryout.listNote?.match(/#\d+/)?.[0] ?? lastTryout.stats.rank.split('/')[0]
-                }
-                label={`Peringkat di ${lastTryout.title}`}
+                value={lastRank ? `#${lastRank}` : '–'}
+                label={`Peringkat di ${lastTryout.name ?? lastTryout.title ?? 'Tryout terakhir'}`}
               />
             )}
           </StatSection>
@@ -279,7 +270,16 @@ export default function Exams() {
           {upcoming.map((z) => (
             <ExamCard key={z.id} quiz={z} now={now} />
           ))}
-          {!upcoming.length && (
+          {upcomingList.loading && <p role="status">Memuat jadwal…</p>}
+          {upcomingList.error && (
+            <>
+              <p role="alert">Gagal memuat jadwal: {errorText(upcomingList.error)}</p>
+              <Button variant="outline" size="sm" onClick={upcomingList.refetch}>
+                Coba lagi
+              </Button>
+            </>
+          )}
+          {!upcoming.length && !upcomingList.loading && !upcomingList.error && (
             <Empty
               title="Belum ada jadwal"
               body={`Tidak ada sesi untuk pilihan ini per ${dayLabel(today(), true)}.`}
@@ -298,17 +298,17 @@ export default function Exams() {
             <div className="done-list">
               {done.map((r) => (
                 <Link key={r.id} to={`/student/results/${r.id}`} className="done-row">
-                  {r.type === 'tryout' ? (
+                  {r.type === 'tryout' || !r.mapel ? (
                     <ColorIcon name="ujikom" className="done-art" />
                   ) : (
-                    <ColorIcon mapel={subjectOf(r)} className="done-art" />
+                    <ColorIcon mapel={r.mapel} className="done-art" />
                   )}
                   <div className="done-body">
                     <p className="done-meta">
                       <span className="done-kind">{KIND[r.type]}</span> · {dayLabel(r.date)}
                     </p>
                     <p className="done-name">{r.title}</p>
-                    <p className="done-note">{r.listNote}</p>
+                    <p className="done-note">{r.note}</p>
                   </div>
                   <Icon name="chevron-right" className="done-chevron" />
                 </Link>

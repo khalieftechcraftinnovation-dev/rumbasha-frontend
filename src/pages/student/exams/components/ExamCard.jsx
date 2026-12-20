@@ -1,5 +1,6 @@
 import styled from 'styled-components'
 
+import { EXAM_KIND } from '@/shared/student/examQuiz'
 import { Badge, Card, Icon } from '@/shared/ui'
 import { up } from '@/styles/theme'
 
@@ -101,10 +102,13 @@ function waitLabel(start, now) {
   return days < 14 ? `${days} hari lagi` : `${Math.round(days / 7)} minggu lagi`
 }
 
+// Item dari GET /student/quizzes/upcoming
 export default function ExamCard({ quiz, now }) {
-  const start = Date.parse(quiz.detail.startsAt)
+  const start = Date.parse(quiz.start_at)
   const date = new Date(start)
-  const live = start <= now
+  const live = quiz.schedule_status === 'ongoing' && !quiz.locked
+  const kind = KIND[EXAM_KIND[quiz.type]]
+  const subject = quiz.placement?.subject?.name
   return (
     <Wrapper>
       <div className="exam-row">
@@ -116,7 +120,7 @@ export default function ExamCard({ quiz, now }) {
         </div>
         <div className="exam-body">
           <div className="exam-tags">
-            <span className="exam-kind">{KIND[quiz.detail.kind]}</span>
+            <span className="exam-kind">{kind}</span>
             {live ? (
               <Badge variant="success">
                 <span className="exam-dot" />
@@ -128,8 +132,7 @@ export default function ExamCard({ quiz, now }) {
           </div>
           <p className="exam-title">{quiz.name}</p>
           <p className="exam-meta">
-            {quiz.detail.subject === 'Semua' ? 'Semua mapel' : quiz.detail.subject} · {quiz.count}{' '}
-            soal · {quiz.minutes} menit
+            {subject ?? 'Semua mapel'} · {quiz.total_questions} soal · {quiz.duration_minutes} menit
           </p>
           {!live && (
             <p className="exam-lock">
@@ -139,7 +142,7 @@ export default function ExamCard({ quiz, now }) {
           )}
         </div>
       </div>
-      {live && <AccessCodeButton quiz={quiz} />}
+      {live && <AccessCodeButton quiz={quiz} resume={quiz.my_status === 'in_progress'} />}
     </Wrapper>
   )
 }
