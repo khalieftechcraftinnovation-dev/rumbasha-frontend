@@ -79,22 +79,25 @@ export default function ReportQuiz() {
     [tab.api, JSON.stringify(scope)]
   )
 
-  const list = useFetch(
-    () =>
-      daily
-        ? dailyQuizReportService.list({ ...filters, page, per_page: REPORT_PER_PAGE })
-        : quizReportService.list({
-            ...filters,
-            type: tab.api,
-            page,
-            per_page: REPORT_PER_PAGE
-          }),
-    [tab.api, filterKey, page]
-  )
+  // Hasil ditandai dengan tab asalnya: useFetch menyimpan data lama selama memuat ulang,
+  // jadi pindah tab tidak boleh memakai payload tab sebelumnya (bentuknya beda).
+  const list = useFetch(async () => {
+    const res = daily
+      ? await dailyQuizReportService.list({ ...filters, page, per_page: REPORT_PER_PAGE })
+      : await quizReportService.list({
+          ...filters,
+          type: tab.api,
+          page,
+          per_page: REPORT_PER_PAGE
+        })
+    return { tab: tab.key, res }
+  }, [tab.key, tab.api, filterKey, page])
+  const listRes = list.data?.tab === tab.key ? list.data.res : null
   // Daily Quiz: { period, students }; Uji Kom/Tryout: daftar event
-  const rows = daily ? (list.data?.data?.students ?? []) : (list.data?.data ?? [])
-  const period = daily ? list.data?.data?.period : null
-  const total = list.data?.meta?.total ?? 0
+  const rawRows = daily ? listRes?.data?.students : listRes?.data
+  const rows = Array.isArray(rawRows) ? rawRows : []
+  const period = daily ? listRes?.data?.period : null
+  const total = listRes?.meta?.total ?? 0
   const pages = Math.max(1, Math.ceil(total / REPORT_PER_PAGE))
 
   const detailSearch = new URLSearchParams(Object.entries(range).filter(([, v]) => v)).toString()
