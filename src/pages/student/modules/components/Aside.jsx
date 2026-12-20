@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 
-import { MAPEL, mapelStyle } from '@/shared/curriculum'
-import { dayLabel, recentModules } from '@/shared/student/data'
+import { mapelStyle } from '@/shared/curriculum'
+import { dayLabel } from '@/shared/student/data'
+import { openedDay, recentOpened } from '@/shared/student/modules'
 import { Bar, Cover, TutorCard } from '@/shared/student/ui'
 import { hover } from '@/styles/theme'
 
@@ -88,22 +89,22 @@ const MapelProgress = styled.section`
   }
 `
 
-export default function Aside({ materials, history }) {
-  const recent = recentModules(materials, history).slice(0, 3)
+export default function Aside({ materials, mapels }) {
+  const recent = recentOpened(materials)
+    .filter((m) => !m.locked)
+    .slice(0, 3)
   return (
     <>
       <Recent>
         <h2 className="recent-title">Terakhir kamu buka</h2>
         <div className="recent-list">
           {recent.map((m) => (
-            <Link key={m.id} to={`/student/modules/${m.id}?hal=${m.page}`} className="recent-row">
+            <Link key={m.id} to={`/student/modules/${m.id}`} className="recent-row">
               <Cover mapel={m.mapel} small className="recent-cover" />
               <div className="recent-body">
                 <p className="recent-name">{m.title}</p>
                 <p className="recent-meta">
-                  {m.state === 'selesai'
-                    ? 'Sudah selesai'
-                    : `${dayLabel(m.openedAt)} · hal. ${m.page}/${m.pages}`}
+                  {dayLabel(openedDay(m))} · {m.openCount}× dibuka
                 </p>
               </div>
             </Link>
@@ -114,7 +115,7 @@ export default function Aside({ materials, history }) {
       <MapelProgress>
         <h2 className="progress-title">Progres modul</h2>
         <div className="progress-list">
-          {MAPEL.map((mapel) => {
+          {mapels.map((mapel) => {
             const list = materials.filter((m) => m.mapel === mapel)
             const opened = list.filter((m) => m.state !== 'belum').length
             return (

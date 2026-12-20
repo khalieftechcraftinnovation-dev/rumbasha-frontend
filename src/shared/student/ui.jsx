@@ -984,7 +984,8 @@ export function MapelPicker({ items, value, to, onSelect, compact, className }) 
 const STATE = {
   dibuka: ['success', 'eye', 'Dibuka'],
   selesai: ['success', 'eye', 'Selesai'],
-  belum: ['secondary', null, 'Belum dibuka']
+  belum: ['secondary', null, 'Belum dibuka'],
+  terkunci: ['warning', 'lock', 'Di luar paket']
 }
 
 export function PdfMenu({ material, onDownload }) {
@@ -1021,8 +1022,8 @@ export function PdfMenu({ material, onDownload }) {
 }
 
 export function PdfRow({ material: m, showGrade, topics, onDownload }) {
-  const [variant, icon, label] = STATE[m.state]
-  const href = `/student/modules/${m.id}${m.state === 'belum' ? '' : `?hal=${m.page}`}`
+  const [variant, icon, label] = STATE[m.locked ? 'terkunci' : m.state]
+  const href = m.locked ? '/student/plans' : `/student/modules/${m.id}`
   return (
     <PdfItem>
       <div className="pdf-line">
@@ -1046,7 +1047,7 @@ export function PdfRow({ material: m, showGrade, topics, onDownload }) {
             )}
           </div>
         </Link>
-        <PdfMenu material={m} onDownload={onDownload} />
+        {!m.locked && <PdfMenu material={m} onDownload={onDownload} />}
       </div>
       {topics && (
         <div className="pdf-topics" aria-label={`Topik di ${m.title}`}>

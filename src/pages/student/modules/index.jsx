@@ -3,11 +3,10 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 
-import { CURRICULUM, MAPEL, mapelStyle } from '@/shared/curriculum'
-import { useDb } from '@/shared/store'
-import { babGroups, recentModules, useMaterials } from '@/shared/student/data'
-import { pageOfTopic, TOPICS } from '@/shared/student/pdf'
-import { useStudent } from '@/shared/student/profile'
+import { errorText } from '@/shared/admin/apiHelpers'
+import { mapelStyle } from '@/shared/curriculum'
+import { babGroups } from '@/shared/student/data'
+import { recentOpened } from '@/shared/student/modules'
 import { Bar, Cover, Heading, MapelPicker, PdfRow, StudentPage } from '@/shared/student/ui'
 import { Button, cx, Empty, Icon, useQuery } from '@/shared/ui'
 import { Card } from '@/shared/ui'
@@ -17,7 +16,8 @@ import { hover, up } from '@/styles/theme'
 import Aside from './components/Aside'
 import Crumbs from './components/Crumbs'
 import FilterButton from './components/FilterButton'
-import { download, link } from './utils'
+import useModules from './useModules'
+import { link, mapelOptions, uniqueOf, useDownload } from './utils'
 
 const Wrapper = styled.div`
   .toolbar {
@@ -220,35 +220,31 @@ const Wrapper = styled.div`
   }
 `
 
-const topicLinks = (m) => TOPICS.map((t) => [t, pageOfTopic(t, m.pages)])
-
 export default function Modules() {
   const q = useQuery()
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const history = useDb('sHistory')
-  const user = useStudent()
-  const all = useMaterials()
-  const materials = all.filter((m) => m.jenjang === user.jenjang)
+  const { modules: materials, loading, error, refetch } = useModules()
+  const download = useDownload()
   const [search, setSearch] = useState(q.get('q'))
   const currentQuery = q.get('q')
   useEffect(() => setSearch(currentQuery), [currentQuery])
 
   if (params.get('lanjut')) {
-    const last = recentModules(materials, history)[0] ?? materials[0]
-    if (last) return <Navigate to={`/student/modules/${last.id}?hal=${last.page}`} replace />
+    const last = recentOpened(materials).find((m) => !m.locked) ?? materials.find((m) => !m.locked)
+    if (last) return <Navigate to={`/student/modules/${last.id}`} replace />
   }
 
-  const mapel = q.get('mapel', 'Matematika')
+  const mapels = mapelOptions(materials)
+  const mapel =
+    q.get('mapel') || (mapels.includes('Matematika') ? 'Matematika' : (mapels[0] ?? 'Semua'))
   const semua = mapel === 'Semua'
   const bidang = q.get('bidang')
-  const filters = { kelas: q.get('kelas'), status: q.get('status'), sub: q.get('sub') }
-  const filtering = Boolean(currentQuery || filters.kelas || filters.status || filters.sub)
+  const filters = { kelas: q.get('kelas'), status: q.get('status') }
+  const filtering = Boolean(currentQuery || filters.kelas || filters.status)
   const passes = (m) =>
     (!filters.kelas || String(m.kelas) === filters.kelas) &&
-    (!filters.status ||
-      (filters.status === 'dibuka' ? m.state !== 'belum' : m.state === filters.status)) &&
-    (!filters.sub || m.title === filters.sub) &&
+    (!filters.status || m.state === filters.status) &&
     (!currentQuery || m.title.toLowerCase().includes(currentQuery.toLowerCase()))
 
   const scope = materials.filter(
@@ -259,7 +255,7 @@ export default function Modules() {
   const matches = scope.filter((m) => (!q.get('bab') || m.bab === q.get('bab')) && passes(m))
 
   return (
-    <StudentPage title="Modul" aside={<Aside materials={materials} history={history} />}>
+    <StudentPage title="Modul" aside={<Aside materials={materials} mapels={mapels} />}>
       <Wrapper className="page-content">
         <Heading
           title="Modul pembelajaran"
@@ -284,12 +280,13 @@ export default function Modules() {
           </form>
           <FilterButton
             materials={materials}
-            grades={[...new Set(materials.map((m) => String(m.kelas)))].sort()}
+            grades={uniqueOf(materials, 'kelas').sort((a, b) =>
+              a.localeCompare(b, 'id', { numeric: true })
+            )}
             initial={{
               mapel: semua ? '' : mapel,
               bidang,
               bab: q.get('bab'),
-              topik: '',
               ...filters
             }}
           />
@@ -303,16 +300,14 @@ export default function Modules() {
                 selected?.bidang ?? 'Semua',
                 link({ mapel, bidang: selected?.bidang })
               ],
-              ['Bab', selected?.bab ?? 'Semua', link({ mapel, bab: selected?.bab })],
-              ['Subbab', filters.sub || 'Semua PDF'],
-              ['Topik', 'Semua']
+              ['Bab', selected?.bab ?? 'Semua', link({ mapel, bab: selected?.bab })]
             ]}
           />
         </div>
         <p className="mapel-title">Mapel</p>
         <MapelPicker
           className="mapel-picker"
-          items={['Semua', ...MAPEL]}
+          items={['Semua', ...mapels]}
           value={mapel}
           to={(m) => link({ mapel: m })}
         />
@@ -320,7 +315,13 @@ export default function Modules() {
           <>
             <p className="bidang-title">Bidang materi</p>
             <div className="bidang-list">
-              {['', ...(CURRICULUM[mapel] ?? []).map((b) => b.name)].map((b) => (
+              {[
+                '',
+                ...uniqueOf(
+                  materials.filter((m) => m.mapel === mapel),
+                  'bidang'
+                )
+              ].map((b) => (
                 <Link
                   key={b}
                   to={link({ mapel, bidang: b })}
@@ -334,82 +335,92 @@ export default function Modules() {
           </>
         )}
 
-        {filtering ? (
-          <section className="found">
-            <h2 className="found-title">
-              {currentQuery ? `Hasil untuk “${currentQuery}”` : 'Hasil filter'}
-            </h2>
-            <p className="found-count">{matches.length} PDF</p>
-            {matches.length ? (
-              <Card className="found-list">
-                {matches.map((m) => (
-                  <PdfRow
-                    key={m.id}
-                    material={m}
-                    showGrade
-                    topics={topicLinks(m)}
-                    onDownload={download}
-                  />
-                ))}
-              </Card>
-            ) : (
-              <Empty title="PDF tidak ditemukan" body="Coba kata kunci lain atau reset filter.">
-                <Button variant="secondary" to={link({ mapel })}>
-                  Reset
-                </Button>
-              </Empty>
-            )}
-          </section>
-        ) : (
+        {error && (
           <>
-            <section className="bab">
-              <h2 className="bab-title">{semua ? 'Semua bab' : `Bab di ${bidang || mapel}`}</h2>
-              <p className="bab-sub">Urut sesuai kurikulum</p>
-              <div className="bab-grid">
-                {groups.map((g) => (
-                  <Link
-                    key={g.bab}
-                    to={link({ mapel, bab: g.bab })}
-                    preventScrollReset
-                    className={cx('bab-card', g === selected ? 'is-on' : 'is-off')}
-                  >
-                    <Cover
-                      mapel={g.mapel}
-                      bab={g.bab}
-                      badge="Bab"
-                      title={g.bab}
-                      className="bab-cover"
-                    />
-                    <p className="bab-meta">
-                      {g.list.length} PDF · {g.opened ? `${g.opened} dibuka` : 'belum dibuka'}
-                    </p>
-                    <Bar value={g.percent} color={mapelStyle(g.mapel).color} className="bab-bar" />
-                  </Link>
-                ))}
-              </div>
-            </section>
-            {selected && (
-              <section className="sub">
-                <h2 className="sub-title">Subbab · {selected.bab}</h2>
-                <p className="sub-note">
-                  {selected.list.length} PDF · {selected.opened} sudah dibuka · tiap PDF berisi
-                  topik: pengertian, contoh soal, langkah, latihan, rangkuman
-                </p>
-                <Card className="sub-list">
-                  {selected.list.map((m) => (
-                    <PdfRow
-                      key={m.id}
-                      material={m}
-                      showGrade
-                      topics={topicLinks(m)}
-                      onDownload={download}
-                    />
-                  ))}
-                </Card>
-              </section>
-            )}
+            <p role="alert">Gagal memuat modul: {errorText(error)}</p>
+            <Button variant="outline" size="sm" onClick={refetch}>
+              Coba lagi
+            </Button>
           </>
         )}
+        {loading && <p role="status">Memuat modul…</p>}
+        {!loading && !error && materials.length === 0 && (
+          <Empty
+            title="Belum ada modul"
+            body="Modul untuk jenjangmu belum tersedia. Coba lagi nanti."
+          />
+        )}
+        {!loading &&
+          !error &&
+          materials.length > 0 &&
+          (filtering ? (
+            <section className="found">
+              <h2 className="found-title">
+                {currentQuery ? `Hasil untuk “${currentQuery}”` : 'Hasil filter'}
+              </h2>
+              <p className="found-count">{matches.length} PDF</p>
+              {matches.length ? (
+                <Card className="found-list">
+                  {matches.map((m) => (
+                    <PdfRow key={m.id} material={m} showGrade onDownload={download} />
+                  ))}
+                </Card>
+              ) : (
+                <Empty title="PDF tidak ditemukan" body="Coba kata kunci lain atau reset filter.">
+                  <Button variant="secondary" to={link({ mapel })}>
+                    Reset
+                  </Button>
+                </Empty>
+              )}
+            </section>
+          ) : (
+            <>
+              <section className="bab">
+                <h2 className="bab-title">{semua ? 'Semua bab' : `Bab di ${bidang || mapel}`}</h2>
+                <p className="bab-sub">Urut sesuai kurikulum</p>
+                <div className="bab-grid">
+                  {groups.map((g) => (
+                    <Link
+                      key={g.bab}
+                      to={link({ mapel, bab: g.bab })}
+                      preventScrollReset
+                      className={cx('bab-card', g === selected ? 'is-on' : 'is-off')}
+                    >
+                      <Cover
+                        mapel={g.mapel}
+                        bab={g.bab}
+                        badge="Bab"
+                        title={g.bab}
+                        className="bab-cover"
+                      />
+                      <p className="bab-meta">
+                        {g.list.length} PDF · {g.opened ? `${g.opened} dibuka` : 'belum dibuka'}
+                      </p>
+                      <Bar
+                        value={g.percent}
+                        color={mapelStyle(g.mapel).color}
+                        className="bab-bar"
+                      />
+                    </Link>
+                  ))}
+                </div>
+              </section>
+              {selected && (
+                <section className="sub">
+                  <h2 className="sub-title">Subbab · {selected.bab}</h2>
+                  <p className="sub-note">
+                    {selected.list.length} PDF · {selected.opened} sudah dibuka · tiap PDF berisi
+                    topik: pengertian, contoh soal, langkah, latihan, rangkuman
+                  </p>
+                  <Card className="sub-list">
+                    {selected.list.map((m) => (
+                      <PdfRow key={m.id} material={m} showGrade onDownload={download} />
+                    ))}
+                  </Card>
+                </section>
+              )}
+            </>
+          ))}
       </Wrapper>
     </StudentPage>
   )

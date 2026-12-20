@@ -2,11 +2,9 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
 
-import { CURRICULUM, MAPEL } from '@/shared/curriculum'
-import { pageOfTopic, TOPICS } from '@/shared/student/pdf'
 import { Button, Dialog, Field, Icon, Select } from '@/shared/ui'
 
-import { link } from '../utils'
+import { link, mapelOptions, uniqueOf } from '../utils'
 import ChoiceChips from './ChoiceChips'
 
 const StepLabel = styled.span`
@@ -66,20 +64,17 @@ const StatusTitle = styled.p`
 const STATUS = [
   ['', 'Semua'],
   ['belum', 'Belum dibuka'],
-  ['dibuka', 'Sudah dibuka'],
-  ['selesai', 'Selesai']
+  ['dibuka', 'Sudah dibuka']
 ]
 
 export default function FilterButton({ initial, materials, grades }) {
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [f, setF] = useState(initial)
-  const count = ['kelas', 'status', 'bidang', 'sub'].filter((k) => initial[k]).length
-  const bidangs = f.mapel ? (CURRICULUM[f.mapel] ?? []) : []
-  const babs = f.bidang
-    ? (bidangs.find((b) => b.name === f.bidang)?.bab ?? [])
-    : bidangs.flatMap((b) => b.bab)
-  const subs = f.bab ? (babs.find((b) => b.name === f.bab)?.pdfs.map(([t]) => t) ?? []) : []
+  const count = ['kelas', 'status', 'bidang', 'bab'].filter((k) => initial[k]).length
+  const inMapel = f.mapel ? materials.filter((m) => m.mapel === f.mapel) : []
+  const bidangs = uniqueOf(inMapel, 'bidang')
+  const babs = uniqueOf(f.bidang ? inMapel.filter((m) => m.bidang === f.bidang) : inMapel, 'bab')
   const change = (patch) => setF((old) => ({ ...old, ...patch }))
   const label = (n, text) => (
     <StepLabel>
@@ -90,15 +85,11 @@ export default function FilterButton({ initial, materials, grades }) {
   const apply = (reset) => {
     setOpen(false)
     const mapel = f.mapel || 'Semua'
-    if (!reset && f.sub && f.topik) {
-      const m = materials.find((x) => x.bab === f.bab && x.title === f.sub)
-      if (m) return navigate(`/student/modules/${m.id}?hal=${pageOfTopic(f.topik, m.pages)}`)
-    }
     return navigate(
       link(
         reset
           ? { mapel }
-          : { mapel, bidang: f.bidang, bab: f.bab, sub: f.sub, kelas: f.kelas, status: f.status }
+          : { mapel, bidang: f.bidang, bab: f.bab, kelas: f.kelas, status: f.status }
       )
     )
   }
@@ -140,39 +131,17 @@ export default function FilterButton({ initial, materials, grades }) {
             <Button variant="outline" onClick={() => apply(true)}>
               Reset
             </Button>
-            <Button onClick={() => apply(false)}>
-              {f.sub && f.topik ? 'Buka topik' : 'Terapkan'}
-            </Button>
+            <Button onClick={() => apply(false)}>Terapkan</Button>
           </>
         }
       >
         <Fields>
-          {field(1, 'Mapel', 'mapel', MAPEL, 'Semua mapel', false, [
+          {field(1, 'Mapel', 'mapel', mapelOptions(materials), 'Semua mapel', false, [
             'bidang',
-            'bab',
-            'sub',
-            'topik'
+            'bab'
           ])}
-          {field(
-            2,
-            'Bidang materi',
-            'bidang',
-            bidangs.map((b) => b.name),
-            'Semua bidang',
-            !f.mapel,
-            ['bab', 'sub', 'topik']
-          )}
-          {field(
-            3,
-            'Bab',
-            'bab',
-            babs.map((b) => b.name),
-            'Semua bab',
-            !f.mapel,
-            ['sub', 'topik']
-          )}
-          {field(4, 'Subbab (PDF)', 'sub', subs, 'Semua subbab', !f.bab, ['topik'])}
-          {field(5, 'Topik', 'topik', TOPICS, 'Semua topik', !f.sub, [])}
+          {field(2, 'Bidang materi', 'bidang', bidangs, 'Semua bidang', !f.mapel, ['bab'])}
+          {field(3, 'Bab', 'bab', babs, 'Semua bab', !f.mapel, [])}
         </Fields>
         <GradeTitle>Kelas</GradeTitle>
         <ChoiceChips

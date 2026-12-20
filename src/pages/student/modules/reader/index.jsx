@@ -2,15 +2,19 @@ import { useEffect, useRef } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import styled from 'styled-components'
 
+import useFetch from '@/hooks/useFetch'
 import NotFoundPage from '@/pages/landing/not-found'
-import { useMaterials } from '@/shared/student/data'
+import { studentModuleService } from '@/services'
+import { errorText } from '@/shared/admin/apiHelpers'
+import { NO_BAB, toModule } from '@/shared/student/modules'
 import { PdfRow, StudentPage } from '@/shared/student/ui'
 import { Button, Icon, Rumbi } from '@/shared/ui'
 import { Card } from '@/shared/ui'
 import { up } from '@/styles/theme'
 
 import Crumbs from '../components/Crumbs'
-import { download, link } from '../utils'
+import useModules from '../useModules'
+import { link, useDownload } from '../utils'
 import Viewer from './components/Viewer'
 
 const Wrapper = styled.div`
@@ -82,25 +86,71 @@ const Wrapper = styled.div`
   }
 `
 
+/** Buka modul (mencatat riwayat buka di backend) lalu ambil isi PDF-nya. */
+async function openModule(id) {
+  const data = await studentModuleService.open(id)
+  const blob = await studentModuleService.file(id)
+  return { material: toModule(data), url: URL.createObjectURL(blob) }
+}
+
 export default function ModuleReader() {
   const { id } = useParams()
   const [params] = useSearchParams()
-  const materials = useMaterials()
-  const material = materials.find((m) => String(m.id) === id)
+  const download = useDownload()
+  const { modules } = useModules()
+  const { data, loading, error, refetch } = useFetch(() => openModule(id), [id])
+  const url = data?.url
+  const material = data?.material
   const wantsDownload = params.get('unduh')
   const printed = useRef(false)
+
+  // Lepas blob PDF saat pindah modul atau meninggalkan halaman.
+  useEffect(() => () => url && URL.revokeObjectURL(url), [url])
 
   useEffect(() => {
     if (wantsDownload && material && !printed.current) {
       printed.current = true
       download(material)
     }
-  }, [wantsDownload, material])
+  }, [wantsDownload, material, download])
 
-  if (!material) return <NotFoundPage overlay />
+  if (error?.status === 404) return <NotFoundPage overlay />
+  if (error) {
+    return (
+      <StudentPage title="Modul" back={link({})}>
+        <Wrapper className="page-content">
+          <p role="alert">{errorText(error)}</p>
+          {error.status === 403 ? (
+            <Button variant="accent" to="/student/plans">
+              Lihat paket
+            </Button>
+          ) : (
+            <Button variant="outline" size="sm" onClick={refetch}>
+              Coba lagi
+            </Button>
+          )}
+        </Wrapper>
+      </StudentPage>
+    )
+  }
+  if (loading || !material) {
+    return (
+      <StudentPage title="Modul" back={link({})}>
+        <Wrapper className="page-content">
+          <p role="status">Memuat modul…</p>
+        </Wrapper>
+      </StudentPage>
+    )
+  }
+
   const { mapel, bidang, bab, title } = material
-  const others = materials.filter((m) => m.bab === bab && m.id !== material.id)
-  const back = link({ mapel, bab })
+  const others = modules.filter((m) => m.bab === bab && m.mapel === mapel && m.id !== material.id)
+  const back = link({ mapel, bab: bab === NO_BAB ? '' : bab })
+  const quiz = new URLSearchParams(
+    Object.entries({ mapel, bidang, bab: bab === NO_BAB ? '' : bab, level: 'Mudah' }).filter(
+      ([, v]) => v
+    )
+  )
 
   return (
     <StudentPage
@@ -123,9 +173,8 @@ export default function ModuleReader() {
             <Crumbs
               items={[
                 ['Mapel', mapel, link({ mapel })],
-                ['Bidang', bidang, link({ mapel, bidang })],
-                ['Bab', bab, back],
-                ['Subbab', title]
+                ['Bidang', bidang || '—', link({ mapel, bidang })],
+                ['Bab', bab, back]
               ]}
             />
             <h1 className="reader-title">{title}</h1>
@@ -134,7 +183,7 @@ export default function ModuleReader() {
             <Icon name="download" /> Unduh PDF
           </Button>
         </div>
-        <Viewer key={material.id} material={material} />
+        <Viewer key={material.id} url={url} title={title} />
         <div className="cta">
           <Rumbi pose="mikir" className="cta-rumbi" />
           <div>
@@ -144,7 +193,7 @@ export default function ModuleReader() {
               variant="accent"
               size="sm"
               className="cta-button"
-              to={`/student/daily-quiz?${new URLSearchParams({ mapel, bidang, bab, level: 'Mudah' })}`}
+              to={`/student/daily-quiz?${quiz}`}
             >
               <Icon name="zap" /> Buat Daily Quiz
             </Button>
