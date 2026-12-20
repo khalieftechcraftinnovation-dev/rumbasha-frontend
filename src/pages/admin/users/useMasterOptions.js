@@ -16,12 +16,12 @@ export function useLevelOptions() {
 
 /** Kelas milik satu jenjang; kosong selama jenjang belum dipilih. */
 export function useGradeOptions(levelId) {
-  const { data, loading, error } = useFetch(
-    () =>
-      levelId ? dropdownService.get('grade', { education_level_id: levelId }) : Promise.resolve([]),
-    [levelId]
-  )
-  return { options: toOptions(data), loading, error }
+  const { data, loading, error } = useFetch(async () => {
+    const rows = levelId ? await dropdownService.get('grade', { education_level_id: levelId }) : []
+    return { levelId, rows }
+  }, [levelId])
+  // Kelas dari jenjang sebelumnya (data lama selama memuat) tidak boleh tampil
+  return { options: toOptions(data?.levelId === levelId ? data.rows : null), loading, error }
 }
 
 /** Kelas dari semua jenjang, untuk filter daftar. */

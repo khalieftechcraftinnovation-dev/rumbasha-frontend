@@ -80,19 +80,25 @@ export default function ReportDetail() {
   const page = Math.max(1, Number(q.get('hal')) || 1)
   const search = q.get('q') || undefined
 
+  // Hasil ditandai dengan id quiz-nya: data quiz sebelumnya tidak boleh tampil saat id berganti
   const report = useFetch(
-    () => quizReportService.get(id, { search, page, per_page: REPORT_PER_PAGE }),
+    async () => ({
+      id,
+      res: await quizReportService.get(id, { search, page, per_page: REPORT_PER_PAGE })
+    }),
     [id, search, page]
   )
   // Soal sudah urut dari persentase benar terendah (paling sering salah)
-  const stats = useFetch(() => quizReportService.questions(id), [id])
+  const stats = useFetch(async () => ({ id, res: await quizReportService.questions(id) }), [id])
 
   if (report.error?.status === 404) return <NotFoundPage overlay />
-  const quiz = report.data?.data?.quiz
-  const participants = report.data?.data?.participants ?? []
-  const total = report.data?.meta?.total ?? 0
+  const reportRes = report.data?.id === id ? report.data.res : null
+  const statsRes = stats.data?.id === id ? stats.data.res : null
+  const quiz = reportRes?.data?.quiz
+  const participants = reportRes?.data?.participants ?? []
+  const total = reportRes?.meta?.total ?? 0
   const pages = Math.max(1, Math.ceil(total / REPORT_PER_PAGE))
-  const hard = (stats.data?.questions ?? []).slice(0, HARD_SHOWN)
+  const hard = (statsRes?.questions ?? []).slice(0, HARD_SHOWN)
 
   return (
     <Page>

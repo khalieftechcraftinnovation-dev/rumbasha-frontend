@@ -34,12 +34,19 @@ export default function StudentReport() {
   const { id } = useParams()
   const q = useQuery()
   const range = rangeParams(q)
-  const { data, loading, error, refetch } = useFetch(
-    () => dailyQuizReportService.student(id, range),
+  // Hasil ditandai dengan id siswanya: data siswa sebelumnya tidak boleh tampil saat id berganti
+  const {
+    data: fetched,
+    loading,
+    error,
+    refetch
+  } = useFetch(
+    async () => ({ id, res: await dailyQuizReportService.student(id, range) }),
     [id, range.date_from, range.date_to]
   )
 
   if (error?.status === 404) return <NotFoundPage overlay />
+  const data = fetched?.id === id ? fetched.res : null
   const student = data?.student
   const rows = data
     ? [

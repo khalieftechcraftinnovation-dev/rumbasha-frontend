@@ -69,15 +69,16 @@ export default function QuizBoard({ board }) {
     () => quizService.list({ type, status: 'published', per_page: QUIZ_LIMIT }),
     [type]
   )
-  const found = useFetch(
-    () =>
-      query
-        ? quizService.list({ type, status: 'published', search: query, per_page: QUIZ_LIMIT })
-        : Promise.resolve(null),
-    [type, query]
-  )
+  // Hasil ditandai dengan query-nya: hasil pencarian sebelumnya tidak boleh tampil sebagai hasil baru
+  const found = useFetch(async () => {
+    const res = query
+      ? await quizService.list({ type, status: 'published', search: query, per_page: QUIZ_LIMIT })
+      : null
+    return { query, res }
+  }, [type, query])
+  const foundRes = found.data?.query === query ? found.data.res : null
   const quizId = picked || all.data?.data?.[0]?.id
-  const options = ((query ? found.data : all.data)?.data ?? []).map(optionOf)
+  const options = ((query ? foundRes : all.data)?.data ?? []).map(optionOf)
 
   const ranking = useFetch(
     () =>
