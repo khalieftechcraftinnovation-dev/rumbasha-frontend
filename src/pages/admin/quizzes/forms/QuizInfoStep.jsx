@@ -1,80 +1,58 @@
 import styled from 'styled-components'
 
-import { FieldGrid, FInput, FInputNumber, FSelect, fullWidth, toOptions } from '@/components/form'
+import { FieldGrid, FInput, FInputNumber, FSelect, fullWidth } from '@/components/form'
 import DataCard from '@/shared/admin/components/DataCard'
-import { MAPEL } from '@/shared/curriculum'
+import PlacementFields from '@/shared/admin/components/PlacementFields'
+
+import { DURATION, KIND_OPTIONS } from '../constants'
 
 const FormCard = styled(DataCard)`
   padding: 24px;
   max-width: 760px;
+  .info-section {
+    margin-top: 20px;
+    margin-bottom: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    color: ${({ theme }) => theme.colors.ink};
+  }
 `
 
-const DURATION = { tryout: 120, daily: 10, rumath: 15, ujikom: 60 }
-
-export default function QuizInfoStep({ form, info, setBab }) {
+export default function QuizInfoStep({ form }) {
   return (
     <FormCard>
       <FieldGrid>
         <FInput
-          name="title"
+          name="name"
           label="Nama quiz"
           style={fullWidth}
+          maxLength={200}
           placeholder="Uji Kompetensi Matematika — Pecahan"
         />
         <FSelect
-          name="kind"
+          name="type"
           label="Tipe"
           allowClear={false}
           showSearch={false}
-          onChange={(kind) =>
-            form.setFieldsValue({
-              durationMin: DURATION[kind],
-              coinCost: kind === 'rumath' ? 50 : 0
-            })
-          }
-          options={[
-            { value: 'ujikom', label: 'Uji Kom' },
-            { value: 'tryout', label: 'Tryout' },
-            { value: 'daily', label: 'Daily Quiz (template)' },
-            { value: 'rumath', label: 'RUMATH' }
-          ]}
+          onChange={(type) => form.setFieldsValue({ duration_minutes: DURATION[type] })}
+          options={KIND_OPTIONS}
         />
-        <FSelect
-          name="subject"
-          label="Mapel"
-          allowClear={false}
-          onChange={() => setBab('')}
-          options={[
-            { value: 'Semua', label: 'Semua mapel (tryout)' },
-            ...MAPEL.map((m) => ({ value: m, label: m }))
-          ]}
-        />
-        <FSelect
-          name="jenjang"
-          label="Jenjang"
-          allowClear={false}
-          showSearch={false}
-          onChange={(j) => form.setFieldsValue({ grade: j === 'SD' ? 6 : 9 })}
-          options={toOptions(['SD', 'SMP'])}
-        />
-        <FSelect
-          name="grade"
-          label="Kelas"
-          allowClear={false}
-          showSearch={false}
-          options={(info.jenjang === 'SD' ? [4, 5, 6] : [7, 8, 9]).map((g) => ({
-            value: g,
-            label: `Kelas ${g}`
-          }))}
-        />
-        <FInputNumber name="durationMin" label="Durasi (menit)" min={1} />
         <FInputNumber
-          name="coinCost"
+          name="duration_minutes"
+          label="Durasi (menit)"
+          min={1}
+          max={600}
+          extra="Lama mengerjakan satu kali."
+        />
+        <FInputNumber
+          name="coin_cost"
           label="Biaya coin"
           min={0}
           extra="0 = gratis untuk siswa berpaket."
         />
       </FieldGrid>
+      <p className="info-section">Letak quiz</p>
+      <PlacementFields form={form} required={3} />
     </FormCard>
   )
 }

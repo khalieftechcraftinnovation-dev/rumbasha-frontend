@@ -108,17 +108,15 @@ const Wrapper = styled.div`
   }
 `
 
-const STEPS = ['Info quiz', 'Pilih soal', 'Jadwal & kode']
+const STEPS = ['Info quiz', 'Pilih soal', 'Jadwal & hadiah']
 
-export default function BuilderHeader({ step, setStep, canNext, session, picked, title, save }) {
+export default function BuilderHeader({ step, setStep, canNext, picked, title, saving, save }) {
   const noteOf = (i) =>
     i === 0
       ? 'nama, tipe, jenjang'
       : i === 1
         ? `${picked.length} soal dipilih`
-        : session
-          ? 'kode dibuka'
-          : 'langsung tersedia'
+        : 'jam buka, poin, hadiah'
 
   return (
     <Wrapper>
@@ -148,7 +146,11 @@ export default function BuilderHeader({ step, setStep, canNext, session, picked,
       <Button variant="ghost" to="/admin/quizzes">
         Batal
       </Button>
-      <Button variant="secondary" onClick={() => save(false)} disabled={!title || !picked.length}>
+      <Button
+        variant="secondary"
+        onClick={() => save(false)}
+        disabled={saving || !title || !picked.length}
+      >
         Simpan draf
       </Button>
       {step < 2 ? (
@@ -156,7 +158,9 @@ export default function BuilderHeader({ step, setStep, canNext, session, picked,
           Lanjut <Icon name="arrow-right" />
         </Button>
       ) : (
-        <Button onClick={() => save(true)}>Publish quiz</Button>
+        <Button onClick={() => save(true)} disabled={saving}>
+          {saving ? 'Menyimpan…' : 'Publish quiz'}
+        </Button>
       )}
     </Wrapper>
   )

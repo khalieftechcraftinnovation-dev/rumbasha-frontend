@@ -1,14 +1,19 @@
+import { App } from 'antd'
+import { useEffect } from 'react'
 import styled from 'styled-components'
 
-import { match, Page, PageHeader, usePaged } from '@/shared/admin/common'
+import useFetch from '@/hooks/useFetch'
+import { quizService } from '@/services'
+import { errorLines, errorText, PER_PAGE } from '@/shared/admin/apiHelpers'
+import { Page, PageHeader } from '@/shared/admin/common'
 import DataPager from '@/shared/admin/components/DataPager'
+import DataPlacementBar, { placementParams } from '@/shared/admin/components/DataPlacementBar'
 import DataSegment from '@/shared/admin/components/DataSegment'
 import DataToolbar from '@/shared/admin/components/DataToolbar'
-import { KIND } from '@/shared/admin/constants'
-import { prop } from '@/shared/admin/data'
-import * as db from '@/shared/store'
+import ErrorNote from '@/shared/admin/components/ErrorNote'
 import { Button, Icon, useQuery } from '@/shared/ui'
 
+import { KIND_LABEL, PUBLISH_OPTIONS, SCHEDULE_OPTIONS } from './constants'
 import QuizTable from './tables/QuizTable'
 
 const Wrapper = styled.div`
@@ -20,18 +25,43 @@ const Wrapper = styled.div`
 
 export default function Quizzes() {
   const q = useQuery()
-  const all = db.useDb('quizzes')
+  const { message } = App.useApp()
+
   const type = q.get('tipe')
-  const rows = all.filter(
-    (z) =>
-      (!type || z.detail.kind === type) &&
-      match(z.name, q.get('q')) &&
-      (!q.get('jenjang') || z.jenjang === q.get('jenjang')) &&
-      (!q.get('mapel') || z.detail.subject === q.get('mapel')) &&
-      (!q.get('status') || z.detail.status === q.get('status'))
+  const page = Math.max(1, Number(q.get('hal')) || 1)
+  const filters = {
+    search: q.get('q') || undefined,
+    status: q.get('status') || undefined,
+    schedule_status: q.get('jadwal') || undefined,
+    ...placementParams(q)
+  }
+  const filterKey = JSON.stringify(filters)
+
+  const list = useFetch(
+    () => quizService.list({ ...filters, type: type || undefined, page, per_page: PER_PAGE }),
+    [filterKey, type, page]
   )
-  const paged = usePaged(rows)
-  const toolbar = prop('/admin/quizzes', 'Toolbar')
+
+  const rows = list.data?.data ?? []
+  const total = list.data?.meta?.total ?? 0
+  const pages = Math.max(1, Math.ceil(total / PER_PAGE))
+
+  // Halaman terakhir bisa jadi kosong setelah data dihapus
+  useEffect(() => {
+    if (!list.loading && list.data && page > pages)
+      q.set({ hal: String(pages) }, { keepPage: true })
+  }, [list.loading, list.data, page, pages]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const remove = async (row) => {
+    try {
+      await quizService.removeMany([row.id])
+      message.success(`Quiz “${row.name}” dihapus.`)
+      list.refetch()
+    } catch (error) {
+      message.error(errorLines(error))
+    }
+  }
+
   return (
     <Page>
       <Wrapper className="page-content">
@@ -46,16 +76,31 @@ export default function Quizzes() {
           value={type || 'semua'}
           items={[
             { key: 'semua', label: 'Semua', to: q.href({ tipe: '', hal: '' }) },
-            ...Object.entries(KIND).map(([key, label]) => ({
+            ...Object.entries(KIND_LABEL).map(([key, label]) => ({
               key,
               label,
               to: q.href({ tipe: key, hal: '' })
             }))
           ]}
         />
-        <DataToolbar placeholder={toolbar.placeholder} filters={toolbar.filters} />
-        <QuizTable rows={paged.rows} />
-        <DataPager {...paged} />
+        <DataPlacementBar depth={3} />
+        <DataToolbar
+          placeholder="Cari nama quiz"
+          filters={[
+            { key: 'jadwal', label: 'Jadwal', options: SCHEDULE_OPTIONS },
+            { key: 'status', label: 'Status', options: PUBLISH_OPTIONS }
+          ]}
+        />
+        {list.error && (
+          <ErrorNote>
+            Gagal memuat quiz: {errorText(list.error)}{' '}
+            <Button variant="outline" size="sm" onClick={list.refetch}>
+              Coba lagi
+            </Button>
+          </ErrorNote>
+        )}
+        <QuizTable rows={rows} loading={list.loading} onDelete={remove} />
+        <DataPager page={page} pages={pages} size={PER_PAGE} total={total} />
       </Wrapper>
     </Page>
   )

@@ -1,14 +1,10 @@
-import { Button as AntButton, Input } from 'antd'
+import { App, Button as AntButton } from 'antd'
 import { useState } from 'react'
 import styled from 'styled-components'
 
-import DataModal from '@/shared/admin/components/DataModal'
-import { hasCode, randomCode, setCode } from '@/shared/admin/quizCode'
-import { Button, Icon } from '@/shared/ui'
-
-const Auto = styled.span`
-  color: ${({ theme }) => theme.colors.ink2};
-`
+import { quizService } from '@/services'
+import { errorText } from '@/shared/admin/apiHelpers'
+import { Icon } from '@/shared/ui'
 
 const CodeButton = styled(AntButton)`
   &.ant-btn {
@@ -40,7 +36,7 @@ const CodeButton = styled(AntButton)`
   }
 `
 
-const NewCode = styled(AntButton)`
+const ShowButton = styled(AntButton)`
   &.ant-btn {
     height: auto;
     padding: 0;
@@ -55,110 +51,50 @@ const NewCode = styled(AntButton)`
     background-color: transparent;
     color: ${({ theme }) => theme.colors.primary};
   }
-  .new-icon {
+  .show-icon {
     width: 14px;
     height: 14px;
   }
 `
 
-const DraftRow = styled.div`
-  gap: 8px;
-  display: flex;
-  align-items: center;
-  .draft-input.ant-input {
-    border-radius: 12px;
-    height: 56px;
-    width: 100%;
-    font-size: 24px;
-    flex: 1 1 0%;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-weight: 600;
-    text-align: center;
-    color: ${({ theme }) => theme.colors.ink};
-    letter-spacing: 0.3em;
-  }
-`
-
-const DraftNote = styled.p`
-  margin-top: 8px;
-  font-size: 12px;
-  line-height: ${1 / 0.75};
-  color: ${({ theme }) => theme.colors.subtle};
-`
-
+// Kode dibuat backend saat quiz disimpan dan tidak bisa diubah. Daftar belum tentu memuatnya,
+// jadi kalau belum ada, diambil dari GET /quizzes/{id}/access-code saat diminta.
 export default function CodeCell({ quiz }) {
-  const [open, setOpen] = useState(false)
-  const [draft, setDraft] = useState('')
+  const { message } = App.useApp()
+  const [code, setCode] = useState(quiz.access_code ?? null)
+  const [loading, setLoading] = useState(false)
   const [copied, setCopied] = useState(false)
-  if (!hasCode(quiz)) return <Auto>Otomatis</Auto>
-  const code = quiz.detail.accessCode
+
+  const reveal = async () => {
+    setLoading(true)
+    try {
+      const data = await quizService.accessCode(quiz.id)
+      setCode(data?.access_code ?? null)
+    } catch (error) {
+      message.error(errorText(error))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  if (!code)
+    return (
+      <ShowButton type="text" loading={loading} onClick={reveal}>
+        <Icon name="key-round" className="show-icon" /> Lihat kode
+      </ShowButton>
+    )
   return (
-    <>
-      {code ? (
-        <CodeButton
-          type="text"
-          title="Salin kode"
-          onClick={() => {
-            navigator.clipboard?.writeText(code)
-            setCopied(true)
-            setTimeout(() => setCopied(false), 1200)
-          }}
-        >
-          {code} <Icon name="copy" className="copy-icon" />{' '}
-          {copied && <span className="copied">disalin</span>}
-        </CodeButton>
-      ) : (
-        <NewCode
-          type="text"
-          onClick={() => {
-            setDraft(randomCode())
-            setOpen(true)
-          }}
-        >
-          <Icon name="key-round" className="new-icon" /> Buat kode
-        </NewCode>
-      )}
-      <DataModal
-        open={open}
-        onClose={() => setOpen(false)}
-        size="sm"
-        title="Kode akses"
-        description={quiz.name}
-        footer={
-          <>
-            <Button variant="outline" onClick={() => setOpen(false)}>
-              Tutup
-            </Button>
-            <Button
-              disabled={draft.length !== 6}
-              onClick={() => {
-                setCode(quiz, draft)
-                setOpen(false)
-              }}
-            >
-              Simpan kode
-            </Button>
-          </>
-        }
-      >
-        <DraftRow>
-          <Input
-            value={draft}
-            onChange={(e) => setDraft(e.target.value.toUpperCase().slice(0, 6))}
-            aria-label="Kode akses"
-            className="draft-input"
-          />
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setDraft(randomCode())}
-            aria-label="Acak kode"
-          >
-            <Icon name="refresh-cw" />
-          </Button>
-        </DraftRow>
-        <DraftNote>6 huruf/angka. Bagikan ke siswa sebelum sesi dimulai.</DraftNote>
-      </DataModal>
-    </>
+    <CodeButton
+      type="text"
+      title="Salin kode"
+      onClick={() => {
+        navigator.clipboard?.writeText(code)
+        setCopied(true)
+        setTimeout(() => setCopied(false), 1200)
+      }}
+    >
+      {code} <Icon name="copy" className="copy-icon" />{' '}
+      {copied && <span className="copied">disalin</span>}
+    </CodeButton>
   )
 }

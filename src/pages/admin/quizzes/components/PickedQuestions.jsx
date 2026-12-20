@@ -4,6 +4,8 @@ import MathText from '@/components/common/MathText'
 import DataCard from '@/shared/admin/components/DataCard'
 import IconButton from '@/shared/admin/components/IconButton'
 
+import { DIFFICULTY_LABEL } from '../../questions/importQuestions'
+
 const Wrapper = styled(DataCard)`
   padding: 20px;
   .picked-head {
@@ -73,8 +75,8 @@ const Wrapper = styled(DataCard)`
   }
 `
 
-export default function PickedQuestions({ picked, setPicked, byId }) {
-  const countLevel = (l) => picked.filter((id) => byId.get(id)?.level === l).length
+export default function PickedQuestions({ picked, setPicked }) {
+  const countLevel = (l) => picked.filter((item) => item.difficulty === l).length
   const swap = (i, d) => {
     const next = [...picked]
     ;[next[i], next[i + d]] = [next[i + d], next[i]]
@@ -89,24 +91,26 @@ export default function PickedQuestions({ picked, setPicked, byId }) {
           <p className="picked-sub">{picked.length} soal · urutan diacak per siswa</p>
         </div>
         <p className="picked-levels">
-          Mudah {countLevel('Mudah')} · Sedang {countLevel('Sedang')} · Sulit {countLevel('Sulit')}
+          Mudah {countLevel('easy')} · Sedang {countLevel('medium')} · Sulit {countLevel('hard')}
         </p>
       </div>
       {picked.length === 0 && (
         <p className="picked-empty">Belum ada soal. Pilih dari bank soal di samping.</p>
       )}
       <ol className="picked-list">
-        {picked.map((id, i) => {
-          const item = byId.get(id)
+        {picked.map((item, i) => {
+          const { id } = item
           return (
             <li key={id} className="picked-item">
               <span className="picked-number">{i + 1}</span>
               <div className="picked-body">
                 <p className="picked-text">
-                  {item ? <MathText text={item.prompt} /> : `Soal #${id}`}
+                  {item.text ? <MathText text={item.text} /> : `Soal ${item.code ?? ''}`}
                 </p>
                 <p className="picked-meta">
-                  Q-{1000 + id} · {item?.bab} · {item?.level}
+                  {[item.code, item.chapter, DIFFICULTY_LABEL[item.difficulty]]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </p>
               </div>
               <IconButton
@@ -130,7 +134,7 @@ export default function PickedQuestions({ picked, setPicked, byId }) {
                 size={28}
                 ink="ink"
                 label="Hapus dari quiz"
-                onClick={() => setPicked(picked.filter((v) => v !== id))}
+                onClick={() => setPicked(picked.filter((v) => v.id !== id))}
               />
             </li>
           )

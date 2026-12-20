@@ -202,6 +202,19 @@ const usageOf = (row) => ({
   img: row.usage?.images ?? 0
 })
 
+/** Filter bank soal membaca id (bukan nama) dari URL; level yang tidak diketahui dilewati. */
+const questionsHref = (subject, field, chapter) => {
+  const params = {
+    jenjang: field.grade?.education_level?.id ?? field.grade?.education_level_id,
+    kelas: field.grade?.id ?? field.grade_id,
+    mapel: subject.id,
+    bidang: field.id,
+    bab: chapter.id
+  }
+  const entries = Object.entries(params).filter(([, v]) => v)
+  return `/admin/questions?${new URLSearchParams(entries)}`
+}
+
 function Chapters({ subject, field }) {
   return (
     <Lazy type="chapter" parentId={field.id}>
@@ -212,14 +225,7 @@ function Chapters({ subject, field }) {
               <div className="chapter-row">
                 <span className="kicker">Bab</span>
                 <span className="chapter-name">{chapter.name}</span>
-                <Link
-                  to={`/admin/questions?${new URLSearchParams({
-                    mapel: subject.name,
-                    bidang: field.name,
-                    bab: chapter.name
-                  })}`}
-                  className="chapter-link"
-                >
+                <Link to={questionsHref(subject, field, chapter)} className="chapter-link">
                   Lihat soal
                 </Link>
                 <Counts {...usageOf(chapter)} />

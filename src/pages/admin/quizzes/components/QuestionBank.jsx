@@ -1,9 +1,16 @@
 import { Button as AntButton, Dropdown, Input } from 'antd'
+import { useEffect, useState } from 'react'
 import styled from 'styled-components'
 
 import MathText from '@/components/common/MathText'
+import useFetch from '@/hooks/useFetch'
+import { questionService, quizService } from '@/services'
+import { errorText } from '@/shared/admin/apiHelpers'
 import DataCard from '@/shared/admin/components/DataCard'
 import { Button, Checkbox, Icon } from '@/shared/ui'
+
+import { DIFFICULTY_LABEL, DIFFICULTY_OPTIONS } from '../../questions/importQuestions'
+import { KIND_LABEL, toPicked } from '../constants'
 
 const Wrapper = styled(DataCard)`
   padding: 20px;
@@ -138,6 +145,13 @@ const Wrapper = styled(DataCard)`
     line-height: ${1 / 0.75};
     color: ${({ theme }) => theme.colors.subtle};
   }
+  .bank-pager {
+    gap: 8px;
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
 `
 
 // Pilihan tunggal: tombol putus-putus + menu Dropdown antd (opsi pertama = "semua")
@@ -161,24 +175,74 @@ function FilterSelect({ value, options, onChange, label, className, children }) 
   )
 }
 
+const PAGE_SIZE = 20
+
+const without = (obj) => Object.fromEntries(Object.entries(obj).filter(([, v]) => v))
+
 export default function QuestionBank({
-  available,
-  babs,
-  search,
-  setSearch,
-  bab,
-  setBab,
-  level,
-  setLevel,
+  kind,
+  placement = {},
   checked,
   setChecked,
   picked,
   setPicked
 }) {
+  const [search, setSearch] = useState('')
+  const [query, setQuery] = useState('')
+  const [level, setLevel] = useState('')
+  const [source, setSource] = useState('')
+  const [pager, setPager] = useState({ key: '', page: 1 })
+  const ready = Boolean(placement.subject_id)
+
+  useEffect(() => {
+    const id = setTimeout(() => setQuery(search.trim()), 350)
+    return () => clearTimeout(id)
+  }, [search])
+
+  // Soal yang boleh dipakai quiz ini: aktif, ditandai untuk tipenya, dan sesuai letak quiz
+  const filters = without({
+    status: 'active',
+    used_for: kind,
+    search: query,
+    difficulty: level,
+    quiz_id: source,
+    ...placement
+  })
+  const filterKey = JSON.stringify(filters)
+  // Pindah filter selalu kembali ke halaman 1
+  const page = pager.key === filterKey ? pager.page : 1
+  const goTo = (p) => setPager({ key: filterKey, page: p })
+
+  const list = useFetch(
+    () =>
+      ready
+        ? questionService.list({ ...filters, page, per_page: PAGE_SIZE })
+        : Promise.resolve({ data: [], meta: null }),
+    [filterKey, page, ready]
+  )
+  // Quiz lama sebagai sumber soal ("bundle")
+  const bundles = useFetch(
+    () =>
+      ready
+        ? quizService.bundles({ type: kind, subject_id: placement.subject_id, per_page: 100 })
+        : Promise.resolve({ data: [] }),
+    [kind, placement.subject_id, ready]
+  )
+
+  const pickedIds = new Set(picked.map((p) => p.id))
+  const rows = (list.data?.data ?? []).filter((b) => !pickedIds.has(b.id))
+  const total = list.data?.meta?.total ?? 0
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+  const sources = bundles.data?.data ?? []
+  const sourceName = sources.find((b) => b.id === source)?.name
+
+  const toggle = (b, on) =>
+    setChecked(on ? [...checked, toPicked(b)] : checked.filter((c) => c.id !== b.id))
+
   return (
     <Wrapper>
       <p className="bank-title">Bank soal</p>
-      <p className="bank-sub">Centang untuk menambahkan</p>
+      <p className="bank-sub">Centang untuk menambahkan · soal {KIND_LABEL[kind] ?? ''}</p>
       <div className="bank-search">
         <Input
           variant="borderless"
@@ -190,55 +254,82 @@ export default function QuestionBank({
       </div>
       <div className="bank-filters">
         <FilterSelect
-          value={bab}
+          value={source}
           options={[
-            { value: '', label: 'Semua bab' },
-            ...babs.map((b) => ({ value: b, label: b }))
+            { value: '', label: 'Semua soal' },
+            ...sources.map((b) => ({
+              value: b.id,
+              label: `${b.name}${b.total_questions ? ` (${b.total_questions} soal)` : ''}`
+            }))
           ]}
-          onChange={setBab}
-          label="Bab"
+          onChange={setSource}
+          label="Sumber soal"
           className="bank-bab"
         >
-          <span className="bank-value">{bab || 'Semua bab'}</span>
+          <span className="bank-value">{sourceName ? `Dari: ${sourceName}` : 'Semua soal'}</span>
           <Icon name="chevron-down" className="bank-caret" />
         </FilterSelect>
         <FilterSelect
           value={level}
-          options={[
-            { value: '', label: 'Semua level' },
-            ...['Mudah', 'Sedang', 'Sulit'].map((l) => ({ value: l, label: l }))
-          ]}
+          options={[{ value: '', label: 'Semua level' }, ...DIFFICULTY_OPTIONS]}
           onChange={setLevel}
           label="Level"
           className="bank-level"
         >
-          {level || 'Semua level'}
+          {DIFFICULTY_LABEL[level] ?? 'Semua level'}
           <Icon name="chevron-down" className="bank-caret" />
         </FilterSelect>
       </div>
       <div className="bank-list">
-        {available.slice(0, 60).map((b) => (
+        {rows.map((b) => (
           <label key={b.id} className="bank-item">
             <Checkbox
-              checked={checked.includes(b.id)}
-              onChange={(e) =>
-                setChecked(
-                  e.target.checked ? [...checked, b.id] : checked.filter((v) => v !== b.id)
-                )
-              }
+              checked={checked.some((c) => c.id === b.id)}
+              onChange={(e) => toggle(b, e.target.checked)}
             />
             <span className="bank-body">
               <span className="bank-text">
-                <MathText text={b.prompt} />
+                <MathText text={b.question} />
               </span>
               <span className="bank-meta">
-                Q-{1000 + b.id} · {b.level} · dipakai {b.used}×
+                {[
+                  b.code,
+                  DIFFICULTY_LABEL[b.difficulty],
+                  `dipakai ${(b.quizzes ?? []).length}×`
+                ].join(' · ')}
               </span>
             </span>
           </label>
         ))}
-        {available.length === 0 && <p className="bank-empty">Tidak ada soal yang cocok.</p>}
+        {!ready && <p className="bank-empty">Pilih jenjang, kelas, dan mapel di langkah 1 dulu.</p>}
+        {ready && list.loading && <p className="bank-empty">Memuat soal…</p>}
+        {ready && list.error && (
+          <p className="bank-empty">
+            Gagal memuat soal: {errorText(list.error)}{' '}
+            <Button variant="outline" size="sm" onClick={list.refetch}>
+              Coba lagi
+            </Button>
+          </p>
+        )}
+        {ready && !list.loading && !list.error && rows.length === 0 && (
+          <p className="bank-empty">
+            Tidak ada soal yang cocok. Pastikan soal ditandai “Dipakai di” {KIND_LABEL[kind]}.
+          </p>
+        )}
       </div>
+      {ready && total > PAGE_SIZE && (
+        <div className="bank-pager">
+          <Button size="sm" variant="ghost" disabled={page <= 1} onClick={() => goTo(page - 1)}>
+            <Icon name="chevron-left" /> Sebelumnya
+          </Button>
+          <span className="bank-count">
+            {page} / {pages}
+          </span>
+          <Button size="sm" variant="ghost" disabled={page >= pages} onClick={() => goTo(page + 1)}>
+            Berikutnya <Icon name="chevron-right" />
+          </Button>
+        </div>
+      )}
       <div className="bank-foot">
         <span className="bank-count">{checked.length} soal dicentang</span>
         <Button
@@ -246,7 +337,7 @@ export default function QuestionBank({
           variant="secondary"
           disabled={!checked.length}
           onClick={() => {
-            setPicked([...picked, ...checked])
+            setPicked([...picked, ...checked.filter((c) => !pickedIds.has(c.id))])
             setChecked([])
           }}
         >

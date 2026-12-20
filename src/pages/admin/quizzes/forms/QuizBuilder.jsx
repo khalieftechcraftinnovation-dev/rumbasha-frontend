@@ -1,17 +1,18 @@
-import dayjs from 'dayjs'
-import { useMemo, useState } from 'react'
+import { App } from 'antd'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
 
 import { FForm, useForm, useWatch } from '@/components/form'
+import { quizService } from '@/services'
 import ErrorNote from '@/shared/admin/components/ErrorNote'
-import { randomCode } from '@/shared/admin/quizCode'
-import * as db from '@/shared/store'
+import { clearPlacementBelow, placementIds } from '@/shared/admin/components/PlacementFields'
 import { up } from '@/styles/theme'
 
 import BuilderHeader from '../components/BuilderHeader'
 import PickedQuestions from '../components/PickedQuestions'
 import QuestionBank from '../components/QuestionBank'
+import { DEFAULT_POINTS, DURATION, fromWib, MAX_QUESTIONS, toPicked, toWib } from '../constants'
 import QuizInfoStep from './QuizInfoStep'
 import QuizScheduleStep from './QuizScheduleStep'
 
@@ -23,132 +24,136 @@ const PickStep = styled.div`
   }
 `
 
-const KIND = { daily: 'Daily Quiz', ujikom: 'Uji Kom', tryout: 'Tryout', rumath: 'RUMATH' }
+// Field yang ada di form, dan langkah tempat tiap field tampil.
+const FORM_FIELDS = ['name', 'type', 'duration_minutes', 'coin_cost', 'placement']
+const SCHEDULE_FIELDS = ['start_at', 'end_at', 'points', 'prize_coins']
+const stepOf = (root) => (SCHEDULE_FIELDS.includes(root) ? 2 : 0)
+
+const placementPayload = (placement = {}) =>
+  Object.fromEntries(Object.entries(placement).filter(([, id]) => id))
 
 export default function Builder({ record }) {
   const navigate = useNavigate()
-  const initial = record?.detail
-  const questions = db.useDb('questions')
-  const seedBank = db.useDb('bank')
-  const bank = useMemo(() => {
-    const info = new Map(seedBank.map((b) => [b.id, b]))
-    return questions.map((q) => ({
-      id: q.id,
-      prompt: q.detail?.prompt ?? q.text,
-      subject: q.mapel,
-      bab: q.bab,
-      level: q.level,
-      type: q.detail?.type,
-      drill: info.get(q.id)?.drill ?? false,
-      used: info.get(q.id)?.used ?? 0
-    }))
-  }, [questions, seedBank])
-  const byId = useMemo(() => new Map(bank.map((b) => [b.id, b])), [bank])
+  const { message } = App.useApp()
+  const [form] = useForm()
+
+  const initialValues = {
+    name: record?.name ?? '',
+    type: record?.type ?? 'uji_kom',
+    duration_minutes: record?.duration_minutes ?? DURATION.uji_kom,
+    coin_cost: record?.coin_cost ?? 0,
+    placement: placementIds(record?.placement),
+    start_at: fromWib(record?.start_at),
+    end_at: fromWib(record?.end_at),
+    points: { ...DEFAULT_POINTS, ...record?.points },
+    prize_coins: { rank_1: 0, rank_2: 0, rank_3: 0, ...record?.prize_coins }
+  }
 
   const [step, setStep] = useState(0)
-  const [form] = useForm()
-  const initialValues = {
-    title: initial?.title ?? '',
-    kind: initial?.kind ?? 'ujikom',
-    subject: initial?.subject ?? 'Matematika',
-    jenjang: initial?.jenjang ?? 'SMP',
-    grade: initial?.grade ?? 9,
-    durationMin: initial?.durationMin ?? 60,
-    coinCost: initial?.coinCost ?? 0,
-    startsAt: initial?.startsAt ? dayjs(initial.startsAt) : null,
-    endsAt: initial?.endsAt ? dayjs(initial.endsAt) : null,
-    accessCode: initial?.accessCode ?? ''
-  }
   // Seluruh nilai form, termasuk field di langkah yang sedang tidak tampil.
   const info = useWatch((v) => v, { form, preserve: true }) ?? initialValues
-  const [picked, setPicked] = useState(initial?.questionIds ?? [])
-  const [checked, setChecked] = useState([])
-  const [search, setSearch] = useState('')
-  const [bab, setBab] = useState('')
-  const [level, setLevel] = useState('')
-  const [error, setError] = useState(null)
-
-  const session = info.kind === 'ujikom' || info.kind === 'tryout'
-  const inSubject = (b) => info.subject === 'Semua' || b.subject === info.subject
-  const available = bank.filter(
-    (b) =>
-      !picked.includes(b.id) &&
-      inSubject(b) &&
-      (info.kind === 'rumath' ? b.type === 'isian' : !b.drill) &&
-      (!bab || b.bab === bab) &&
-      (!level || b.level === level) &&
-      (!search || b.prompt.toLowerCase().includes(search.toLowerCase()))
+  const [picked, setPicked] = useState(() =>
+    [...(record?.questions ?? [])].sort((a, b) => (a.no ?? 0) - (b.no ?? 0)).map(toPicked)
   )
-  const babs = [...new Set(bank.filter(inSubject).map((b) => b.bab))]
-  const canNext = step === 0 ? info.title.trim().length > 2 : step !== 1 || picked.length > 0
-  const save = (publish) => {
+  const [checked, setChecked] = useState([])
+  const [error, setError] = useState(null)
+  const [saving, setSaving] = useState(false)
+  // Error validasi backend untuk field di langkah lain, dipasang saat langkahnya tampil.
+  const [fieldErrors, setFieldErrors] = useState([])
+
+  useEffect(() => {
+    const here = fieldErrors.filter((e) => e.step === step)
+    if (here.length) form.setFields(here.map(({ name, errors }) => ({ name, errors })))
+  }, [step, fieldErrors]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const canNext =
+    step === 0
+      ? (info.name ?? '').trim().length > 2 && Boolean(info.placement?.subject_id)
+      : step !== 1 || picked.length > 0
+
+  const showErrors = ({ errors = [], message: fallback }) => {
+    const mapped = []
+    const rest = []
+    errors.forEach((e) => {
+      const path = String(e.field ?? '').split('.')
+      if (FORM_FIELDS.includes(path[0]) || SCHEDULE_FIELDS.includes(path[0]))
+        mapped.push({ name: path, errors: [e.message], step: stepOf(path[0]) })
+      else rest.push(e.message)
+    })
+    setFieldErrors(mapped)
+    if (mapped.length) setStep(Math.min(...mapped.map((e) => e.step)))
+    if (rest.length) setError(rest.join(' '))
+    else if (mapped.length) setError('Periksa kembali isian yang ditandai.')
+    else setError(fallback)
+    window.scrollTo(0, 0)
+  }
+
+  const save = async (publish) => {
+    setError(null)
+    setFieldErrors([])
     const v = form.getFieldsValue(true)
-    if (v.title.trim().length < 3) return setError('Nama quiz minimal 3 huruf.')
+    if ((v.name ?? '').trim().length < 3) return setError('Nama quiz minimal 3 huruf.')
+    if (!v.placement?.education_level_id || !v.placement?.grade_id || !v.placement?.subject_id)
+      return setError('Jenjang, kelas, dan mapel wajib diisi.')
     if (!picked.length) return setError('Pilih minimal satu soal.')
-    const iso = (d) => (d ? d.toISOString() : null)
-    if (v.startsAt && v.endsAt && !v.endsAt.isAfter(v.startsAt))
-      return setError('Jam ditutup harus setelah jam dibuka.')
-    if (publish && session && !(v.startsAt && v.endsAt))
-      return setError('Isi jam dibuka dan ditutup untuk sesi ini.')
-    if (v.accessCode && v.accessCode.length < 6) return setError('Kode akses harus 6 karakter.')
-    const code = session ? v.accessCode || (publish ? randomCode() : null) : null
-    const status = publish ? 'aktif' : 'draft'
-    const detail = {
-      ...(initial ?? { createdBy: 'Rina Sari' }),
-      ...v,
-      questionIds: picked,
-      startsAt: iso(v.startsAt),
-      endsAt: iso(v.endsAt),
-      accessCode: code,
-      status
+    if (picked.length > MAX_QUESTIONS) return setError(`Maksimal ${MAX_QUESTIONS} soal per quiz.`)
+    if (!(v.start_at && v.end_at)) return setError('Isi jam dibuka dan ditutup.')
+    if (!v.end_at.isAfter(v.start_at)) return setError('Jam ditutup harus setelah jam dibuka.')
+
+    const payload = {
+      name: v.name.trim(),
+      type: v.type,
+      status: publish ? 'published' : 'draft',
+      placement: placementPayload(v.placement),
+      start_at: toWib(v.start_at),
+      end_at: toWib(v.end_at),
+      duration_minutes: v.duration_minutes,
+      coin_cost: v.coin_cost ?? 0,
+      total_questions: picked.length,
+      question_ids: picked.map((p) => p.id),
+      points: v.points,
+      prize_coins: v.prize_coins
     }
-    const row = {
-      name: v.title.trim(),
-      type: KIND[v.kind],
-      mapel: v.subject === 'Semua' ? 'Semua mapel' : v.subject,
-      jenjang: v.jenjang,
-      count: picked.length,
-      minutes: v.durationMin,
-      code: session ? (code ?? 'Buat kode') : 'Otomatis',
-      status: publish ? 'Publish' : 'Draft',
-      detail
+
+    setSaving(true)
+    try {
+      if (record) await quizService.update(record.id, payload)
+      else await quizService.create(payload)
+      message.success(publish ? 'Quiz dipublish.' : 'Draf quiz disimpan.')
+      navigate('/admin/quizzes')
+    } catch (e) {
+      showErrors(e)
+      setSaving(false)
     }
-    if (record) db.update('quizzes', record.id, row)
-    else {
-      const created = db.insert('quizzes', row)
-      db.update('quizzes', created.id, { detail: { ...detail, id: created.id } })
-    }
-    navigate('/admin/quizzes')
     return null
   }
 
   return (
-    <FForm form={form} initialValues={initialValues} component={false}>
+    <FForm
+      form={form}
+      initialValues={initialValues}
+      component={false}
+      onValuesChange={(changed) => clearPlacementBelow(form, changed)}
+    >
       <BuilderHeader
         step={step}
         setStep={setStep}
         canNext={canNext}
-        session={session}
         picked={picked}
-        title={info.title}
+        title={info.name}
+        saving={saving}
         save={save}
       />
       {error && <ErrorNote>{error}</ErrorNote>}
 
-      {step === 0 && <QuizInfoStep form={form} info={info} setBab={setBab} />}
+      {step === 0 && <QuizInfoStep form={form} />}
 
       {step === 1 && (
         <PickStep>
-          <PickedQuestions picked={picked} setPicked={setPicked} byId={byId} />
+          <PickedQuestions picked={picked} setPicked={setPicked} />
           <QuestionBank
-            available={available}
-            babs={babs}
-            search={search}
-            setSearch={setSearch}
-            bab={bab}
-            setBab={setBab}
-            level={level}
-            setLevel={setLevel}
+            kind={info.type}
+            placement={info.placement}
             checked={checked}
             setChecked={setChecked}
             picked={picked}
@@ -157,7 +162,7 @@ export default function Builder({ record }) {
         </PickStep>
       )}
 
-      {step === 2 && <QuizScheduleStep form={form} info={info} session={session} picked={picked} />}
+      {step === 2 && <QuizScheduleStep info={info} picked={picked} />}
     </FForm>
   )
 }
