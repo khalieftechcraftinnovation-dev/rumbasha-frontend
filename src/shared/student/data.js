@@ -2,6 +2,7 @@
 // jadi perubahan admin langsung terlihat oleh siswa.
 import '@/shared/admin/data'
 
+import { WA_URL } from '@/content/common'
 import { CURRICULUM } from '@/shared/curriculum'
 import raw from '@/shared/data/student.json'
 import * as db from '@/shared/store'
@@ -22,9 +23,8 @@ export const PERIODS = [
   { key: 'tahunan', label: 'Tahunan −20%', months: 12, discount: 0.2 }
 ]
 
-export const TUTOR_URL =
-  'https://wa.me/6281234567890?text=Halo%20kak%20tutor%2C%20saya%20mau%20tanya%20soal'
-export const ADMIN_URL = 'https://wa.me/6281234567890?text=Halo%20admin%20Rumbasha'
+export const TUTOR_URL = `${WA_URL}?text=Halo%20kak%20tutor%2C%20saya%20mau%20tanya%20soal`
+export const ADMIN_URL = `${WA_URL}?text=Halo%20admin%20Rumbasha`
 
 /* ---------- Format ---------- */
 

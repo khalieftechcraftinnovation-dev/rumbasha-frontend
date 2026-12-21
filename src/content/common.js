@@ -1,6 +1,7 @@
 // Konten bersama (navigasi, footer, FAQ, kontak). Teks { id, en } — id = teks asli situs.
 
-export const WA_NUMBER = import.meta.env.VITE_WHATSAPP_NUMBER || '6281234567890'
+// Tanpa cadangan: nomor yang lupa diisi lebih baik terlihat rusak daripada diam-diam salah nomor
+export const WA_NUMBER = import.meta.env.VITE_WHATSAPP_NUMBER ?? ''
 export const WA_URL = `https://wa.me/${WA_NUMBER}`
 
 export const NAV_ITEMS = [
