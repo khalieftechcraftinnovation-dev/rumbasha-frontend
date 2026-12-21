@@ -21,7 +21,9 @@ export function useGradeOptions(levelId) {
     return { levelId, rows }
   }, [levelId])
   // Kelas dari jenjang sebelumnya (data lama selama memuat) tidak boleh tampil
-  return { options: toOptions(data?.levelId === levelId ? data.rows : null), loading, error }
+  // (cek `data` dulu: saat jenjang belum dipilih, undefined === undefined)
+  const fresh = data && data.levelId === levelId
+  return { options: toOptions(fresh ? data.rows : null), loading, error }
 }
 
 /** Kelas dari semua jenjang, untuk filter daftar. */
