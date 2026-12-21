@@ -15,12 +15,15 @@ Font (Inter + Inter Tight), gambar, logo, dan ilustrasi asli di-host sendiri di 
 
 ```bash
 npm install
-cp .env.example .env      # opsional
-npm run dev               # http://localhost:5173
+cp .env.example .env.local          # dev
+npm run dev                         # http://localhost:5173
+cp .env.example .env.production     # build produksi, sesuaikan isinya
 npm run build && npm run preview
 ```
 
-Tanpa `VITE_API_BASE_URL`, request axios (lead, login, dashboard) dilayani **mock adapter** lokal (`src/services/mock`).
+File `.env*` tidak di-commit kecuali `.env.example`, jadi `.env.production` harus dibuat di mesin
+yang menjalankan build. Tanpa `VITE_API_BASE_URL`, request axios (lead, login, dashboard) dilayani
+**mock adapter** lokal (`src/services/mock`).
 Data area admin & siswa belum lewat API: disimpan di browser (lihat "Area admin & siswa").
 
 **Akun demo** (sama seperti di halaman login asli)
@@ -119,4 +122,5 @@ Folder hanya dibuat bila ada isinya. Route admin dan siswa ada di `src/routes/ad
 - **Animasi**: framer-motion tidak ada di package.json. Semua efek (fade-in saat scroll, spring, parallax, carousel, count-up, accordion) dibuat ulang di `src/components/motion` dengan durasi dan easing yang sama.
 - **Quiz trial**: di situs asli, penyimpanan data dan penilaian dilakukan server action. Di sini keduanya berjalan di browser (`src/services/quiz.js`), dan data calon murid dikirim ke `POST /leads`. Kunci jawaban, gambar, dan tabel soal diambil dari data panel admin asli.
 - **Nomor WhatsApp** diatur lewat `VITE_WHATSAPP_NUMBER`.
-- **Deploy Vercel**: `vercel.json` sudah berisi rewrite SPA.
+- **Deploy**: `dist/` dilayani nginx. Server perlu fallback SPA ke `index.html` serta proxy
+  `/api/v1` dan `/storage` ke backend, sama seperti proxy dev di `vite.config.js`.

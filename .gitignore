@@ -1,6 +1,7 @@
 node_modules
 dist
-.env
-.env.local
+# Env berisi nilai per mesin/lingkungan: hanya contohnya yang di-commit
+.env*
+!.env.example
 .DS_Store
 *.log
