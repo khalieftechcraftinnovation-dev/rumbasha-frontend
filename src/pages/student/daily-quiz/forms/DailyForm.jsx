@@ -239,7 +239,11 @@ export default function DailyForm({ quota }) {
   const named = (options, name) => options.find((o) => o.label === name)?.value
   const subjectId =
     pick.subject_id ?? named(subjects.options, params.get('mapel')) ?? subjects.options[0]?.value
-  const fields = useLevel('subject_field', { subject_id: subjectId }, Boolean(subjectId))
+  const fields = useLevel(
+    'subject_field',
+    { subject_id: subjectId, grade_id: gradeId },
+    Boolean(subjectId)
+  )
   const fieldId =
     pick.subject_field_id ?? named(fields.options, params.get('bidang')) ?? fields.options[0]?.value
   const chapters = useLevel('chapter', { subject_field_id: fieldId }, Boolean(fieldId))

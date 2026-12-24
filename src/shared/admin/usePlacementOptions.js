@@ -39,7 +39,7 @@ export default function usePlacementOptions(p = {}) {
     ),
     subject_field_id: useLevel(
       'subject_field',
-      { subject_id: p.subject_id },
+      { subject_id: p.subject_id, grade_id: p.grade_id },
       Boolean(p.subject_id)
     ),
     chapter_id: useLevel(
