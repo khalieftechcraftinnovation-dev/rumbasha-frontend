@@ -1,7 +1,7 @@
 import '@/shared/admin/data'
 
-import { Suspense, useEffect, useState } from 'react'
-import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Suspense, useEffect } from 'react'
+import { Outlet, useLocation } from 'react-router-dom'
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 
@@ -9,7 +9,7 @@ import ErrorBoundary from '@/components/common/ErrorBoundary'
 import PageLoader from '@/components/common/PageLoader'
 import { useAuth } from '@/context/AuthContext'
 import UserMenu from '@/layouts/UserMenu'
-import { useDb } from '@/shared/store'
+import { usePendingTasks } from '@/shared/admin/tasks'
 import { cx, Icon, Logo } from '@/shared/ui'
 import { transition } from '@/styles/mixins'
 import { hover, up } from '@/styles/theme'
@@ -166,45 +166,6 @@ const Topbar = styled.header`
     line-height: ${1 / 0.75};
     color: ${({ theme }) => theme.colors.subtle};
   }
-  .top-search {
-    margin-left: auto;
-    max-width: 380px;
-    width: 100%;
-    /* Disembunyikan sementara; tampilkan lagi dengan display: block di up.md */
-    display: none;
-    position: relative;
-    ${up.lg} {
-      margin-left: 40px;
-    }
-  }
-  .top-search-icon {
-    width: 18px;
-    height: 18px;
-    left: 16px;
-    top: 50%;
-    position: absolute;
-    color: ${({ theme }) => theme.colors.subtle};
-    translate: 0 calc(50% * -1);
-  }
-  .top-search-input {
-    border-radius: 22px;
-    padding-left: 44px;
-    padding-right: 16px;
-    height: 44px;
-    width: 100%;
-    font-size: 14px;
-    line-height: ${1.25 / 0.875};
-    background-color: ${({ theme }) => theme.colors.surface};
-    outline-style: none;
-    color: ${({ theme }) => theme.colors.ink};
-    &:focus {
-      box-shadow: 0 0 0 2px
-        color-mix(in oklab, ${({ theme }) => theme.colors.primary} 25%, transparent);
-    }
-    &::placeholder {
-      color: ${({ theme }) => theme.colors.subtle};
-    }
-  }
   .top-actions {
     gap: 16px;
     margin-left: auto;
@@ -319,12 +280,10 @@ function currentTitle(path) {
 
 export default function AdminLayout() {
   const { pathname } = useLocation()
-  const navigate = useNavigate()
   const { user } = useAuth()
-  const tasks = useDb('tasks')
-  const [search, setSearch] = useState('')
+  const pendingTasks = usePendingTasks()
   const { title, group } = currentTitle(pathname)
-  const open = tasks.some((t) => t.mine && !t.done)
+  const open = pendingTasks > 0
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -374,21 +333,6 @@ export default function AdminLayout() {
               <p className="top-group">{group}</p>
             </div>
           </div>
-          <form
-            className="top-search"
-            onSubmit={(e) => {
-              e.preventDefault()
-              navigate(`/admin/search?q=${encodeURIComponent(search)}`)
-            }}
-          >
-            <Icon name="search" className="top-search-icon" />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari user, soal, materi, atau quiz…"
-              className="top-search-input"
-            />
-          </form>
           <div className="top-actions">
             <Link to="/admin/tasks" aria-label="Task" className="top-bell">
               <Icon name="bell" className="top-bell-icon" />

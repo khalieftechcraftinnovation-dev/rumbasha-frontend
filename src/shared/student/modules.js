@@ -69,8 +69,21 @@ function saveBlob(blob, name) {
   setTimeout(() => URL.revokeObjectURL(url), 10000)
 }
 
-/** Unduh PDF modul ke perangkat. */
+/**
+ * Unduh PDF modul ke perangkat, dengan logo Rumbasha di setiap halaman. Bila PDF tidak bisa
+ * diberi logo (mis. terkunci kata sandi), berkas asli tetap diunduh dan hasilnya { stamped: false }.
+ */
 export async function downloadModule(m) {
   const blob = await studentModuleService.file(m.id)
-  saveBlob(blob, `${m.title || 'modul'}.pdf`)
+  let out = blob
+  let stamped = true
+  try {
+    // pdf-lib ikut dimuat hanya saat ada yang mengunduh
+    const { stampWatermark } = await import('./watermark')
+    out = await stampWatermark(blob)
+  } catch {
+    stamped = false
+  }
+  saveBlob(out, `${m.title || 'modul'}.pdf`)
+  return { stamped }
 }

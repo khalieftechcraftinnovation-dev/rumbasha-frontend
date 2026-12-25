@@ -1,74 +1,84 @@
 import styled from 'styled-components'
 
 import DataStatus from '@/shared/admin/components/DataStatus'
-import DataTag from '@/shared/admin/components/DataTag'
-import * as db from '@/shared/store'
-import { Avatar, Checkbox, cx } from '@/shared/ui'
+import { taskTime } from '@/shared/admin/tasks'
+import { Checkbox, cx } from '@/shared/ui'
 
-const TaskTitle = styled.p`
+const TaskText = styled.p`
+  max-width: 560px;
   font-weight: 600;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
   &.is-done {
     text-decoration-line: line-through;
     color: ${({ theme }) => theme.colors.subtle};
   }
 `
 
-const Assignee = styled.span`
-  gap: 8px;
-  display: flex;
-  align-items: center;
-  .assignee-avatar {
-    width: 28px;
-    height: 28px;
+const Who = styled.span`
+  display: block;
+  .who-name {
+    display: block;
+    font-weight: 600;
+  }
+  .who-time {
+    display: block;
+    font-size: 12px;
+    line-height: ${1 / 0.75};
+    color: ${({ theme }) => theme.colors.subtle};
   }
 `
 
-const FromText = styled.span`
-  display: block;
-  font-size: 12px;
-  line-height: ${1 / 0.75};
-  text-align: right;
-  color: ${({ theme }) => theme.colors.subtle};
-`
+const Person = ({ name, at }) =>
+  name || at ? (
+    <Who>
+      <span className="who-name">{name || '–'}</span>
+      <span className="who-time">{taskTime(at)}</span>
+    </Who>
+  ) : (
+    '–'
+  )
 
-const PRIORITY = { Tinggi: 'danger', Sedang: 'warning', Rendah: 'muted' }
-
-export default function taskColumns() {
+// Hanya Admin yang mengubah status; Super Admin membuat dan memantau (FR-TSK-004)
+export default function taskColumns({ canToggle, busyId, onToggle }) {
   return [
-    {
-      title: 'Selesai',
-      width: 40,
-      render: (_, t) => (
-        <Checkbox
-          aria-label="Tandai selesai"
-          checked={t.done}
-          onChange={(e) => db.update('tasks', t.id, { done: e.target.checked })}
-        />
-      )
-    },
+    ...(canToggle
+      ? [
+          {
+            title: 'Selesai',
+            width: 40,
+            render: (_, t) => (
+              <Checkbox
+                aria-label={t.done ? 'Tandai belum selesai' : 'Tandai selesai'}
+                checked={t.done}
+                disabled={busyId === t.id}
+                onChange={(e) => onToggle(t, e.target.checked)}
+              />
+            )
+          }
+        ]
+      : []),
     {
       title: 'Task',
-      render: (_, t) => <TaskTitle className={cx(t.done && 'is-done')}>{t.title}</TaskTitle>
+      render: (_, t) => <TaskText className={cx(t.done && 'is-done')}>{t.text}</TaskText>
     },
-    { title: 'Kategori', render: (_, t) => <DataTag>{t.category}</DataTag> },
     {
-      title: 'Untuk',
+      title: 'Status',
       render: (_, t) => (
-        <Assignee>
-          <Avatar n={t.avatar} className="assignee-avatar" />
-          {t.assignee}
-        </Assignee>
+        <DataStatus tone={t.done ? 'success' : 'warning'}>
+          {t.done ? 'Selesai' : 'Menunggu'}
+        </DataStatus>
       )
     },
-    { title: 'Tenggat', className: 'col-muted', render: (_, t) => t.due },
+    { title: 'Dibuat oleh', render: (_, t) => <Person name={t.createdBy} at={t.createdAt} /> },
     {
-      title: 'Prioritas',
-      render: (_, t) => <DataStatus tone={PRIORITY[t.priority] ?? 'muted'}>{t.priority}</DataStatus>
-    },
-    {
-      title: 'Aksi',
-      align: 'right',
-      render: (_, t) => <FromText>dari {t.from}</FromText>
+      title: 'Status diubah',
+      render: (_, t) =>
+        t.changedAt && t.changedAt !== t.createdAt ? (
+          <Person name={t.changedBy} at={t.changedAt} />
+        ) : (
+          '–'
+        )
     }
   ]
 }

@@ -48,11 +48,23 @@ export function validateQuestion(row) {
   if (REQUIRED_PLACEMENT.some((k) => !row.placement?.[k]))
     errors.push('Penempatan (jenjang sampai bidang studi dan bab) belum lengkap')
 
+  if (row.table && !row.table.rows?.length)
+    errors.push('Tabel perlu minimal satu baris isi di bawah judul')
+
   if (row.type !== 'free_text') {
     if (options.length < minOptions(row.type))
       errors.push(`Minimal ${minOptions(row.type)} opsi jawaban`)
-    if (options.some((o) => !filled(o.content))) errors.push('Ada opsi jawaban yang kosong')
+    // Opsi boleh berisi teks, gambar, atau keduanya
+    if (options.some((o) => !filled(o.content) && !o.image_id))
+      errors.push('Ada opsi jawaban yang kosong (isi teks atau pilih gambar)')
   }
+  if (
+    row.type === 'true_false' &&
+    options.some(
+      (o) => typeof answer.correct_keys?.find((c) => c.key === o.key)?.correct !== 'boolean'
+    )
+  )
+    errors.push('Pilih Benar atau Salah untuk setiap pernyataan')
   const keys = options.map((o) => o.key)
   if (row.type === 'single_choice' && !keys.includes(answer.correct_key))
     errors.push('Kunci jawaban belum dipilih')
@@ -66,6 +78,58 @@ export function validateQuestion(row) {
   return errors
 }
 
+/** Tabel backend { headers, rows } -> nilai kolom tabel { header, rows } (baris judul ikut jadi baris pertama). */
+function tableToValue(table) {
+  const body = table?.rows ?? []
+  const head = table?.headers?.length ? [table.headers] : []
+  const rows = [...head, ...body].map((r) => (r ?? []).map((c) => String(c ?? '')))
+  if (!rows.length) return null
+  const cols = Math.max(1, ...rows.map((r) => r.length))
+  return {
+    header: head.length > 0,
+    rows: rows.map((r) => Array.from({ length: cols }, (_, i) => r[i] ?? ''))
+  }
+}
+
+/** Nilai kolom tabel -> tabel backend; tabel yang semua selnya kosong dianggap tidak ada. */
+function valueToTable(value) {
+  const rows = (value?.rows ?? []).map((r) => r.map((c) => String(c ?? '')))
+  if (!rows.some((r) => r.some((c) => c.trim()))) return null
+  const filled = (r) => r.some((c) => c.trim())
+  // Baris isi yang kosong semua tidak dikirim
+  return value.header
+    ? { headers: rows[0], rows: rows.slice(1).filter(filled) }
+    : { rows: rows.filter(filled) }
+}
+
+/** Bagian soal yang urutan tampilnya bisa diatur (nilai `display_order` di backend). */
+export const PARTS = ['question', 'formula', 'image', 'table']
+export const PART_LABEL = {
+  question: 'Pertanyaan',
+  formula: 'Rumus',
+  image: 'Gambar',
+  table: 'Tabel'
+}
+
+/** Bagian yang terisi pada nilai form: pertanyaan selalu ada, sisanya hanya bila diisi. */
+export function presentParts(values) {
+  return {
+    question: true,
+    formula: Boolean(String(values.formula ?? '').trim()),
+    image: Boolean(values.image_id || String(values.image_url ?? '').trim()),
+    table: Boolean(valueToTable(values.table))
+  }
+}
+
+/**
+ * Urutan tampil yang berlaku: urutan tersimpan dulu (hanya bagian yang terisi), lalu bagian terisi
+ * lainnya menurut urutan baku. Hasilnya persis bagian yang terisi, tanpa duplikat.
+ */
+export function effectiveOrder(saved, present) {
+  const known = (Array.isArray(saved) ? saved : []).filter((k) => PARTS.includes(k) && present[k])
+  return [...new Set([...known, ...PARTS.filter((k) => present[k])])]
+}
+
 /** Baris -> nilai awal form. Opsi dikunci menurut urutan (A, B, C…), kunci jawaban disimpan sebagai indeks. */
 export function rowToValues(row) {
   const answer = row.answer ?? {}
@@ -77,8 +141,10 @@ export function rowToValues(row) {
     formula: row.formula ?? '',
     image_url: row.image_url ?? '',
     image_id: row.image_id ?? null,
+    display_order: row.display_order ?? [],
     // Hanya untuk tampilan: gambar dari Image Library yang sedang terpasang
     image_preview: row._image ?? null,
+    table: tableToValue(row.table),
     explanation: row.explanation ?? '',
     difficulty: row.difficulty,
     used_for: row.used_for ?? [],
@@ -86,8 +152,11 @@ export function rowToValues(row) {
     placement: Object.fromEntries(PLACEMENT.map((k) => [k, row.placement?.[k] ?? undefined])),
     options: source.map((o) => ({
       content: o.content ?? '',
-      image_id: o.image_id ?? null,
-      correct: Boolean(flags[o.key])
+      image_id: o.image_id ?? o.image?.id ?? null,
+      // Hanya untuk tampilan: gambar Image Library yang terpasang di opsi ini
+      image_preview: o.image ?? null,
+      // Benar/Salah: kunci yang belum ada dibiarkan kosong supaya admin wajib memilihnya
+      correct: row.type === 'true_false' ? flags[o.key] : Boolean(flags[o.key])
     })),
     correct_index: indexOf(answer.correct_key) >= 0 ? indexOf(answer.correct_key) : undefined,
     correct_indexes:
@@ -127,9 +196,10 @@ export function toRow(row, values) {
   } else if (row.type === 'true_false') {
     answer = {
       options,
+      // Kunci yang belum dipilih ditolak validateQuestion sebelum dikirim
       correct_keys: (values.options ?? []).map((o, i) => ({
         key: KEYS[i],
-        correct: Boolean(o.correct)
+        correct: typeof o.correct === 'boolean' ? o.correct : null
       }))
     }
   } else {
@@ -159,7 +229,23 @@ export function toRow(row, values) {
   }
   if (url) next.image_url = url
   else delete next.image_url
+  // Tabel dipegang form; tanpa kunci `table` di values, tabel lama dibiarkan
+  if ('table' in values) {
+    const table = valueToTable(values.table)
+    if (table) next.table = table
+    else delete next.table
+  }
   delete next._image
+  // Urutan tampil: pilihan admin di form (atau bawaan baris), dirapikan ke bagian yang terisi saja
+  next.display_order = effectiveOrder(
+    values.display_order ?? row.display_order,
+    presentParts({
+      formula: next.formula,
+      image_id: next.image_id,
+      image_url: next.image_url,
+      table: 'table' in values ? values.table : tableToValue(next.table)
+    })
+  )
   return next
 }
 
@@ -172,6 +258,9 @@ export function formField(field) {
       formula: 'formula',
       image_url: 'image_url',
       explanation: 'explanation',
+      table: 'table',
+      'table.headers': 'table',
+      'table.rows': 'table',
       difficulty: 'difficulty',
       used_for: 'used_for',
       status: 'active',
@@ -196,10 +285,8 @@ export function blankRow(type) {
   else if (type === 'true_false')
     answer = {
       options: options(2),
-      correct_keys: [
-        { key: 'A', correct: true },
-        { key: 'B', correct: false }
-      ]
+      // Kunci dikosongkan: admin wajib memilih Benar atau Salah untuk tiap pernyataan
+      correct_keys: []
     }
   else answer = { input_type: 'number', accepted_answers: [], tolerance: 0 }
   return {

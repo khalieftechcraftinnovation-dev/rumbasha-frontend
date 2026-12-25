@@ -183,7 +183,7 @@ export default function ModuleReader() {
             <Icon name="download" /> Unduh PDF
           </Button>
         </div>
-        <Viewer key={material.id} url={url} title={title} />
+        <Viewer key={material.id} url={url} title={title} startPage={params.get('hal')} />
         <div className="cta">
           <Rumbi pose="mikir" className="cta-rumbi" />
           <div>

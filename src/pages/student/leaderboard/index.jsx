@@ -335,6 +335,7 @@ export default function Leaderboard() {
         )}
         <Segment
           className="board-tabs"
+          flush
           size="lg"
           value={board}
           items={[

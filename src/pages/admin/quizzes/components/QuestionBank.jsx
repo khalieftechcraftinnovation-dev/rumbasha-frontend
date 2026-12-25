@@ -17,6 +17,14 @@ const Wrapper = styled(DataCard)`
   max-height: 640px;
   display: flex;
   flex-direction: column;
+  /* Anak langsung ada di .ant-card-body, jadi body yang harus jadi kolom flex
+     supaya .bank-list terbatas tingginya dan bisa di-scroll di dalam kartu. */
+  & > .ant-card-body {
+    min-height: 0;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+  }
   .bank-title {
     font-weight: 600;
     color: ${({ theme }) => theme.colors.ink};

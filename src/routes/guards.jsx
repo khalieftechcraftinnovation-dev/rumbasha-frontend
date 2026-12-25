@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 
 import { useAuth } from '@/context/AuthContext'
@@ -9,10 +10,17 @@ import { homeFor, safeNext } from './home'
  * tamu diarahkan ke /login?next=<path asal>.
  */
 export function ProtectedRoute({ roles }) {
-  const { isAuthenticated, user } = useAuth()
+  const { isAuthenticated, user, signedOut, clearSignedOut } = useAuth()
   const location = useLocation()
 
+  // Flag logout cukup berlaku untuk satu pengalihan ke /login
+  useEffect(() => {
+    if (signedOut && !isAuthenticated) clearSignedOut()
+  }, [signedOut, isAuthenticated, clearSignedOut])
+
   if (!isAuthenticated) {
+    // Setelah logout manual tidak ada ?next=: yang login berikutnya bisa saja beda peran
+    if (signedOut) return <Navigate to="/login" replace />
     const next = encodeURIComponent(location.pathname + location.search)
     return <Navigate to={`/login?next=${next}`} replace />
   }
@@ -26,6 +34,9 @@ export function GuestRoute() {
   const { search } = useLocation()
   if (!isAuthenticated) return <Outlet />
   return (
-    <Navigate to={safeNext(new URLSearchParams(search).get('next')) ?? homeFor(user)} replace />
+    <Navigate
+      to={safeNext(new URLSearchParams(search).get('next'), user) ?? homeFor(user)}
+      replace
+    />
   )
 }

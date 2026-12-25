@@ -30,6 +30,7 @@ const Wrapper = styled.div`
  * prepare(rows) -> ctx (opsional, mis. username ganda); problemsOf(row, ctx) -> [pesan].
  * renderForm({ row, serverErrors, onChange }); toRow(row, values) -> baris baru.
  * save(rows) -> Promise: baris sudah tanpa kunci lokal.
+ * bare: hasil renderForm sudah membawa kartunya sendiri (mis. form + pratinjau), jadi tidak dibungkus DataCard.
  */
 export default function ImportPreview({
   title,
@@ -43,6 +44,7 @@ export default function ImportPreview({
   rowName,
   toRow,
   renderForm,
+  bare = false,
   save
 }) {
   const navigate = useNavigate()
@@ -111,6 +113,15 @@ export default function ImportPreview({
     })
 
   const rowProblems = problems(row)
+  const form = (
+    <Fragment key={`${row._key}-${tick}`}>
+      {renderForm({
+        row,
+        serverErrors: serverErrors[row._key] ?? [],
+        onChange: (values) => change(row._key, values)
+      })}
+    </Fragment>
+  )
 
   return (
     <Page>
@@ -137,15 +148,7 @@ export default function ImportPreview({
             {rowProblems.length > 0 && <ErrorNote>{rowProblems.join(' · ')}</ErrorNote>}
           </div>
         )}
-        <DataCard className="form-card">
-          <Fragment key={`${row._key}-${tick}`}>
-            {renderForm({
-              row,
-              serverErrors: serverErrors[row._key] ?? [],
-              onChange: (values) => change(row._key, values)
-            })}
-          </Fragment>
-        </DataCard>
+        {bare ? form : <DataCard className="form-card">{form}</DataCard>}
       </Wrapper>
     </Page>
   )

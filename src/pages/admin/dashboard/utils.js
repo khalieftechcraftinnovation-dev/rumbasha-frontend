@@ -1,25 +1,37 @@
-export const PRIORITY = {
-  Tinggi: 'is-high',
-  Sedang: 'is-medium',
-  Rendah: 'is-low'
+/** Ambil nilai pertama yang ada dari beberapa kemungkinan path ("a.b.c"). */
+export function pick(obj, ...paths) {
+  for (const path of paths) {
+    const value = path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), obj)
+    if (value !== undefined && value !== null) return value
+  }
+  return undefined
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
-
-export function dueText(due) {
-  const [d, m, y] = due.split(' ')
-  const date = new Date(+y, MONTHS.indexOf(m), +d)
-  const days = Math.floor((new Date().setHours(0, 0, 0, 0) - date) / 864e5)
-  return days > 0 ? `lewat ${days} hari` : days === 0 ? 'hari ini' : `${-days} hari lagi`
+/**
+ * Response daily-quiz-trend -> props LineChart { labels, max, series: [{ name, values }] }.
+ * Menerima { labels, series } langsung atau daftar bucket { label|date, sd, smp }.
+ */
+export function toChart(data) {
+  if (!data) return null
+  if (Array.isArray(data.labels) && Array.isArray(data.series)) return { max: 100, ...data }
+  const buckets = Array.isArray(data) ? data : (data.buckets ?? data.points ?? data.data)
+  if (!Array.isArray(buckets) || !buckets.length) return null
+  const value = (b, name) => {
+    const v = pick(
+      b,
+      name.toLowerCase(),
+      name,
+      `${name.toLowerCase()}_average`,
+      `${name.toLowerCase()}_avg`
+    )
+    return v == null ? null : Number(v)
+  }
+  return {
+    max: 100,
+    labels: buckets.map((b) => String(b.label ?? b.date ?? b.week ?? b.period ?? '')),
+    series: ['SD', 'SMP'].map((name) => ({ name, values: buckets.map((b) => value(b, name)) }))
+  }
 }
-
-export const ACTIVITIES = [
-  ['memperbarui task #2', '17 Nov'],
-  ['memperbarui task #1', '17 Nov'],
-  ['memperbarui task #4', '17 Nov'],
-  ['memperbarui task #2', '17 Nov'],
-  ['memperbarui task #1', '15 Nov']
-]
 
 export const greeting = () => {
   const h = new Date().getHours()

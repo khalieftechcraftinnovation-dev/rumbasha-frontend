@@ -19,13 +19,17 @@ const LEVELS = [
 export const placementParams = (q) =>
   Object.fromEntries(LEVELS.map((lv, i) => [PLACEMENT[i], q.get(lv.key) || undefined]))
 
-export default function DataPlacementBar({ depth = LEVELS.length }) {
+/** Mulai dari mapel tanpa jenjang/kelas: sesuai data gambar di backend. */
+const IMAGE_START = 2
+
+export default function DataPlacementBar({ depth = LEVELS.length, imageLevels = false }) {
   const q = useQuery()
-  const { levels } = usePlacementOptions(placementParams(q))
-  const shown = LEVELS.slice(0, depth).map((lv, i) => ({
+  const from = imageLevels ? IMAGE_START : 0
+  const { levels } = usePlacementOptions(placementParams(q), { withGrade: !imageLevels })
+  const shown = LEVELS.map((lv, i) => ({
     ...lv,
     options: levels[PLACEMENT[i]].options,
-    enabled: i === 0 || Boolean(q.get(LEVELS[i - 1].key))
-  }))
+    enabled: i === from || Boolean(q.get(LEVELS[i - 1]?.key))
+  })).slice(from, depth)
   return <HierarchyChips levels={shown} />
 }

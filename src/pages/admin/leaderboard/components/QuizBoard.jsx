@@ -12,6 +12,7 @@ import { downloadCsv } from '@/shared/admin/common'
 import DataPager from '@/shared/admin/components/DataPager'
 import DataTable from '@/shared/admin/components/DataTable'
 import ErrorNote from '@/shared/admin/components/ErrorNote'
+import { usePageSize } from '@/shared/admin/pageSize'
 import { Button, Icon, useQuery } from '@/shared/ui'
 
 import { fromWib } from '../../quizzes/constants'
@@ -20,7 +21,7 @@ import { QUIZ_EXPORT_HEAD, quizColumns, quizExportRow } from '../tables/QuizColu
 import { BOARDS, rupiahCoin } from '../utils'
 import BoardHead from './BoardHead'
 
-const PER_PAGE = 15
+const PER_PAGE = 10
 const QUIZ_LIMIT = 50
 const API_TYPE = { ujikom: 'uji_kom', tryout: 'tryout' }
 
@@ -54,6 +55,7 @@ export default function QuizBoard({ board }) {
   const label = BOARDS.find(([k]) => k === board)[1]
   const type = API_TYPE[board]
   const page = Math.max(1, Number(q.get('hal')) || 1)
+  const size = usePageSize(PER_PAGE)
   const picked = q.get('quiz')
 
   const [term, setTerm] = useState('')
@@ -82,16 +84,14 @@ export default function QuizBoard({ board }) {
 
   const ranking = useFetch(
     () =>
-      quizId
-        ? leaderboardService.quiz(quizId, { page, per_page: PER_PAGE })
-        : Promise.resolve(null),
-    [quizId, page]
+      quizId ? leaderboardService.quiz(quizId, { page, per_page: size }) : Promise.resolve(null),
+    [quizId, page, size]
   )
   // Data berbentuk { quiz, entries }; quiz memuat hadiah juara dan status pembagiannya
   const quiz = ranking.data?.data?.quiz
   const entries = ranking.data?.data?.entries ?? []
   const total = ranking.data?.meta?.total ?? 0
-  const pages = Math.max(1, Math.ceil(total / PER_PAGE))
+  const pages = Math.max(1, Math.ceil(total / size))
   const coins = quiz?.prize_coins
   const distributed = quiz?.prizes_distributed_at
 
@@ -189,7 +189,7 @@ export default function QuizBoard({ board }) {
           <DataPager
             page={page}
             pages={pages}
-            size={PER_PAGE}
+            size={size}
             total={total}
             note={`${total} peserta`}
           />

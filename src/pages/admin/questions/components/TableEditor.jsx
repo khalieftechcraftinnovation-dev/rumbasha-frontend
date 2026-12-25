@@ -88,6 +88,7 @@ export default function TableEditor({ block, onChange }) {
         <Button
           size="sm"
           variant="ghost"
+          disabled={rows.length >= 50}
           onClick={() => onChange({ ...block, rows: [...rows, Array(cols).fill('')] })}
         >
           <Icon name="plus" /> Baris

@@ -1,22 +1,13 @@
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 
-import { mapelStyle } from '@/shared/curriculum'
+import { useDownload } from '@/pages/student/modules/utils'
 import { useDb } from '@/shared/store'
-import { markDownloaded } from '@/shared/student/actions'
-import {
-  babGroups,
-  dayLabel,
-  daysUntil,
-  num,
-  recentModules,
-  STATIC,
-  useMaterials
-} from '@/shared/student/data'
-import { printMaterial } from '@/shared/student/print'
+import { dayLabel, daysUntil, num, recentModules, useMaterials } from '@/shared/student/data'
+import { useUnreadCount } from '@/shared/student/notifications'
 import { useStudent } from '@/shared/student/profile'
 import { Bar, Cover, TutorCard } from '@/shared/student/ui'
-import { Avatar, Button, ColorIcon, cx, Icon, Logo, Rumbi, SectionHead } from '@/shared/ui'
+import { Avatar, Button, ColorIcon, cx, Icon, Logo, SectionHead } from '@/shared/ui'
 import { Card } from '@/shared/ui'
 import { transition } from '@/styles/mixins'
 import { hover, up } from '@/styles/theme'
@@ -562,24 +553,12 @@ const MENU = [
 export default function Home() {
   const user = useStudent()
   const history = useDb('sHistory')
-  const unread = useDb('sNotifications').filter((n) => n.unread).length
+  const unread = useUnreadCount()
   const materials = useMaterials()
-  const groups = babGroups(materials)
   const last = recentModules(materials, history)[0] ?? materials[0]
   const days = user.daysLeft ?? (user.planUntil ? daysUntil(user.planUntil) : 0)
 
-  const recommended = STATIC.recommended
-    .map((r) => {
-      const params = new URLSearchParams(r.href.split('?')[1])
-      const group = groups.find((g) => g.bab === params.get('bab'))
-      return group && { ...group, href: r.href, quiz: r.meta[1] }
-    })
-    .filter(Boolean)
-
-  const download = (m) => {
-    markDownloaded(m.id)
-    printMaterial(m)
-  }
+  const download = useDownload()
 
   return (
     <Wrapper className="page-content">
@@ -601,12 +580,6 @@ export default function Home() {
       </div>
       <div className="home-grid">
         <div className="home-main">
-          <Link to={STATIC.announcement.href} className="announce">
-            <span className="announce-icon">
-              <Icon name="megaphone" className="announce-svg" />
-            </span>
-            {STATIC.announcement.text}
-          </Link>
           <h1 className="hello">Halo, {user.name.split(' ')[0]}</h1>
           <p className="hello-sub">
             {user.grade && `Kelas ${user.grade}`}
@@ -682,51 +655,6 @@ export default function Home() {
             </section>
           )}
 
-          <section className="recommend">
-            <SectionHead
-              title="Rekomendasi buatmu"
-              sub="Dipilih dari nilai Daily Quiz terakhirmu"
-              action={<Link to="/student/modules">Lihat semua</Link>}
-            />
-            <div className="recommend-list">
-              {recommended.map((g) => (
-                <Card key={g.bab} className="recommend-card">
-                  <Cover
-                    mapel={g.mapel}
-                    bab={g.bab}
-                    badge={g.mapel}
-                    title={g.bab}
-                    className="recommend-cover"
-                  />
-                  <div className="recommend-body">
-                    <p className="recommend-meta">
-                      <span className="recommend-item">
-                        <Icon name="file-text" className="recommend-icon" />
-                        {g.list.length} PDF
-                      </span>
-                      <span className="recommend-item">
-                        <Icon name={g.quiz[0]} className="recommend-icon" />
-                        {g.quiz[1]}
-                      </span>
-                    </p>
-                    <div className="recommend-row">
-                      <span className="recommend-row-label">Progres</span>
-                      <span className="recommend-row-value">{Math.round(g.percent)}%</span>
-                    </div>
-                    <Bar
-                      value={g.percent}
-                      color={mapelStyle(g.mapel).color}
-                      className="recommend-bar"
-                    />
-                    <Button variant="secondary" to={g.href} className="recommend-button">
-                      {g.opened ? 'Lanjutkan' : 'Mulai belajar'}
-                    </Button>
-                  </div>
-                </Card>
-              ))}
-            </div>
-          </section>
-
           <section className="shortcuts">
             <SectionHead title="Menu" />
             <div className="shortcut-grid">
@@ -739,16 +667,6 @@ export default function Home() {
               ))}
             </div>
           </section>
-
-          <Link to="/student/plans" className="offer">
-            <span className="offer-ring" />
-            <span className="offer-glow" />
-            <span className="offer-dot" />
-            <p className="offer-kicker">Promo November</p>
-            <p className="offer-title">Diskon 30% Paket Intensif Masuk SMA</p>
-            <span className="offer-cta">Lihat promo</span>
-            <Rumbi pose="koin" bust className="offer-rumbi" />
-          </Link>
         </div>
 
         <aside className="home-aside">

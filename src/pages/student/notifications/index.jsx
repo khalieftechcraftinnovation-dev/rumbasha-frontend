@@ -1,11 +1,16 @@
-import { useNavigate } from 'react-router-dom'
+import dayjs from 'dayjs'
+import { useState } from 'react'
 import styled from 'styled-components'
 
-import { useDb } from '@/shared/store'
-import { readAll, readNotification } from '@/shared/student/actions'
-import { dayLabel } from '@/shared/student/data'
+import useFetch from '@/hooks/useFetch'
+import { notificationService } from '@/services'
+import {
+  readAllNotifications,
+  readNotification,
+  toNotification
+} from '@/shared/student/notifications'
 import { StudentPage, TutorCard } from '@/shared/student/ui'
-import { cx, Icon } from '@/shared/ui'
+import { cx, Empty, Icon } from '@/shared/ui'
 import { Card } from '@/shared/ui'
 import { hover, up } from '@/styles/theme'
 
@@ -88,10 +93,24 @@ const Wrapper = styled.div`
     color: ${({ theme }) => theme.colors.ink};
   }
   .notif-text {
-    display: block;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
     font-size: 14px;
     line-height: ${1.25 / 0.875};
     color: ${({ theme }) => theme.colors.ink2};
+  }
+  .notif.is-open .notif-text {
+    -webkit-line-clamp: unset;
+    overflow: visible;
+  }
+  .notif-state {
+    margin-top: 20px;
+    font-size: 14px;
+    color: ${({ theme }) => theme.colors.subtle};
   }
   .notif-date {
     margin-top: 2px;
@@ -143,12 +162,40 @@ const MarkAll = styled.button`
   }
 `
 
+const PER_PAGE = 50
+
 export default function Notifications() {
-  const navigate = useNavigate()
-  const list = useDb('sNotifications')
+  const { data, loading, error, refetch } = useFetch(
+    () => notificationService.list({ per_page: PER_PAGE }),
+    []
+  )
+  // Dibaca di layar ini langsung terlihat; backend dicatat di belakang lalu daftar dimuat ulang
+  const [seen, setSeen] = useState(() => new Set())
+  const [open, setOpen] = useState(() => new Set())
+  const list = (data?.data ?? []).map(toNotification).map((n) => ({
+    ...n,
+    unread: n.unread && !seen.has(n.id)
+  }))
   const unread = list.filter((n) => n.unread).length
+
+  const toggle = (n) => {
+    setOpen((o) => {
+      const next = new Set(o)
+      if (next.has(n.id)) next.delete(n.id)
+      else next.add(n.id)
+      return next
+    })
+    if (!n.unread) return
+    setSeen((x) => new Set(x).add(n.id))
+    readNotification(n.id).catch(refetch)
+  }
+  const markEvery = () => {
+    setSeen(new Set(list.map((n) => n.id)))
+    readAllNotifications().catch(refetch)
+  }
+
   const markAll = (
-    <MarkAll type="button" onClick={readAll} disabled={!unread}>
+    <MarkAll type="button" onClick={markEvery} disabled={!unread}>
       Tandai dibaca
     </MarkAll>
   )
@@ -162,6 +209,20 @@ export default function Notifications() {
           </div>
           {markAll}
         </div>
+        {loading && !data && <p className="notif-state">Memuat pengumuman…</p>}
+        {error && (
+          <Empty title="Pengumuman belum bisa dimuat" body="Periksa koneksi, lalu coba lagi.">
+            <MarkAll type="button" onClick={refetch}>
+              Coba lagi
+            </MarkAll>
+          </Empty>
+        )}
+        {!loading && !error && !list.length && (
+          <Empty
+            title="Belum ada pengumuman"
+            body="Pengumuman dari tim Rumbasha akan muncul di sini."
+          />
+        )}
         {['Minggu ini', 'Lebih lama'].map((group) => {
           const rows = list.filter((n) => n.group === group)
           if (!rows.length) return null
@@ -173,19 +234,21 @@ export default function Notifications() {
                   <button
                     key={n.id}
                     type="button"
-                    onClick={() => {
-                      readNotification(n.id)
-                      navigate(n.href)
-                    }}
-                    className={cx('notif', n.unread && 'is-unread')}
+                    aria-expanded={open.has(n.id)}
+                    onClick={() => toggle(n)}
+                    className={cx('notif', n.unread && 'is-unread', open.has(n.id) && 'is-open')}
                   >
-                    <span className={cx('notif-icon', `is-${n.tone.split('text-').pop()}`)}>
-                      <Icon name={n.icon} className="notif-svg" />
+                    <span className="notif-icon is-primary">
+                      <Icon name="megaphone" className="notif-svg" />
                     </span>
                     <span className="notif-body">
                       <span className="notif-name">{n.title}</span>
                       <span className="notif-text">{n.body}</span>
-                      <span className="notif-date">{dayLabel(n.date)}</span>
+                      {n.at && (
+                        <span className="notif-date">
+                          {dayjs(n.at).format('D MMM YYYY, HH:mm')}
+                        </span>
+                      )}
                     </span>
                     {n.unread && <span aria-label="Belum dibaca" className="notif-dot" />}
                   </button>

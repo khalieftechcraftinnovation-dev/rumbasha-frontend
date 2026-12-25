@@ -2,13 +2,13 @@
 import { isCorrect } from '@/shared/components/Question'
 import * as db from '@/shared/store'
 
+import { currentUserId } from './attempts'
 import {
   DAILY_COUNT,
   DAILY_MINUTES,
   dailyUsed,
   EXTRA_COST,
   FREE_DAILY,
-  PERIODS,
   STATIC,
   today
 } from './data'
@@ -69,61 +69,6 @@ export const startPage = (material, topic) =>
 
 /* ---------- Notifikasi & akun ---------- */
 
-export const readNotification = (id) =>
-  db.set('sNotifications', (list) => list.map((n) => (n.id === id ? { ...n, unread: false } : n)))
-export const readAll = () =>
-  db.set('sNotifications', (list) => list.map((n) => ({ ...n, unread: false })))
-
-function notify(title, body, icon, tone, href) {
-  db.set('sNotifications', (list) => [
-    {
-      id: Math.max(0, ...list.map((n) => n.id)) + 1,
-      title,
-      body,
-      date: today(),
-      group: 'Minggu ini',
-      icon,
-      tone,
-      href,
-      unread: true
-    },
-    ...list
-  ])
-}
-
-/** Pembayaran simulasi: langsung berhasil, sama seperti mode preview situs asli. */
-export function purchase({ type, packageId, period, method }) {
-  const user = db.get('sUser')
-  if (type === 'coin') {
-    const pack = STATIC.coinPacks.find((p) => p.id === packageId)
-    patchUser({ coin: user.coin + pack.coin })
-    notify(
-      `${pack.coin} coin masuk`,
-      `Pembayaran ${method} berhasil. Coin kamu sudah bertambah.`,
-      'coins',
-      'warning',
-      '/student/plans?tab=coin'
-    )
-    return { message: `${pack.coin} coin sudah masuk ke akunmu.` }
-  }
-  const pack = STATIC.packages.find((p) => p.id === packageId)
-  const { months } = PERIODS.find((p) => p.key === period)
-  const from = new Date(
-    `${user.package === pack.name && user.planUntil > today() ? user.planUntil : today()}T00:00:00`
-  )
-  from.setMonth(from.getMonth() + months)
-  const until = `${from.getFullYear()}-${String(from.getMonth() + 1).padStart(2, '0')}-${String(from.getDate()).padStart(2, '0')}`
-  patchUser({ package: pack.name, planUntil: until })
-  notify(
-    `Paket ${pack.name} aktif`,
-    `Pembayaran ${method} berhasil.`,
-    'trophy',
-    'accent',
-    '/student/plans'
-  )
-  return { message: `Paket ${pack.name} sudah aktif.` }
-}
-
 export function changePassword({ next, confirm }) {
   if (next.length < 8) return { error: 'Minimal 8 karakter.' }
   if (next !== confirm) return { error: 'Ulangan kata sandi tidak sama.' }
@@ -165,7 +110,7 @@ function createAttempt(attempt) {
   const id = Date.now()
   db.set('sAttempts', (all) => ({
     ...all,
-    [id]: { id, startedAt: id, answers: {}, doubts: [], ...attempt }
+    [id]: { id, startedAt: id, answers: {}, doubts: [], userId: currentUserId(), ...attempt }
   }))
   return id
 }

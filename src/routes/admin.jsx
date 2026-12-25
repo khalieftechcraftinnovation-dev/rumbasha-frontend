@@ -9,9 +9,7 @@ import AccessCodes from '@/pages/admin/access-codes'
 import Coins from '@/pages/admin/coins'
 import Dashboard from '@/pages/admin/dashboard'
 import Images from '@/pages/admin/images'
-import LandingPage from '@/pages/admin/landing-page'
 import Leaderboard from '@/pages/admin/leaderboard'
-import Leads from '@/pages/admin/leads'
 import MasterData from '@/pages/admin/master-data'
 import Materials from '@/pages/admin/materials'
 import MaterialPage from '@/pages/admin/materials/MaterialPage'
@@ -24,7 +22,6 @@ import QuizPage from '@/pages/admin/quizzes/QuizPage'
 import ReportQuiz from '@/pages/admin/report-quiz'
 import ReportDetail from '@/pages/admin/report-quiz/ReportDetailPage'
 import StudentReport from '@/pages/admin/report-quiz/StudentReportPage'
-import Search from '@/pages/admin/search'
 import Tasks from '@/pages/admin/tasks'
 import Users from '@/pages/admin/users'
 import ImportPreviewPage from '@/pages/admin/users/ImportPreviewPage'
@@ -34,6 +31,17 @@ import { Page } from '@/shared/admin/common'
 import UnderConstruction from '@/shared/components/UnderConstruction'
 
 // RUMATH sementara ditutup; halaman aslinya ada di pages/admin/rumath dan pages/admin/report-rumath.
+// Belum ada backend-nya; kodenya tetap ada di pages/admin/leads dan pages/admin/landing-page.
+const notAvailable = (
+  <Page>
+    <UnderConstruction
+      back="/admin"
+      title="Belum tersedia"
+      body="Fitur ini sedang kami siapkan. Coba lagi nanti, ya."
+    />
+  </Page>
+)
+
 const rumathClosed = (
   <Page>
     <UnderConstruction back="/admin" />
@@ -45,7 +53,6 @@ export default function AdminRoutes() {
     <Routes>
       <Route element={<AdminLayout />}>
         <Route index element={<Dashboard />} />
-        <Route path="search" element={<Search />} />
         <Route path="materials" element={<Materials />} />
         <Route path="materials/new" element={<MaterialPage />} />
         <Route path="materials/:id" element={<MaterialPage />} />
@@ -69,10 +76,10 @@ export default function AdminRoutes() {
         <Route path="users/import" element={<ImportPreviewPage />} />
         <Route path="users/new" element={<UserPage />} />
         <Route path="users/:id" element={<UserPage />} />
-        <Route path="leads" element={<Leads />} />
+        <Route path="leads" element={notAvailable} />
         <Route path="coins" element={<Coins />} />
         <Route path="plans" element={<Plans />} />
-        <Route path="landing-page" element={<LandingPage />} />
+        <Route path="landing-page" element={notAvailable} />
         <Route path="tasks" element={<Tasks />} />
       </Route>
       <Route path="*" element={<NotFoundPage overlay />} />

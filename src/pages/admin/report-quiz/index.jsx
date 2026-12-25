@@ -12,6 +12,7 @@ import DataPlacementBar, { placementParams } from '@/shared/admin/components/Dat
 import DataSegment from '@/shared/admin/components/DataSegment'
 import DataToolbar from '@/shared/admin/components/DataToolbar'
 import ErrorNote from '@/shared/admin/components/ErrorNote'
+import { usePageSize } from '@/shared/admin/pageSize'
 import { Button, Icon, useQuery } from '@/shared/ui'
 
 import ReportOverview from './components/ReportOverview'
@@ -64,6 +65,7 @@ export default function ReportQuiz() {
   const tab = tabOf(q.get('tipe'))
   const daily = tab.key === 'daily'
   const page = Math.max(1, Number(q.get('hal')) || 1)
+  const size = usePageSize(REPORT_PER_PAGE)
   const range = rangeParams(q)
   const filters = {
     search: q.get('q') || undefined,
@@ -83,22 +85,22 @@ export default function ReportQuiz() {
   // jadi pindah tab tidak boleh memakai payload tab sebelumnya (bentuknya beda).
   const list = useFetch(async () => {
     const res = daily
-      ? await dailyQuizReportService.list({ ...filters, page, per_page: REPORT_PER_PAGE })
+      ? await dailyQuizReportService.list({ ...filters, page, per_page: size })
       : await quizReportService.list({
           ...filters,
           type: tab.api,
           page,
-          per_page: REPORT_PER_PAGE
+          per_page: size
         })
     return { tab: tab.key, res }
-  }, [tab.key, tab.api, filterKey, page])
+  }, [tab.key, tab.api, filterKey, page, size])
   const listRes = list.data?.tab === tab.key ? list.data.res : null
   // Daily Quiz: { period, students }; Uji Kom/Tryout: daftar event
   const rawRows = daily ? listRes?.data?.students : listRes?.data
   const rows = Array.isArray(rawRows) ? rawRows : []
   const period = daily ? listRes?.data?.period : null
   const total = listRes?.meta?.total ?? 0
-  const pages = Math.max(1, Math.ceil(total / REPORT_PER_PAGE))
+  const pages = Math.max(1, Math.ceil(total / size))
 
   const detailSearch = new URLSearchParams(Object.entries(range).filter(([, v]) => v)).toString()
 
@@ -150,6 +152,7 @@ export default function ReportQuiz() {
         <div className="report-bar">
           <DataSegment
             className="report-tabs"
+            flush
             value={tab.key}
             items={TABS.map(({ key, label, to }) => ({ key, label, to }))}
           />
@@ -203,7 +206,7 @@ export default function ReportQuiz() {
           ) : (
             <ReportQuizTable rows={rows} loading={list.loading} />
           )}
-          <DataPager page={page} pages={pages} size={REPORT_PER_PAGE} total={total} />
+          <DataPager page={page} pages={pages} size={size} total={total} />
         </div>
         <SettingsDialog
           open={settings}

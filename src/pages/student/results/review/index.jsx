@@ -276,6 +276,7 @@ export default function Review() {
           </div>
           <Segment
             className="review-tabs"
+            flush
             size="lg"
             value={filter || 'semua'}
             items={[
@@ -297,7 +298,12 @@ export default function Review() {
                 <Badge variant={LABEL[q.status][0]}>{LABEL[q.status][1]}</Badge>
               </div>
               {q.type !== 'rumath' && (
-                <QuestionBody prompt={q.prompt} media={q.media} className="review-prompt" />
+                <QuestionBody
+                  prompt={q.prompt}
+                  media={q.media}
+                  parts={q.parts}
+                  className="review-prompt"
+                />
               )}
               {q.type === 'pg' && <Options options={q.options} />}
               {q.type === 'tf' && <Statements statements={q.statements} />}

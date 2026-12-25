@@ -2,17 +2,19 @@ import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 
 import { useAuth } from '@/context/AuthContext'
+import useFetch from '@/hooks/useFetch'
+import { adminDashboardService, taskService } from '@/services'
 import { Page, PageHeader } from '@/shared/admin/common'
 import DataCard from '@/shared/admin/components/DataCard'
 import DataSegment from '@/shared/admin/components/DataSegment'
 import StatCard from '@/shared/admin/components/StatCard'
+import { taskTime, toTask } from '@/shared/admin/tasks'
 import { LineChart } from '@/shared/components/charts'
-import * as db from '@/shared/store'
-import { Avatar, Button, Checkbox, cx, Icon, useQuery } from '@/shared/ui'
+import { Avatar, Button, Icon, useQuery } from '@/shared/ui'
 import { hover, up } from '@/styles/theme'
 
 import Trend from './components/Trend'
-import { ACTIVITIES, dueText, greeting, PRIORITY } from './utils'
+import { greeting, pick, toChart } from './utils'
 
 const Wrapper = styled.div`
   .stats {
@@ -187,29 +189,69 @@ const Wrapper = styled.div`
   }
 `
 
+const PERIODS = { '12m': '12w', '30h': '30d', '7h': '7d' }
+const SUBTITLE = {
+  '12m': '12 minggu terakhir',
+  '30h': '30 hari terakhir',
+  '7h': '7 hari terakhir'
+}
+const nf = (n) => Number(n).toLocaleString('id-ID')
+const show = (n) => (n == null || Number.isNaN(Number(n)) ? '–' : nf(n))
+
+// Bentuk response summary/trend belum ada contohnya di Swagger/Postman, jadi beberapa nama field
+// yang wajar diterima (utils.pick). Nilai yang tidak terbaca tampil "–", bukan angka palsu.
 export default function Dashboard() {
   const q = useQuery()
   const { user } = useAuth()
-  const users = db.useDb('users')
-  const questions = db.useDb('questions')
-  const materials = db.useDb('materials')
-  const tasks = db.useDb('tasks')
-  const ranges = db.useDb('ranges')
-  const range = ['30h', '7h'].includes(q.get('rentang')) ? q.get('rentang') : '12m'
-  const mine = tasks.filter((t) => t.mine && !t.done)
-  const countRole = (r) => users.filter((u) => u.role === r).length
-  const subtitle = {
-    '12m': '12 minggu terakhir',
-    '30h': '30 hari terakhir',
-    '7h': '7 hari terakhir'
-  }[range]
+  const range = q.get('rentang') in PERIODS ? q.get('rentang') : '12m'
+
+  const summary = useFetch(() => adminDashboardService.summary(), [])
+  const trend = useFetch(
+    () => adminDashboardService.dailyQuizTrend({ period: PERIODS[range] }),
+    [range]
+  )
+  const taskList = useFetch(() => taskService.list({ per_page: 100 }), [])
+  const s = summary.data ?? {}
+  const tasks = (taskList.data?.data ?? []).map(toTask)
+  const pending = tasks.filter((t) => !t.done)
+  const activities = tasks
+    .filter((t) => t.changedAt && t.changedAt !== t.createdAt)
+    .sort((a, b) => String(b.changedAt).localeCompare(String(a.changedAt)))
+    .slice(0, 5)
+  const chart = toChart(trend.data)
+  const ujiKom = pick(s, 'uji_kom_today', 'uji_kom.today', 'uji_kom_today_count', 'today_uji_kom')
+
+  const total = (key) => pick(s, `${key}.total`, `${key}_total`)
+  const level = (key, name) =>
+    pick(s, `${key}.${name.toLowerCase()}`, `${key}.by_level.${name}`, `${key}.${name}`)
+  const growth = pick(s, 'users.growth_percent', 'users.monthly_growth_percent', 'users.growth')
+  const done = pick(
+    s,
+    'quiz_completion.percentage',
+    'quiz_completion.percent',
+    'quiz_completion.rate'
+  )
+  const doneCount = pick(s, 'quiz_completion.completed', 'quiz_completion.completed_count')
+  const notDone = pick(s, 'quiz_completion.not_completed', 'quiz_completion.pending')
+  const pair = (key) => {
+    const sd = level(key, 'SD')
+    const smp = level(key, 'SMP')
+    return sd == null && smp == null
+      ? 'Rincian belum tersedia'
+      : `SD ${show(sd)} · SMP ${show(smp)}`
+  }
 
   return (
     <Page>
       <Wrapper className="page-content">
         <PageHeader
           title={`${greeting()}, ${user?.name?.split(' ')[0]}`}
-          desc={`${mine.length} task aktif dari Super Admin · 1 sesi Uji Kom berlangsung hari ini.`}
+          desc={[
+            `${pending.length} task menunggu`,
+            ujiKom != null && `${nf(ujiKom)} sesi Uji Kom berlangsung hari ini`
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         >
           <Button variant="ghost" to="/admin/quizzes?tipe=ujikom">
             <Icon name="key-round" /> Buat kode akses
@@ -224,37 +266,45 @@ export default function Dashboard() {
             tone="primarySoft"
             icon="users"
             label="Total user"
-            value={users.length}
-            title="Naik 10 akun bulan ini"
-            sub={`Siswa ${countRole('Siswa')} · Tutor ${countRole('Tutor')} · Admin ${countRole('Admin') + countRole('Super Admin')}`}
-            trend={<Trend>+18,2%</Trend>}
+            value={show(total('users'))}
+            sub={
+              pick(s, 'users.students', 'users.student') == null
+                ? 'Rincian belum tersedia'
+                : `Siswa ${show(pick(s, 'users.students', 'users.student'))} · Tutor ${show(pick(s, 'users.tutors', 'users.tutor'))} · Admin ${show(pick(s, 'users.admins', 'users.admin'))}`
+            }
+            trend={
+              typeof growth === 'number' && (
+                <Trend down={growth < 0}>
+                  {growth > 0 ? '+' : ''}
+                  {String(growth).replace('.', ',')}%
+                </Trend>
+              )
+            }
           />
           <StatCard
             tone="accentSoft"
             icon="library-big"
             label="Bank soal"
-            value={questions.length}
-            title="0 soal baru minggu ini"
-            sub={`SD ${questions.filter((s) => s.detail?.jenjang === 'SD').length} · SMP ${questions.filter((s) => s.detail?.jenjang === 'SMP').length}`}
-            trend={<Trend>+0</Trend>}
+            value={show(total('questions'))}
+            sub={pair('questions')}
           />
           <StatCard
             tone="infoSoft"
             icon="file-text"
             label="Materi PDF"
-            value={materials.length}
-            title="0 PDF dipublish minggu ini"
-            sub={`SD ${materials.filter((m) => m.jenjang === 'SD').length} · SMP ${materials.filter((m) => m.jenjang === 'SMP').length}`}
-            trend={<Trend>+0</Trend>}
+            value={show(total('modules') ?? total('learning_modules'))}
+            sub={pair(s.modules ? 'modules' : 'learning_modules')}
           />
           <StatCard
             tone="successSoft"
             icon="clipboard-check"
             label="Quiz dikerjakan"
-            value="99%"
-            title="249 dari 252 quiz"
-            sub="3 belum dikerjakan (30 hari)"
-            trend={<Trend down>−28%</Trend>}
+            value={done == null ? '–' : `${Math.round(done)}%`}
+            sub={
+              doneCount == null && notDone == null
+                ? 'Rincian belum tersedia'
+                : `${show(doneCount)} selesai · ${show(notDone)} belum (30 hari)`
+            }
           />
         </div>
 
@@ -262,10 +312,11 @@ export default function Dashboard() {
           <div className="score-head">
             <div>
               <p className="panel-title">Rata-rata nilai Daily Quiz</p>
-              <p className="panel-sub">{subtitle}, skala 0–100</p>
+              <p className="panel-sub">{SUBTITLE[range]}, skala 0–100</p>
             </div>
             <DataSegment
               className="score-range"
+              flush
               value={range}
               items={[
                 { key: '12m', label: '12 minggu', to: '/admin' },
@@ -274,14 +325,20 @@ export default function Dashboard() {
               ]}
             />
           </div>
-          {ranges[range] && <LineChart {...ranges[range]} />}
+          {chart ? (
+            <LineChart {...chart} />
+          ) : (
+            <p className="panel-sub">
+              {trend.loading ? 'Memuat grafik…' : 'Grafik belum tersedia untuk rentang ini.'}
+            </p>
+          )}
         </DataCard>
 
         <div className="panels">
           <DataCard className="panel">
             <div className="panel-head">
               <div>
-                <p className="panel-title">Task kamu</p>
+                <p className="panel-title">Task aktif</p>
                 <p className="panel-sub">Dari Super Admin</p>
               </div>
               <Link to="/admin/tasks" className="panel-link">
@@ -289,41 +346,37 @@ export default function Dashboard() {
               </Link>
             </div>
             <div className="tasks">
-              {tasks
-                .filter((t) => t.mine)
-                .slice(0, 4)
-                .map((t) => (
-                  <div key={t.id} className="task">
-                    <Checkbox
-                      aria-label="Tandai selesai"
-                      checked={t.done}
-                      onChange={(e) => db.update('tasks', t.id, { done: e.target.checked })}
-                    />
-                    <div className="task-body">
-                      <p className={cx('task-title', t.done && 'is-done')}>{t.title}</p>
-                      <p className="task-meta">
-                        {t.category} · {dueText(t.due)}
-                      </p>
-                    </div>
-                    <span className={cx('priority', PRIORITY[t.priority])}>
-                      <span className="priority-dot" />
-                      {t.priority}
-                    </span>
+              {taskList.error && <p className="panel-sub">Task belum bisa dimuat.</p>}
+              {!taskList.loading && !taskList.error && !pending.length && (
+                <p className="panel-sub">Tidak ada task yang menunggu.</p>
+              )}
+              {pending.slice(0, 4).map((t) => (
+                <div key={t.id} className="task">
+                  <div className="task-body">
+                    <p className="task-title">{t.text}</p>
+                    <p className="task-meta">
+                      {t.createdBy || 'Super Admin'}
+                      {t.createdAt && ` · ${taskTime(t.createdAt)}`}
+                    </p>
                   </div>
-                ))}
+                </div>
+              ))}
             </div>
           </DataCard>
           <DataCard className="panel">
             <p className="activity-title">Aktivitas terbaru</p>
             <div className="activities">
-              {ACTIVITIES.map(([what, date], i) => (
-                <div key={i} className="activity">
+              {!activities.length && <p className="panel-sub">Belum ada perubahan status task.</p>}
+              {activities.map((t) => (
+                <div key={t.id} className="activity">
                   <Avatar n={3} className="activity-avatar" />
                   <div className="activity-body">
                     <p className="activity-text">
-                      <span className="activity-name">Rina Sari</span> {what}
+                      <span className="activity-name">{t.changedBy || 'Admin'}</span>{' '}
+                      {t.done ? 'menyelesaikan' : 'membuka kembali'} task “
+                      {t.text.length > 48 ? `${t.text.slice(0, 48)}…` : t.text}”
                     </p>
-                    <p className="activity-date">{date}</p>
+                    <p className="activity-date">{taskTime(t.changedAt)}</p>
                   </div>
                 </div>
               ))}

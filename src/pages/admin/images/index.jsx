@@ -12,6 +12,7 @@ import DataPlacementBar, { placementParams } from '@/shared/admin/components/Dat
 import DataSegment from '@/shared/admin/components/DataSegment'
 import DataToolbar from '@/shared/admin/components/DataToolbar'
 import ErrorNote from '@/shared/admin/components/ErrorNote'
+import { usePageSize } from '@/shared/admin/pageSize'
 import { Button, Icon, useQuery } from '@/shared/ui'
 import { transition } from '@/styles/mixins'
 import { hover, theme, up } from '@/styles/theme'
@@ -21,6 +22,7 @@ import ImageTable from './tables/ImageTable'
 import {
   absoluteUrl,
   CATEGORY_LABEL,
+  DISABLED_CATEGORIES,
   formatSize,
   hierarchyText,
   SORT_OPTIONS,
@@ -98,7 +100,6 @@ const Wrapper = styled.div`
     color: ${({ theme }) => theme.colors.subtle};
   }
   .category-tabs {
-    margin-bottom: 16px;
     max-width: 520px;
   }
   .shot-caption {
@@ -108,6 +109,20 @@ const Wrapper = styled.div`
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  /* Hirarki boleh turun baris (maks 3) supaya tidak terpotong; teks lengkap ada di tooltip */
+  .shot-path {
+    display: -webkit-box;
+    font-size: 12px;
+    line-height: ${1 / 0.75};
+    color: ${({ theme }) => theme.colors.subtle};
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+  .shot-path.is-empty {
+    color: ${({ theme }) => theme.colors.faint};
   }
 
   ${hover} {
@@ -181,14 +196,17 @@ const ViewSwitch = styled.div`
   }
 `
 
-const PER_PAGE = 15
+const PER_PAGE = 10
 
 export default function Images() {
   const q = useQuery()
   const { message } = App.useApp()
   const view = q.get('view', 'grid')
-  const category = q.get('kategori')
+  // Link lama ke kategori yang dinonaktifkan jatuh ke "Semua"
+  const rawCategory = q.get('kategori')
+  const category = DISABLED_CATEGORIES.includes(rawCategory) ? null : rawCategory
   const page = Math.max(1, Number(q.get('hal')) || 1)
+  const size = usePageSize(PER_PAGE)
   const [uploading, setUploading] = useState(false)
   const [copied, setCopied] = useState(null)
 
@@ -206,15 +224,14 @@ export default function Images() {
   const filterKey = JSON.stringify(filters)
 
   const list = useFetch(
-    () =>
-      imageService.list({ ...filters, category: category || undefined, page, per_page: PER_PAGE }),
-    [filterKey, category, page]
+    () => imageService.list({ ...filters, category: category || undefined, page, per_page: size }),
+    [filterKey, category, page, size]
   )
   const counts = useFetch(() => imageService.categoryCounts(filters), [filterKey])
 
   const rows = list.data?.data ?? []
   const total = list.data?.meta?.total ?? 0
-  const pages = Math.max(1, Math.ceil(total / PER_PAGE))
+  const pages = Math.max(1, Math.ceil(total / size))
 
   // Halaman terakhir bisa jadi kosong setelah data dihapus
   useEffect(() => {
@@ -287,11 +304,12 @@ export default function Images() {
             ...Object.entries(CATEGORY_LABEL).map(([key, label]) => ({
               key,
               label: `${label} ${count(key)}`,
-              to: q.href({ kategori: key, hal: '' })
+              to: q.href({ kategori: key, hal: '' }),
+              disabled: DISABLED_CATEGORIES.includes(key)
             }))
           ]}
         />
-        <DataPlacementBar />
+        <DataPlacementBar imageLevels />
         <DataToolbar
           placeholder="Cari nama gambar atau file"
           filters={[{ key: 'urut', label: 'Urutan', all: 'Terbaru', options: SORT_OPTIONS }]}
@@ -344,13 +362,25 @@ export default function Images() {
                   <span>{CATEGORY_LABEL[i.category] ?? i.category}</span>
                   <span>{formatSize(i.size_bytes)}</span>
                 </p>
-                <p className="shot-caption">{usedText(i) || hierarchyText(i)}</p>
+                {i.category === 'question' && (
+                  <p
+                    className={`shot-path${hierarchyText(i) ? '' : ' is-empty'}`}
+                    title={hierarchyText(i) || undefined}
+                  >
+                    {hierarchyText(i) || 'Tanpa hirarki'}
+                  </p>
+                )}
+                {usedText(i) && (
+                  <p className="shot-caption" title={usedText(i)}>
+                    {usedText(i)}
+                  </p>
+                )}
               </div>
             ))}
             {!list.loading && !rows.length && <p>Belum ada gambar yang cocok.</p>}
           </div>
         )}
-        <DataPager page={page} pages={pages} size={PER_PAGE} total={total} />
+        <DataPager page={page} pages={pages} size={size} total={total} />
         <UploadDialog open={uploading} onClose={() => setUploading(false)} onUploaded={reload} />
       </Wrapper>
     </Page>

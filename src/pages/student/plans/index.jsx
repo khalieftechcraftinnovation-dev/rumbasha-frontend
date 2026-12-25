@@ -2,19 +2,13 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import styled from 'styled-components'
 
-import { purchase } from '@/shared/student/actions'
-import {
-  dayLabel,
-  daysUntil,
-  num,
-  PERIODS,
-  rupiah,
-  rupiahShort,
-  STATIC
-} from '@/shared/student/data'
+import { WA_URL } from '@/content/common'
+import useFetch from '@/hooks/useFetch'
+import { coinPackageService, planService } from '@/services'
+import { dayLabel, daysUntil, num, rupiah, rupiahShort } from '@/shared/student/data'
 import { useStudent } from '@/shared/student/profile'
 import { MyStats, StudentPage } from '@/shared/student/ui'
-import { Button, Card, cx, Dialog, Icon, Rumbi, Segment } from '@/shared/ui'
+import { Button, Card, cx, Empty, Icon, Segment } from '@/shared/ui'
 import { transition } from '@/styles/mixins'
 import { hover, up } from '@/styles/theme'
 
@@ -223,150 +217,28 @@ const Wrapper = styled.div`
     margin-top: 20px;
     width: 100%;
   }
-  .paid {
-    padding-block: 8px;
-    text-align: center;
-  }
-  .paid-rumbi {
-    margin-inline: auto;
-    height: 112px;
-  }
-  .paid-title {
-    gap: 8px;
-    margin-top: 12px;
-    display: flex;
-    font-size: 18px;
-    line-height: ${1.75 / 1.125};
-    font-weight: 600;
-    align-items: center;
-    justify-content: center;
-    color: ${({ theme }) => theme.colors.ink};
-  }
-  .paid-icon {
-    width: 20px;
-    height: 20px;
-    color: ${({ theme }) => theme.colors.success};
-  }
-  .paid-message {
-    margin-top: 4px;
-    font-size: 14px;
-    line-height: ${1.25 / 0.875};
-    color: ${({ theme }) => theme.colors.subtle};
-  }
-  .paid-close {
-    margin-top: 20px;
-    width: 100%;
-  }
-  .order-head {
-    gap: 16px;
-    padding-right: 32px;
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-  }
-  .order-label {
-    font-size: 18px;
-    line-height: ${1.75 / 1.125};
-    font-weight: 600;
-    color: ${({ theme }) => theme.colors.ink};
-  }
-  .order-hint {
-    font-size: 14px;
-    line-height: ${1.25 / 0.875};
-    color: ${({ theme }) => theme.colors.subtle};
-  }
-  .order-amount {
-    font-size: 18px;
-    line-height: ${1.75 / 1.125};
-    font-weight: 600;
-    color: ${({ theme }) => theme.colors.ink};
-  }
-  .method-title {
-    margin-bottom: 8px;
-    margin-top: 20px;
-    font-size: 14px;
-    line-height: ${1.25 / 0.875};
-    font-weight: 600;
-    color: ${({ theme }) => theme.colors.ink};
-  }
-  .methods {
-    gap: 4px;
-    display: flex;
-    flex-direction: column;
-  }
-  .method {
-    border-radius: 16px;
-    gap: 12px;
-    padding-inline: 12px;
-    padding-block: 12px;
-    display: flex;
-    align-items: center;
-    text-align: left;
-    ${transition};
-  }
-  .method.is-on {
-    background-color: ${({ theme }) => theme.colors.primarySoft};
-  }
-  .method.is-off {
-    ${hover} {
-      &:hover {
-        background-color: ${({ theme }) => theme.colors.surface};
-      }
-    }
-  }
-  .method-icon {
-    width: 20px;
-    height: 20px;
-    color: ${({ theme }) => theme.colors.ink};
-  }
-  .method-body {
-    flex: 1 1 0%;
-  }
-  .method-name {
-    display: block;
-    font-size: 15px;
-    font-weight: 600;
-    color: ${({ theme }) => theme.colors.ink};
-  }
-  .method-hint {
-    font-size: 12px;
-    line-height: ${1 / 0.75};
-    color: ${({ theme }) => theme.colors.subtle};
-  }
-  .method-radio {
-    border-radius: 9999px;
-    width: 18px;
-    height: 18px;
-  }
-  .method-radio.is-on {
-    border-width: 5px;
-    border-color: ${({ theme }) => theme.colors.primary};
-  }
-  .method-radio.is-off {
-    border-width: 1px;
-    border-color: #c9cbe0;
-  }
-  .preview-note {
-    border-radius: 12px;
-    padding-inline: 12px;
-    padding-block: 8px;
+  .buy-note {
     margin-top: 16px;
     font-size: 12px;
     line-height: ${1 / 0.75};
-    background-color: ${({ theme }) => theme.colors.surface};
     color: ${({ theme }) => theme.colors.subtle};
   }
-  .pay {
+  .state {
     margin-top: 16px;
-    width: 100%;
+    font-size: 14px;
+    color: ${({ theme }) => theme.colors.subtle};
   }
 `
 
-const METHODS = [
-  ['QRIS', 'qr-code', 'Bayar dari aplikasi bank atau e-wallet'],
-  ['Virtual Account', 'landmark', 'Transfer dari ATM atau m-banking'],
-  ['E-wallet', 'wallet', 'Saldo dompet digital']
+// Harga per periode dari backend (prices.monthly / semester / yearly; null = tidak dijual)
+const PERIOD_OPTIONS = [
+  { key: 'monthly', label: 'Bulanan', months: 1 },
+  { key: 'semester', label: 'Semester', months: 6 },
+  { key: 'yearly', label: 'Tahunan', months: 12 }
 ]
+
+// Pembayaran dicatat admin (FR-SUB-019, FR-TOK-019); belum ada pembelian mandiri di backend
+const chatAdmin = (text) => `${WA_URL}?text=${encodeURIComponent(`Halo admin Rumbasha, ${text}`)}`
 
 export default function Plans() {
   const [params] = useSearchParams()
@@ -374,17 +246,15 @@ export default function Plans() {
   const [tab, setTab] = useState(() => (params.get('tab') === 'coin' ? 'coin' : 'paket'))
   const wanted = params.get('tab')
   useEffect(() => setTab(wanted === 'coin' ? 'coin' : 'paket'), [wanted])
-  const [period, setPeriod] = useState('bulanan')
-  const [coinId, setCoinId] = useState(STATIC.coinPacks[1]?.id ?? STATIC.coinPacks[0]?.id)
-  const [order, setOrder] = useState(null)
-  const [method, setMethod] = useState('QRIS')
-  const [paid, setPaid] = useState(null)
-  const plan = PERIODS.find((p) => p.key === period)
-  const pack = STATIC.coinPacks.find((p) => p.id === coinId)
-  const close = () => {
-    setOrder(null)
-    setPaid(null)
-  }
+  const plansReq = useFetch(() => planService.list(), [])
+  const coinsReq = useFetch(() => coinPackageService.list(), [])
+  const plans = plansReq.data?.plans ?? []
+  const coinPacks = coinsReq.data ?? []
+  const sold = PERIOD_OPTIONS.filter((o) => plans.some((p) => p.prices?.[o.key] != null))
+  const [period, setPeriod] = useState('monthly')
+  const active = sold.find((o) => o.key === period) ?? sold[0]
+  const [coinId, setCoinId] = useState(null)
+  const pack = coinPacks.find((c) => c.id === coinId) ?? coinPacks[1] ?? coinPacks[0]
 
   return (
     <StudentPage title="Paket & Coin" aside={<MyStats />}>
@@ -412,6 +282,7 @@ export default function Plans() {
         </Card>
         <Segment
           className="tabs"
+          flush
           size="lg"
           value={tab}
           onChange={setTab}
@@ -422,159 +293,140 @@ export default function Plans() {
         />
         {tab === 'paket' ? (
           <>
-            <Segment
-              className="periods"
-              value={period}
-              onChange={setPeriod}
-              items={PERIODS.map((p) => ({ key: p.key, label: p.label }))}
-            />
+            {plansReq.loading && !plansReq.data && <p className="state">Memuat paket…</p>}
+            {plansReq.error && (
+              <Empty title="Paket belum bisa dimuat" body="Periksa koneksi, lalu coba lagi.">
+                <Button variant="ghost" onClick={plansReq.refetch}>
+                  Coba lagi
+                </Button>
+              </Empty>
+            )}
+            {!plansReq.loading && !plansReq.error && !plans.length && (
+              <Empty title="Belum ada paket" body="Paket untuk jenjangmu belum tersedia." />
+            )}
+            {sold.length > 1 && (
+              <Segment
+                className="periods"
+                flush
+                value={active.key}
+                onChange={setPeriod}
+                items={sold.map((o) => ({ key: o.key, label: o.label }))}
+              />
+            )}
             <div className="plan-list">
-              {STATIC.packages.map((p) => {
-                const monthly = Math.round(p.price * (1 - plan.discount))
-                const total = monthly * plan.months
-                return (
-                  <Card key={p.id} className={cx('plan', p.highlight && 'is-featured')}>
-                    {p.highlight && <span className="plan-badge">Paling banyak dipilih</span>}
-                    <p className="plan-name">{p.name}</p>
-                    {p.tagline && <p className="plan-tagline">{p.tagline}</p>}
-                    <div className="price-row">
-                      <span className="price">{rupiahShort(monthly)}</span>
-                      <span className="price-unit">/bulan</span>
-                      {p.priceOriginal && (
-                        <span className="price-old">{rupiahShort(p.priceOriginal)}</span>
+              {active &&
+                plans.map((p) => {
+                  const total = p.prices?.[active.key]
+                  const monthly = total == null ? null : Math.round(total / active.months)
+                  return (
+                    <Card key={p.id} className={cx('plan', p.is_featured && 'is-featured')}>
+                      {p.is_featured && <span className="plan-badge">Paling banyak dipilih</span>}
+                      <p className="plan-name">{p.name}</p>
+                      {p.description && <p className="plan-tagline">{p.description}</p>}
+                      {monthly == null ? (
+                        <p className="price-total">Tidak dijual untuk periode ini</p>
+                      ) : (
+                        <>
+                          <div className="price-row">
+                            <span className="price">{rupiahShort(monthly)}</span>
+                            <span className="price-unit">/bulan</span>
+                            {active.key === 'monthly' && p.prices?.strike_monthly && (
+                              <span className="price-old">
+                                {rupiahShort(p.prices.strike_monthly)}
+                              </span>
+                            )}
+                          </div>
+                          {active.months > 1 && (
+                            <p className="price-total">
+                              Dibayar {rupiah(total)} untuk {active.months} bulan
+                            </p>
+                          )}
+                        </>
                       )}
-                    </div>
-                    {plan.months > 1 && (
-                      <p className="price-total">
-                        Dibayar {rupiah(total)} untuk {plan.months} bulan
-                      </p>
-                    )}
-                    <ul className="features">
-                      {p.features.map((f) => (
-                        <li key={f} className="feature">
-                          <Icon name="check" className="feature-icon" /> {f}
-                        </li>
-                      ))}
-                    </ul>
-                    <Button
-                      variant={p.highlight ? 'accent' : 'ghost'}
-                      size="lg"
-                      className="plan-button"
-                      onClick={() =>
-                        setOrder({
-                          type: 'paket',
-                          packageId: p.id,
-                          period,
-                          amount: total,
-                          label: `${p.name} · ${plan.label.replace(/ −.*/, '')}`
-                        })
-                      }
-                    >
-                      Pilih paket
-                    </Button>
-                  </Card>
-                )
-              })}
+                      <ul className="features">
+                        {(p.highlights ?? []).map((f) => (
+                          <li key={f} className="feature">
+                            <Icon name="check" className="feature-icon" /> {f}
+                          </li>
+                        ))}
+                        {p.monthly_coin > 0 && (
+                          <li className="feature">
+                            <Icon name="check" className="feature-icon" /> {num(p.monthly_coin)}{' '}
+                            coin tiap bulan
+                          </li>
+                        )}
+                      </ul>
+                      <Button
+                        variant={p.is_featured ? 'accent' : 'ghost'}
+                        size="lg"
+                        className="plan-button"
+                        disabled={monthly == null}
+                        href={chatAdmin(`saya mau beli paket ${p.name} (${active.label}).`)}
+                      >
+                        Beli lewat admin
+                      </Button>
+                    </Card>
+                  )
+                })}
             </div>
+            {plans.length > 0 && (
+              <p className="buy-note">
+                Pembayaran dicatat admin. Klik tombol di atas untuk menghubungi admin lewat
+                WhatsApp.
+              </p>
+            )}
           </>
         ) : (
           <section className="coins">
             <p className="coins-title">Isi coin</p>
             <p className="coins-sub">Untuk RUMATH, Daily Quiz tambahan, dan tryout tambahan.</p>
+            {coinsReq.loading && !coinsReq.data && <p className="state">Memuat paket coin…</p>}
+            {coinsReq.error && (
+              <Empty title="Paket coin belum bisa dimuat" body="Periksa koneksi, lalu coba lagi.">
+                <Button variant="ghost" onClick={coinsReq.refetch}>
+                  Coba lagi
+                </Button>
+              </Empty>
+            )}
+            {!coinsReq.loading && !coinsReq.error && !coinPacks.length && (
+              <Empty title="Belum ada paket coin" body="Paket coin belum tersedia." />
+            )}
             <div className="coin-grid">
-              {STATIC.coinPacks.map((p) => {
-                const on = p.id === coinId
+              {coinPacks.map((c) => {
+                const on = c.id === pack?.id
                 return (
                   <button
-                    key={p.id}
+                    key={c.id}
                     type="button"
-                    onClick={() => setCoinId(p.id)}
+                    onClick={() => setCoinId(c.id)}
                     aria-pressed={on}
                     className={cx('coin-card', on ? 'is-on' : 'is-off')}
                   >
-                    <p className="coin-amount">{num(p.coin)} coin</p>
-                    <p className="coin-note">{p.note}</p>
-                    <p className="coin-price">{rupiah(p.price)}</p>
+                    <p className="coin-amount">{num(c.coin_amount)} coin</p>
+                    {c.description && <p className="coin-note">{c.description}</p>}
+                    <p className="coin-price">{rupiah(c.price)}</p>
                     {on && <span className="coin-dot" />}
                   </button>
                 )
               })}
             </div>
             {pack && (
-              <Button
-                variant="accent"
-                size="lg"
-                className="coin-buy"
-                onClick={() =>
-                  setOrder({
-                    type: 'coin',
-                    packageId: pack.id,
-                    amount: pack.price,
-                    label: `Beli ${num(pack.coin)} coin`
-                  })
-                }
-              >
-                Beli {num(pack.coin)} coin · {rupiah(pack.price)}
-              </Button>
-            )}
-          </section>
-        )}
-        <Dialog open={Boolean(order)} onClose={close} size="sm">
-          {order &&
-            (paid ? (
-              <div className="paid">
-                <Rumbi pose="yey" className="paid-rumbi" />
-                <p className="paid-title">
-                  <Icon name="circle-check" className="paid-icon" /> Pembayaran berhasil
-                </p>
-                <p className="paid-message">{paid.message}</p>
-                <Button size="lg" className="paid-close" onClick={close}>
-                  Selesai
-                </Button>
-              </div>
-            ) : (
               <>
-                <div className="order-head">
-                  <div>
-                    <p className="order-label">{order.label}</p>
-                    <p className="order-hint">Masuk ke akun setelah pembayaran berhasil.</p>
-                  </div>
-                  <p className="order-amount">{rupiah(order.amount)}</p>
-                </div>
-                <p className="method-title">Metode pembayaran</p>
-                <div className="methods">
-                  {METHODS.map(([key, icon, hint]) => (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => setMethod(key)}
-                      aria-pressed={method === key}
-                      className={cx('method', method === key ? 'is-on' : 'is-off')}
-                    >
-                      <Icon name={icon} className="method-icon" />
-                      <span className="method-body">
-                        <span className="method-name">{key}</span>
-                        <span className="method-hint">{hint}</span>
-                      </span>
-                      <span className={cx('method-radio', method === key ? 'is-on' : 'is-off')} />
-                    </button>
-                  ))}
-                </div>
-                <p className="preview-note">
-                  Mode preview: pembayaran disimulasikan langsung berhasil, tidak ada uang yang
-                  ditarik.
-                </p>
                 <Button
                   variant="accent"
                   size="lg"
-                  className="pay"
-                  onClick={() => setPaid(purchase({ ...order, method }))}
+                  className="coin-buy"
+                  href={chatAdmin(`saya mau isi ${num(pack.coin_amount)} coin.`)}
                 >
-                  Bayar {rupiah(order.amount)}
+                  Beli {num(pack.coin_amount)} coin lewat admin · {rupiah(pack.price)}
                 </Button>
+                <p className="buy-note">
+                  Pembayaran dicatat admin. Coin masuk setelah admin mengonfirmasi.
+                </p>
               </>
-            ))}
-        </Dialog>
+            )}
+          </section>
+        )}
       </Wrapper>
     </StudentPage>
   )

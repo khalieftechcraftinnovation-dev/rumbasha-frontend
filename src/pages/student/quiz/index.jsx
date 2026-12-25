@@ -6,7 +6,7 @@ import { Navigate, useParams } from 'react-router-dom'
 import useFetch from '@/hooks/useFetch'
 import NotFoundPage from '@/pages/landing/not-found'
 import { errorText } from '@/shared/admin/apiHelpers'
-import { useDb } from '@/shared/store'
+import { useOwnAttempts } from '@/shared/student/attempts'
 import { isRemoteId, restoreDailyQuiz } from '@/shared/student/dailyQuiz'
 import { isExamId, restoreExam } from '@/shared/student/examQuiz'
 import { StudentPage } from '@/shared/student/ui'
@@ -15,7 +15,7 @@ import Session from './components/Session'
 
 export default function Play() {
   const { id } = useParams()
-  const attempt = useDb('sAttempts')[id]
+  const attempt = useOwnAttempts()[id]
   // Setelah dikumpulkan, percobaan dihapus tepat sebelum pindah ke halaman hasil.
   const [existed] = useState(Boolean(attempt))
   // Daily Quiz backend yang datanya hilang dari browser (data situs dibersihkan, perangkat lain):

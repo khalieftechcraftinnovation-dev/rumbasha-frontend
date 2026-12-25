@@ -12,6 +12,7 @@ import DataCard from '@/shared/admin/components/DataCard'
 import DataPager from '@/shared/admin/components/DataPager'
 import DataToolbar from '@/shared/admin/components/DataToolbar'
 import ErrorNote from '@/shared/admin/components/ErrorNote'
+import { usePageSize } from '@/shared/admin/pageSize'
 import { Button, useQuery } from '@/shared/ui'
 import { theme, up } from '@/styles/theme'
 
@@ -78,15 +79,16 @@ export default function ReportDetail() {
   const { id } = useParams()
   const q = useQuery()
   const page = Math.max(1, Number(q.get('hal')) || 1)
+  const size = usePageSize(REPORT_PER_PAGE)
   const search = q.get('q') || undefined
 
   // Hasil ditandai dengan id quiz-nya: data quiz sebelumnya tidak boleh tampil saat id berganti
   const report = useFetch(
     async () => ({
       id,
-      res: await quizReportService.get(id, { search, page, per_page: REPORT_PER_PAGE })
+      res: await quizReportService.get(id, { search, page, per_page: size })
     }),
-    [id, search, page]
+    [id, search, page, size]
   )
   // Soal sudah urut dari persentase benar terendah (paling sering salah)
   const stats = useFetch(async () => ({ id, res: await quizReportService.questions(id) }), [id])
@@ -97,7 +99,7 @@ export default function ReportDetail() {
   const quiz = reportRes?.data?.quiz
   const participants = reportRes?.data?.participants ?? []
   const total = reportRes?.meta?.total ?? 0
-  const pages = Math.max(1, Math.ceil(total / REPORT_PER_PAGE))
+  const pages = Math.max(1, Math.ceil(total / size))
   const hard = (statsRes?.questions ?? []).slice(0, HARD_SHOWN)
 
   return (
@@ -124,7 +126,7 @@ export default function ReportDetail() {
               </ErrorNote>
             )}
             <ReportDetailTable rows={participants} loading={report.loading} />
-            <DataPager page={page} pages={pages} size={REPORT_PER_PAGE} total={total} />
+            <DataPager page={page} pages={pages} size={size} total={total} />
           </div>
           <DataCard className="hard-card">
             <p className="hard-title">Soal paling sering salah</p>

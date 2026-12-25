@@ -76,20 +76,9 @@ const GlobalStyle = createGlobalStyle`
 
   .heading-tracking { letter-spacing: 0.03em; }
 
-  .math { font-family: ${({ theme }) => theme.fonts.math}; white-space: nowrap; font-size: 1.12em; }
-  .math i { padding-right: 0.04em; font-style: italic; }
-  .math .frac {
-    vertical-align: middle;
-    flex-direction: column;
-    align-items: center;
-    margin: 0 0.12em;
-    font-size: 0.82em;
-    line-height: 1.05;
-    display: inline-flex;
-  }
-  .math .frac > span:first-child { border-bottom: 1px solid; padding: 0 0.15em; }
-  .math .sqrt { border-top: 1px solid; margin-left: 0.05em; padding: 0 0.1em; }
-  .math sup, .math sub { font-size: 0.7em; }
+  .math .katex { font-size: 1.1em; }
+  .math-display { display: block; }
+  .math-display .katex-display { margin: 0.6em 0; }
 
   .marquee-pause:hover .marquee-track { animation-play-state: paused; }
 

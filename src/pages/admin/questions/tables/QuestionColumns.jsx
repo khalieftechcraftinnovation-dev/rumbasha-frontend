@@ -1,3 +1,4 @@
+import dayjs from 'dayjs'
 import styled from 'styled-components'
 
 import MathText from '@/components/common/MathText'
@@ -21,12 +22,14 @@ const MediaCount = styled.span`
   color: ${({ theme }) => theme.colors.subtle};
 `
 
+// Mapel sampai topik boleh turun baris (maks 3); teks lengkap ada di tooltip
 const Path = styled.span`
-  display: block;
+  display: -webkit-box;
   color: ${({ theme }) => theme.colors.ink};
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 `
 
 const Chapter = styled.span`
@@ -39,9 +42,26 @@ const Chapter = styled.span`
   white-space: nowrap;
 `
 
+const HIERARCHY = ['subject', 'subject_field', 'chapter', 'subchapter', 'topic']
+
 // Bentuk `media` di daftar belum dirinci Swagger: bisa daftar jenis ("image") atau penanda per jenis.
 const mediaCount = (media) =>
   Array.isArray(media) ? media.length : Object.values(media ?? {}).filter(Boolean).length
+
+const Stamp = styled.span`
+  display: block;
+  font-size: 12px;
+  line-height: ${1 / 0.75};
+  color: ${({ theme }) => theme.colors.subtle};
+`
+
+// Nama admin di atas, waktu di bawah; admin yang dihapus/tidak ada tampil sebagai "—"
+const audit = (by, at) => (
+  <>
+    <span>{(typeof by === 'string' ? by : by?.name) || '—'}</span>
+    {at && <Stamp>{dayjs(at).format('D MMM YYYY, HH:mm')}</Stamp>}
+  </>
+)
 
 export default function questionColumns({ onDelete }) {
   return [
@@ -67,24 +87,21 @@ export default function questionColumns({ onDelete }) {
     {
       title: 'Hirarki',
       className: 'col-note col-muted',
-      render: (_, s) => (
-        <>
-          <Path>
-            {[s.placement?.subject?.name, s.placement?.subject_field?.name]
-              .filter(Boolean)
-              .join(' › ')}
-          </Path>
-          <Chapter>
-            {[
-              s.placement?.education_level?.name,
-              s.placement?.grade?.name,
-              s.placement?.chapter?.name
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </Chapter>
-        </>
-      )
+      render: (_, s) => {
+        const path = HIERARCHY.map((key) => s.placement?.[key]?.name)
+          .filter(Boolean)
+          .join(' › ')
+        return (
+          <>
+            <Chapter>
+              {[s.placement?.education_level?.name, s.placement?.grade?.name]
+                .filter(Boolean)
+                .join(' · ')}
+            </Chapter>
+            <Path title={path}>{path}</Path>
+          </>
+        )
+      }
     },
     {
       title: 'Level',
@@ -98,6 +115,16 @@ export default function questionColumns({ onDelete }) {
       title: 'Dipakai di',
       className: 'col-muted',
       render: (_, s) => (s.used_for ?? []).map((u) => USED_FOR_LABEL[u] ?? u).join(', ') || '—'
+    },
+    {
+      title: 'Dibuat',
+      className: 'col-muted col-nowrap',
+      render: (_, s) => audit(s.created_by, s.created_at)
+    },
+    {
+      title: 'Terakhir diubah',
+      className: 'col-muted col-nowrap',
+      render: (_, s) => audit(s.updated_by, s.updated_at)
     },
     {
       title: 'Status',

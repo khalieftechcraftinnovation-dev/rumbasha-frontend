@@ -3,7 +3,7 @@ import { App } from 'antd'
 import { useState } from 'react'
 import styled from 'styled-components'
 
-import { FForm, FieldGrid, FInputNumber, useForm } from '@/components/form'
+import { FForm, FieldGrid, FInputNumber, useForm, useFormSubmit } from '@/components/form'
 import useFetch from '@/hooks/useFetch'
 import { dailyQuizService } from '@/services'
 import { errorText } from '@/shared/admin/apiHelpers'
@@ -85,8 +85,9 @@ function Editor({ settings, onClose, onSaved }) {
     }
   }
 
+  const { run, formProps } = useFormSubmit(form, submit)
   return (
-    <FForm form={form} initialValues={toValues(settings)} onFinish={submit}>
+    <FForm form={form} initialValues={toValues(settings)} {...formProps}>
       <Hint>
         Jatah dan biaya langsung berlaku. Poin dipakai untuk Daily Quiz yang dikumpulkan setelah
         diubah. Hadiah memakai nilai pada hari terakhir bulan (23:59 WIB).
@@ -109,7 +110,7 @@ function Editor({ settings, onClose, onSaved }) {
         <Button variant="outline" onClick={onClose}>
           Batal
         </Button>
-        <Button type="submit" disabled={saving}>
+        <Button onClick={run} disabled={saving}>
           {saving ? 'Menyimpan…' : 'Simpan'}
         </Button>
       </Footer>

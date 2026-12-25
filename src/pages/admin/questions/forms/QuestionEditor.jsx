@@ -5,12 +5,12 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
 
-import { useForm } from '@/components/form'
+import { scrollToError, useForm, useFormSubmit } from '@/components/form'
 import { questionService } from '@/services'
-import DataCard from '@/shared/admin/components/DataCard'
 import ErrorNote from '@/shared/admin/components/ErrorNote'
 import { Button } from '@/shared/ui'
 
+import FormWithPreview from '../components/FormWithPreview'
 import { blankRow, detailToRow, formField, toRow, validateQuestion } from '../importQuestions'
 import ImportQuestionForm from './ImportQuestionForm'
 
@@ -21,9 +21,6 @@ const Wrapper = styled.div`
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
-  }
-  .form-card {
-    padding: 24px;
   }
 `
 
@@ -48,16 +45,12 @@ function Round({ record, seed, onAgain }) {
     form.setFields(fields)
     if (rest.length) setError(rest.join(' '))
     else if (!fields.length) setError(fallback)
+    return fields[0]?.name
   }
 
-  const save = async (again) => {
+  // Dipanggil useFormSubmit setelah semua aturan form lolos; again = "Simpan & tambah lagi"
+  const save = async (_values, again = false) => {
     setError(null)
-    try {
-      await form.validateFields()
-    } catch {
-      setError('Periksa kembali isian yang ditandai.')
-      return
-    }
     const body = toRow(seed, form.getFieldsValue(true))
     // Opsional dan kosong: tidak perlu dikirim
     if (!body.table) delete body.table
@@ -65,6 +58,7 @@ function Round({ record, seed, onAgain }) {
     const problems = validateQuestion(body)
     if (problems.length) {
       setError(problems.join('. '))
+      window.scrollTo({ top: 0, behavior: 'smooth' })
       return
     }
 
@@ -85,12 +79,16 @@ function Round({ record, seed, onAgain }) {
         window.scrollTo(0, 0)
       } else navigate('/admin/questions')
     } catch (e) {
-      showErrors(e)
-      window.scrollTo(0, 0)
+      // Error milik satu field: gulir ke field itu; selain itu pesan ada di atas halaman
+      if (!scrollToError(form, showErrors(e))) window.scrollTo({ top: 0, behavior: 'smooth' })
     } finally {
       setSaving(false)
     }
   }
+
+  const { run } = useFormSubmit(form, save, {
+    onInvalid: () => setError('Periksa kembali isian yang ditandai.')
+  })
 
   return (
     <Wrapper className="page-content">
@@ -99,18 +97,18 @@ function Round({ record, seed, onAgain }) {
           Batal
         </Button>
         {!record && (
-          <Button variant="secondary" disabled={saving} onClick={() => save(true)}>
+          <Button variant="secondary" disabled={saving} onClick={() => run(true)}>
             Simpan & tambah lagi
           </Button>
         )}
-        <Button disabled={saving} onClick={() => save(false)}>
+        <Button disabled={saving} onClick={() => run(false)}>
           {saving ? 'Menyimpan…' : 'Simpan soal'}
         </Button>
       </div>
       {error && <ErrorNote>{error}</ErrorNote>}
-      <DataCard className="form-card">
+      <FormWithPreview seed={seed} form={form}>
         <ImportQuestionForm row={seed} form={form} manual />
-      </DataCard>
+      </FormWithPreview>
     </Wrapper>
   )
 }

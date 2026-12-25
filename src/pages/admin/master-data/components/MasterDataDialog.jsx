@@ -10,6 +10,7 @@ import {
   FSwitch,
   fullWidth,
   useForm,
+  useFormSubmit,
   useWatch
 } from '@/components/form'
 import useFetch from '@/hooks/useFetch'
@@ -165,10 +166,11 @@ function Body({ record, defaultKind, onClose, onSaved }) {
   const clearFrom = (index) =>
     form.resetFields([...Array(4 - index).keys()].map((i) => `parent${index + i}`))
 
+  const { run, formProps } = useFormSubmit(form, submit)
   return (
     <FForm
       form={form}
-      onFinish={submit}
+      {...formProps}
       onValuesChange={(changed) => {
         if ('kind' in changed) {
           clearFrom(0)
@@ -227,7 +229,7 @@ function Body({ record, defaultKind, onClose, onSaved }) {
         <Button variant="outline" onClick={onClose}>
           Batal
         </Button>
-        <Button type="submit" disabled={saving}>
+        <Button onClick={run} disabled={saving}>
           {saving ? 'Menyimpan…' : 'Simpan'}
         </Button>
       </Footer>

@@ -6,9 +6,11 @@ import { Form } from 'antd'
  *
  * Pakai `form` dari `Form.useForm()` bila perlu setFieldsValue / resetFields.
  */
+const SCROLL_TO_ERROR = { behavior: 'smooth', block: 'center' }
+
 export default function FForm({ children, ...rest }) {
   return (
-    <Form layout="vertical" scrollToFirstError {...rest}>
+    <Form layout="vertical" scrollToFirstError={SCROLL_TO_ERROR} {...rest}>
       {children}
     </Form>
   )

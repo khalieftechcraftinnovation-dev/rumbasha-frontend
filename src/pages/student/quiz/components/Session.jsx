@@ -29,20 +29,59 @@ const Pills = styled.div`
     place-items: center;
   }
 
+  /* Terjawab = isi penuh (sama dengan huruf opsi yang dipilih), supaya jelas beda dari yang kosong. */
   .pill.is-doubt {
     background-color: ${({ theme }) => theme.colors.accentSoft};
+    box-shadow: inset 0 0 0 2px ${({ theme }) => theme.colors.accent};
     color: ${({ theme }) => theme.colors.accentInk};
   }
   .pill.is-done {
-    background-color: ${({ theme }) => theme.colors.primarySoft};
-    color: ${({ theme }) => theme.colors.primary};
+    background-color: ${({ theme }) => theme.colors.primary};
+    color: #ffffff;
   }
   .pill.is-empty {
     background-color: ${({ theme }) => theme.colors.surface};
     color: ${({ theme }) => theme.colors.subtle};
   }
+  /* Soal yang sedang dibuka: cincin dengan celah putih, tetap terlihat di semua status. */
   .pill.is-current {
-    box-shadow: 0 0 0 2px ${({ theme }) => theme.colors.ink};
+    box-shadow:
+      0 0 0 2px #ffffff,
+      0 0 0 4px ${({ theme }) => theme.colors.ink};
+  }
+`
+
+const Legend = styled.ul`
+  gap: 6px 14px;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  list-style: none;
+  font-size: 12px;
+  line-height: ${1.25 / 0.75};
+  color: ${({ theme }) => theme.colors.subtle};
+  li {
+    gap: 6px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .dot {
+    border-radius: 4px;
+    width: 12px;
+    height: 12px;
+    flex: none;
+  }
+  .dot.is-done {
+    background-color: ${({ theme }) => theme.colors.primary};
+  }
+  .dot.is-empty {
+    background-color: ${({ theme }) => theme.colors.surface};
+    box-shadow: inset 0 0 0 1px ${({ theme }) => theme.colors.appBorder};
+  }
+  .dot.is-doubt {
+    background-color: ${({ theme }) => theme.colors.accentSoft};
+    box-shadow: inset 0 0 0 2px ${({ theme }) => theme.colors.accent};
   }
 `
 
@@ -215,7 +254,10 @@ const isAnswered = (q, given) => {
 
 export default function Session({ attempt }) {
   const navigate = useNavigate()
-  const [index, setIndex] = useState(0)
+  // Nomor soal terakhir ikut tersimpan di percobaan, jadi login ulang kembali ke soal itu
+  const [index, setIndex] = useState(() =>
+    Math.min(Math.max(0, Number(attempt.index) || 0), attempt.questions.length - 1)
+  )
   const [confirm, setConfirm] = useState(false)
   const [leave, setLeave] = useState(false)
   const [now, setNow] = useState(Date.now)
@@ -288,28 +330,46 @@ export default function Session({ attempt }) {
   const go = (i) => {
     flushTiming()
     setIndex(i)
+    saveAttempt(attempt.id, { index: i })
     window.scrollTo(0, 0)
   }
 
   const pills = (
-    <Pills>
-      {questions.map((item, i) => (
-        <button
-          key={i}
-          type="button"
-          onClick={() => go(i)}
-          aria-current={i === index ? 'step' : undefined}
-          aria-label={`Soal ${i + 1}`}
-          className={cx(
-            'pill',
-            doubts.includes(i) ? 'is-doubt' : isAnswered(item, answers[i]) ? 'is-done' : 'is-empty',
-            i === index && 'is-current'
-          )}
-        >
-          {i + 1}
-        </button>
-      ))}
-    </Pills>
+    <>
+      <Pills>
+        {questions.map((item, i) => (
+          <button
+            key={i}
+            type="button"
+            onClick={() => go(i)}
+            aria-current={i === index ? 'step' : undefined}
+            aria-label={`Soal ${i + 1}`}
+            className={cx(
+              'pill',
+              doubts.includes(i)
+                ? 'is-doubt'
+                : isAnswered(item, answers[i])
+                  ? 'is-done'
+                  : 'is-empty',
+              i === index && 'is-current'
+            )}
+          >
+            {i + 1}
+          </button>
+        ))}
+      </Pills>
+      <Legend aria-hidden="true">
+        <li>
+          <span className="dot is-done" /> Terjawab
+        </li>
+        <li>
+          <span className="dot is-empty" /> Belum
+        </li>
+        <li>
+          <span className="dot is-doubt" /> Ragu
+        </li>
+      </Legend>
+    </>
   )
 
   return (
@@ -347,7 +407,12 @@ export default function Session({ attempt }) {
           {q.type === 'rumath' ? (
             <h1 className="quiz-prompt">Isi kotaknya</h1>
           ) : (
-            <QuestionBody prompt={q.prompt} media={q.media} className="quiz-prompt" />
+            <QuestionBody
+              prompt={q.prompt}
+              media={q.media}
+              parts={q.parts}
+              className="quiz-prompt"
+            />
           )}
           <Answer key={index} question={q} given={answers[index]} onChange={setAnswer} />
           <div className="quiz-nav">

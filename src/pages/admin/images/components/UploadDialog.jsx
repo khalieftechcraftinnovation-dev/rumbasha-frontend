@@ -1,8 +1,8 @@
 import { App } from 'antd'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import styled from 'styled-components'
 
-import { FForm, FInput, FSelect, useForm, useWatch } from '@/components/form'
+import { FForm, FInput, FSelect, useForm, useFormSubmit, useWatch } from '@/components/form'
 import { imageService } from '@/services'
 import DataModal from '@/shared/admin/components/DataModal'
 import DropArea from '@/shared/admin/components/DropArea'
@@ -11,7 +11,14 @@ import PlacementFields, { clearPlacementBelow } from '@/shared/admin/components/
 import { PLACEMENT } from '@/shared/admin/usePlacementOptions'
 import { Button, Icon } from '@/shared/ui'
 
-import { CATEGORY_LABEL, formatSize, IMAGE_TYPES, MAX_FILES, MAX_MB } from '../utils'
+import {
+  CATEGORY_LABEL,
+  DISABLED_CATEGORIES,
+  formatSize,
+  IMAGE_TYPES,
+  MAX_FILES,
+  MAX_MB
+} from '../utils'
 
 const Body = styled.div`
   .picked {
@@ -26,6 +33,14 @@ const Body = styled.div`
     align-items: center;
     font-size: 14px;
     color: ${({ theme }) => theme.colors.ink};
+  }
+  .picked-thumb {
+    border-radius: 8px;
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    background-color: ${({ theme }) => theme.colors.surface};
+    object-fit: contain;
   }
   .picked-name {
     min-width: 0;
@@ -52,7 +67,22 @@ const Body = styled.div`
   }
 `
 
-const CATEGORY_OPTIONS = Object.entries(CATEGORY_LABEL).map(([value, label]) => ({ value, label }))
+const CATEGORY_OPTIONS = Object.entries(CATEGORY_LABEL).map(([value, label]) => ({
+  value,
+  label,
+  disabled: DISABLED_CATEGORIES.includes(value)
+}))
+/** Pratinjau file yang baru dipilih (belum diunggah); URL sementara dilepas saat file dibuang. */
+function Thumb({ file }) {
+  const [src, setSrc] = useState()
+  useEffect(() => {
+    const url = URL.createObjectURL(file)
+    setSrc(url)
+    return () => URL.revokeObjectURL(url)
+  }, [file])
+  return src ? <img src={src} alt="" className="picked-thumb" /> : <span className="picked-thumb" />
+}
+
 const sameFile = (a, b) =>
   a.name === b.name && a.size === b.size && a.lastModified === b.lastModified
 
@@ -107,7 +137,7 @@ function Form({ onClose, onUploaded }) {
       await imageService.upload({
         files,
         category: v.category,
-        name: v.name?.trim() || undefined,
+        name: v.name.trim(),
         subject_id: p.subject_id,
         subject_field_id: p.subject_field_id,
         chapter_id: p.chapter_id,
@@ -124,11 +154,12 @@ function Form({ onClose, onUploaded }) {
     return null
   }
 
+  const { run, formProps } = useFormSubmit(form, submit)
   return (
     <Body>
       <FForm
         form={form}
-        onFinish={submit}
+        {...formProps}
         onValuesChange={(changed) => clearPlacementBelow(form, changed)}
         initialValues={{ category: 'question', name: '', placement: {} }}
       >
@@ -143,12 +174,13 @@ function Form({ onClose, onUploaded }) {
           name="name"
           label="Nama"
           maxLength={200}
-          extra="Kosong = nama file. Kalau banyak gambar, nama diberi nomor urut."
+          rules={[{ required: true, whitespace: true, message: 'Nama gambar wajib diisi' }]}
+          extra="Kalau banyak gambar, nama diberi nomor urut (mis. Segitiga 1, Segitiga 2)."
         />
         {category === 'question' && (
           <>
             <p className="section-title">Hirarki (opsional)</p>
-            <PlacementFields form={form} required={0} />
+            <PlacementFields form={form} required={0} imageLevels />
           </>
         )}
         <DropArea
@@ -165,6 +197,7 @@ function Form({ onClose, onUploaded }) {
           <ul className="picked">
             {files.map((f) => (
               <li key={`${f.name}-${f.size}`} className="picked-row">
+                <Thumb file={f} />
                 <span className="picked-name">{f.name}</span>
                 <span className="picked-size">{formatSize(f.size)}</span>
                 <Button
@@ -187,7 +220,7 @@ function Form({ onClose, onUploaded }) {
           <Button variant="outline" onClick={onClose}>
             Batal
           </Button>
-          <Button type="submit" disabled={saving || !files.length}>
+          <Button onClick={run} disabled={saving || !files.length}>
             {saving ? 'Mengunggah…' : `Upload ${files.length || ''} gambar`.trim()}
           </Button>
         </div>

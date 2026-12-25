@@ -3,6 +3,7 @@ import styled from 'styled-components'
 
 import MathText from '@/components/common/MathText'
 import { useDb } from '@/shared/store'
+import { Icon } from '@/shared/ui'
 
 const SIZES = ['kecil', 'sedang', 'penuh']
 
@@ -79,6 +80,46 @@ const Body = styled.div`
   gap: 12px;
 `
 
+// Pengatur urutan di pratinjau admin: baris sendiri di atas tiap bagian (tidak menimpa isi, tanpa hover)
+const Movable = styled.div`
+  .part-move {
+    gap: 2px;
+    margin-bottom: 4px;
+    padding: 2px 4px 2px 10px;
+    display: flex;
+    align-items: center;
+    border-radius: 9999px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+    background-color: ${({ theme }) => theme.colors.surface};
+    color: ${({ theme }) => theme.colors.subtle};
+  }
+  .part-move-name {
+    flex: 1 1 0%;
+  }
+  .part-move button {
+    width: 24px;
+    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 9999px;
+    background: transparent;
+    color: ${({ theme }) => theme.colors.ink2};
+    cursor: pointer;
+  }
+  .part-move button:hover:not(:disabled) {
+    background-color: ${({ theme }) => theme.colors.primarySoft};
+    color: ${({ theme }) => theme.colors.primary};
+  }
+  .part-move button:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+`
+
 export function useImageSrc() {
   const images = useDb('images')
   return (id) => images?.find((i) => i.id === Number(id))?.src ?? `/images/library/${id}.svg`
@@ -130,7 +171,57 @@ export function OptionImage({ id, src: url }) {
   return id || url ? <Option src={url ?? src(id)} alt="" loading="lazy" /> : null
 }
 
-export default function QuestionBody({ prompt, media, className }) {
+/**
+ * parts: bagian soal berurutan sesuai display_order ([{ kind: 'text', text } | blok gambar | blok tabel]).
+ * Tanpa parts (sesi lama): teks soal dengan gambar di atas dan tabel di bawah (prompt + media).
+ */
+export default function QuestionBody({ prompt, media, parts, className, reorder }) {
+  if (parts?.length) {
+    const render = (part, i) =>
+      part.kind === 'text' ? (
+        <p key={part.part ?? i}>
+          <MathText text={part.text} />
+        </p>
+      ) : (
+        <Block key={part.part ?? i} block={part} />
+      )
+    // reorder = { onMove(index, step), labels }: hanya dipakai pratinjau admin, siswa tidak melihatnya
+    const movable = reorder && parts.length > 1
+    return (
+      <Body className={className}>
+        {parts.map((part, i) =>
+          movable ? (
+            <Movable key={part.part ?? i}>
+              <span className="part-move">
+                <span className="part-move-name">
+                  {i + 1}. {reorder.labels?.[part.part] ?? part.part}
+                </span>
+                <button
+                  type="button"
+                  disabled={i === 0}
+                  aria-label={`Naikkan ${reorder.labels?.[part.part] ?? part.part}`}
+                  onClick={() => reorder.onMove(i, -1)}
+                >
+                  <Icon name="arrow-up" />
+                </button>
+                <button
+                  type="button"
+                  disabled={i === parts.length - 1}
+                  aria-label={`Turunkan ${reorder.labels?.[part.part] ?? part.part}`}
+                  onClick={() => reorder.onMove(i, 1)}
+                >
+                  <Icon name="arrow-down" />
+                </button>
+              </span>
+              {render(part, i)}
+            </Movable>
+          ) : (
+            render(part, i)
+          )
+        )}
+      </Body>
+    )
+  }
   const blocks = media?.blocks ?? []
   const at = (pos) =>
     blocks.filter((b) => b.position === pos).map((b, i) => <Block key={pos + i} block={b} />)

@@ -11,6 +11,8 @@ const withName = (user) => user && { ...user, name: user.name ?? user.real_name 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => withName(storage.getUser()))
   const [loading, setLoading] = useState(false)
+  // Logout atas kemauan sendiri: halaman login tidak membawa ?next= (lihat ProtectedRoute)
+  const [signedOut, setSignedOut] = useState(false)
 
   const login = useCallback(async ({ identifier, password, remember }) => {
     setLoading(true)
@@ -22,6 +24,7 @@ export function AuthProvider({ children }) {
       })
       storage.setAuth(res, remember)
       const profile = withName(res.user)
+      setSignedOut(false)
       setUser(profile)
       return profile
     } finally {
@@ -34,8 +37,10 @@ export function AuthProvider({ children }) {
     // Pencabutan di server tidak ditunggu: sesi lokal tetap berakhir walau request gagal
     if (refreshToken) authService.logout(refreshToken).catch(() => {})
     storage.clearAuth()
+    setSignedOut(true)
     setUser(null)
   }, [])
+  const clearSignedOut = useCallback(() => setSignedOut(false), [])
 
   // Logout otomatis bila API mengembalikan 401
   useEffect(() => {
@@ -45,8 +50,8 @@ export function AuthProvider({ children }) {
   }, [])
 
   const value = useMemo(
-    () => ({ user, isAuthenticated: !!user, loading, login, logout }),
-    [user, loading, login, logout]
+    () => ({ user, isAuthenticated: !!user, loading, login, logout, signedOut, clearSignedOut }),
+    [user, loading, login, logout, signedOut, clearSignedOut]
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

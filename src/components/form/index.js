@@ -17,3 +17,6 @@ export {
   FTimePicker
 } from './fields'
 export { default as FItem } from './FItem'
+export { FFormula, FormulaInput } from './FormulaInput'
+export { firstErrorName, scrollToError } from './scrollToError'
+export { default as useFormSubmit } from './useFormSubmit'

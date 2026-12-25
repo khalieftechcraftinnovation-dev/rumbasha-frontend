@@ -13,6 +13,7 @@ import {
   FTextArea,
   fullWidth,
   useForm,
+  useFormSubmit,
   useWatch
 } from '@/components/form'
 import useFetch from '@/hooks/useFetch'
@@ -222,10 +223,11 @@ function Body({ record, defaultKind, onClose, onSaved }) {
     }
   }
 
+  const { run, formProps } = useFormSubmit(form, submit)
   return (
     <FForm
       form={form}
-      onFinish={submit}
+      {...formProps}
       // Mengganti jenis memuat ulang nilai awal jenis itu
       onValuesChange={(changed) => {
         if ('kind' in changed) {
@@ -253,7 +255,7 @@ function Body({ record, defaultKind, onClose, onSaved }) {
         <Button variant="outline" onClick={onClose}>
           Batal
         </Button>
-        <Button type="submit" disabled={saving}>
+        <Button onClick={run} disabled={saving}>
           {saving ? 'Menyimpan…' : 'Simpan'}
         </Button>
       </Footer>

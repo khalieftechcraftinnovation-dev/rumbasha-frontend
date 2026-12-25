@@ -6,21 +6,23 @@ import styled from 'styled-components'
 
 import {
   FForm,
+  FFormula,
   FieldGrid,
-  FInput,
   FInputNumber,
+  FItem,
   Form,
   FSelect,
   FSwitch,
-  FTextArea,
   fullWidth,
   useForm,
   useWatch
 } from '@/components/form'
 import ImagePicker from '@/shared/admin/components/ImagePicker'
 import PlacementFields, { clearPlacementBelow } from '@/shared/admin/components/PlacementFields'
-import { Button, Icon } from '@/shared/ui'
+import { Button, cx, Icon } from '@/shared/ui'
+import { storagePath } from '@/utils/url'
 
+import TableField from '../components/TableField'
 import {
   DIFFICULTY_OPTIONS,
   formField,
@@ -63,8 +65,124 @@ const Body = styled.div`
     flex: 1 1 0%;
     min-width: 0;
   }
-  .option-row .option-tf {
-    flex: 0 0 140px;
+  /* Tinggi kolom isian = controlHeight antd (44px): huruf dan tombol kanan dipusatkan terhadapnya */
+  .option-side {
+    gap: 8px;
+    height: 44px;
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+  }
+  .option-row .tf-item.ant-form-item {
+    flex: 0 0 auto;
+    position: relative;
+  }
+  /* Pesan error kunci tampil di bawah tombol tanpa menggeser tinggi baris */
+  .tf-item .ant-form-item-explain {
+    position: absolute;
+    top: calc(100% + 2px);
+    right: 0;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .tf-item.ant-form-item-has-error .tf-toggle {
+    box-shadow: 0 0 0 1px ${({ theme }) => theme.colors.destructive};
+  }
+  .option-row:has(.tf-item .ant-form-item-explain-error) {
+    margin-bottom: 32px;
+  }
+  .tf-toggle {
+    padding: 3px;
+    gap: 2px;
+    display: inline-flex;
+    flex-shrink: 0;
+    border-radius: 9999px;
+    background-color: ${({ theme }) => theme.colors.surface};
+  }
+  .tf-btn {
+    border: 0;
+    height: 30px;
+    padding-inline: 14px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 9999px;
+    background-color: transparent;
+    color: ${({ theme }) => theme.colors.subtle};
+    transition:
+      background-color 0.15s,
+      color 0.15s;
+  }
+  .tf-btn:hover {
+    color: ${({ theme }) => theme.colors.ink};
+  }
+  .tf-btn.is-true,
+  .tf-btn.is-true:hover {
+    background-color: ${({ theme }) => theme.colors.success};
+    color: #ffffff;
+  }
+  .tf-btn.is-false,
+  .tf-btn.is-false:hover {
+    background-color: ${({ theme }) => theme.colors.destructive};
+    color: #ffffff;
+  }
+  .option-image {
+    gap: 4px;
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+  }
+  .option-thumb {
+    border-radius: 8px;
+    width: 32px;
+    height: 32px;
+    background-color: ${({ theme }) => theme.colors.surface};
+    object-fit: contain;
+  }
+  .option-hint {
+    margin: 0 0 10px;
+    font-size: 13px;
+    line-height: ${1.25 / 0.8125};
+    color: ${({ theme }) => theme.colors.subtle};
+  }
+  .option-row .option-key {
+    margin-top: 6px;
+  }
+  button.option-key {
+    border: 0;
+    cursor: pointer;
+    transition:
+      background-color 0.15s,
+      color 0.15s;
+  }
+  button.option-key:hover {
+    background-color: ${({ theme }) => theme.colors.primarySoft};
+    color: ${({ theme }) => theme.colors.primary};
+  }
+  .option-key.is-key,
+  button.option-key.is-key:hover {
+    background-color: ${({ theme }) => theme.colors.success};
+    color: #ffffff;
+  }
+  .key-badge {
+    gap: 4px;
+    height: 32px;
+    padding-inline: 10px;
+    display: inline-flex;
+    flex-shrink: 0;
+    font-size: 13px;
+    font-weight: 600;
+    align-items: center;
+    border-radius: 9999px;
+    background-color: ${({ theme }) => theme.colors.successSoft};
+    color: ${({ theme }) => theme.colors.successInk};
+  }
+  .key-badge-icon {
+    width: 14px;
+    height: 14px;
+  }
+  .key-error .ant-form-item-explain-error {
+    margin-bottom: 12px;
   }
   .option-key {
     width: 36px;
@@ -89,13 +207,13 @@ const Body = styled.div`
   }
   .image-thumb {
     border-radius: 8px;
-    width: 40px;
-    height: 40px;
+    width: 64px;
+    height: 64px;
     background-color: ${({ theme }) => theme.colors.surface};
     object-fit: contain;
   }
   .attached {
-    margin: 0 0 16px;
+    margin: 0;
     font-size: 13px;
     line-height: ${1.25 / 0.8125};
     color: ${({ theme }) => theme.colors.subtle};
@@ -103,10 +221,30 @@ const Body = styled.div`
 `
 
 const required = (label) => ({ required: true, message: `${label} wajib diisi` })
-const TRUE_FALSE = [
-  { value: true, label: 'Benar' },
-  { value: false, label: 'Salah' }
-]
+/** Kunci satu pernyataan: value true/false, undefined = belum dipilih. Dipasang di Form.Item. */
+function TrueFalseKey({ value, onChange, id, label }) {
+  return (
+    <span id={id} className="tf-toggle" role="group" aria-label={label}>
+      <button
+        type="button"
+        className={cx('tf-btn', value === true && 'is-true')}
+        aria-pressed={value === true}
+        onClick={() => onChange?.(true)}
+      >
+        Benar
+      </button>
+      <button
+        type="button"
+        className={cx('tf-btn', value === false && 'is-false')}
+        aria-pressed={value === false}
+        onClick={() => onChange?.(false)}
+      >
+        Salah
+      </button>
+    </span>
+  )
+}
+
 const INPUT_TYPES = [
   { value: 'number', label: 'Angka' },
   { value: 'text', label: 'Teks' }
@@ -125,28 +263,45 @@ export default function ImportQuestionForm({
   const type = row.type
   const choice = type !== 'free_text'
 
-  const options = useWatch('options', form) ?? initial.options
+  // preserve: field ini tidak punya Form.Item sendiri, jadi tanpa preserve nilainya tidak ikut terbaca
+  const watched = { form, preserve: true }
+  const options = useWatch('options', watched) ?? initial.options
   const inputType = useWatch('input_type', form) ?? initial.input_type
 
   const [picking, setPicking] = useState(false)
-  const imageId = useWatch('image_id', form)
-  const imageUrl = useWatch('image_url', form)
-  const preview = useWatch('image_preview', form)
+  const imageId = useWatch('image_id', watched)
+  const imageUrl = useWatch('image_url', watched)
+  const preview = useWatch('image_preview', watched)
+  // Gambar dari library, atau link luar peninggalan soal lama (kolom link sudah dihapus dari form)
+  const attachedSrc = imageId ? storagePath(preview?.url) : imageUrl || null
   const chooseImage = (image) => {
-    // Satu gambar per soal: link manual dan gambar library saling menggantikan
+    // Satu gambar per soal: memilih atau melepas gambar library juga mengosongkan link lama
     form.setFieldsValue({
       image_id: image?.id ?? null,
       image_preview: image ?? null,
-      ...(image ? { image_url: '' } : {})
+      image_url: ''
     })
+    commit()
+  }
+  // Gambar opsi jawaban: hanya dari Image Library (backend menyimpan image_id per opsi)
+  const [pickingOption, setPickingOption] = useState(null)
+  const chooseOptionImage = (index, image) => {
+    form.setFieldValue(['options', index, 'image_id'], image?.id ?? null)
+    form.setFieldValue(['options', index, 'image_preview'], image ?? null)
+    // Opsi yang tadinya kosong dan sudah ditandai merah ikut dicek ulang
+    const content = ['options', index, 'content']
+    if (form.getFieldError(content).length) form.validateFields([content]).catch(() => {})
     commit()
   }
   const commit = () => onChange?.(form.getFieldsValue(true))
   // Tambah/hapus opsi lewat Form.List: catat setelah store form selesai diperbarui
   const commitSoon = () => Promise.resolve().then(commit)
 
-  // Tampilkan langsung field yang bermasalah: aturan form dulu, lalu error dari backend
+  // Pratinjau import: baris dari Excel sudah berisi kesalahan, jadi field yang bermasalah ditandai
+  // langsung (aturan form dulu, lalu error dari backend). Form tambah/edit manual tidak: aturannya baru
+  // aktif saat Simpan ditekan atau isinya diubah.
   useEffect(() => {
+    if (manual) return
     form
       .validateFields()
       .catch(() => {})
@@ -177,18 +332,33 @@ export default function ImportQuestionForm({
     commitSoon()
   }
 
-  const keyChoices = (options ?? []).map((o, i) => ({
-    value: i,
-    label: `${KEYS[i]}. ${o?.content || '(kosong)'}`
-  }))
+  // Kunci jawaban PG / PG kompleks: klik huruf opsi (PG: satu kunci, PG kompleks: boleh banyak)
+  const keyed = type === 'single_choice' || type === 'multiple_choice'
+  const correctIndex = useWatch('correct_index', form) ?? initial.correct_index
+  const correctIndexes = useWatch('correct_indexes', form) ?? initial.correct_indexes
+  const isKey = (i) =>
+    type === 'single_choice' ? correctIndex === i : (correctIndexes ?? []).includes(i)
+  const toggleKey = (i) => {
+    if (type === 'single_choice') {
+      form.setFieldValue('correct_index', i)
+      form.setFields([{ name: 'correct_index', errors: [] }])
+    } else {
+      const now = form.getFieldValue('correct_indexes') ?? []
+      form.setFieldValue(
+        'correct_indexes',
+        (now.includes(i) ? now.filter((k) => k !== i) : [...now, i]).sort((a, b) => a - b)
+      )
+      form.setFields([{ name: 'correct_indexes', errors: [] }])
+    }
+    commit()
+  }
+
   const usedFor = [
     ...USED_FOR_OPTIONS,
     ...(row.used_for ?? [])
       .filter((v) => !USED_FOR_OPTIONS.some((o) => o.value === v))
       .map((v) => ({ value: v, label: v }))
   ]
-  const tableRows = row.table?.rows?.length
-  const tableCols = Math.max(row.table?.headers?.length ?? 0, row.table?.rows?.[0]?.length ?? 0)
 
   return (
     <FForm
@@ -205,40 +375,34 @@ export default function ImportQuestionForm({
           Soal<span className="type-badge">{TYPE_LABEL[type] ?? type}</span>
         </h3>
         <FieldGrid>
-          <FTextArea
+          <FFormula
             name="question"
             label="Pertanyaan"
             rows={4}
             maxLength={5000}
             style={fullWidth}
+            extra="Rumus ditulis di antara tanda $ … $. Pakai tombol di atas untuk menyisipkannya."
             rules={[required('Pertanyaan')]}
           />
-          <FTextArea
+          <FFormula
             name="formula"
             label="Rumus"
+            raw
             rows={2}
             maxLength={2000}
-            extra="Opsional."
+            extra="Opsional. Tulis rumusnya saja tanpa tanda $; tampil setelah teks pertanyaan."
             style={fullWidth}
-          />
-          <FInput
-            name="image_url"
-            label="Link gambar"
-            extra="Opsional. Kalau diisi, menggantikan gambar dari Image Library."
-            rules={[
-              { pattern: /^https?:\/\/\S+$/i, message: 'Harus diawali http:// atau https://' }
-            ]}
           />
         </FieldGrid>
         <div className="image-pick">
           <Button variant="outline" size="sm" onClick={() => setPicking(true)}>
-            <Icon name="image-plus" /> Pilih dari Image Library
+            <Icon name="image-plus" /> {attachedSrc ? 'Ganti gambar' : 'Pilih dari Image Library'}
           </Button>
-          {imageId && !imageUrl && (
+          {attachedSrc && (
             <>
-              {preview?.url && <img src={preview.url} alt="" className="image-thumb" />}
+              <img src={attachedSrc} alt="" className="image-thumb" />
               <span className="attached">
-                {preview?.name ?? 'Gambar dari Image Library terpasang.'}
+                {imageId ? (preview?.name ?? 'Gambar dari Image Library') : 'Gambar dari link luar'}
               </span>
               <Button variant="ghost" size="sm" onClick={() => chooseImage(null)}>
                 Lepas
@@ -249,49 +413,139 @@ export default function ImportQuestionForm({
         <ImagePicker
           open={picking}
           category="question"
+          placement={form.getFieldValue('placement')}
           onClose={() => setPicking(false)}
           onPick={chooseImage}
         />
-        {tableRows > 0 && (
-          <p className="attached">
-            Tabel {tableRows} baris × {tableCols} kolom ikut diunggah (belum bisa diedit di sini).
-          </p>
-        )}
+        <ImagePicker
+          open={pickingOption !== null}
+          category="question"
+          placement={form.getFieldValue('placement')}
+          onClose={() => setPickingOption(null)}
+          onPick={(image) => chooseOptionImage(pickingOption, image)}
+        />
+        <FItem
+          name="table"
+          label="Tabel"
+          extra="Opsional. Tampil di bawah teks pertanyaan. Sel boleh berisi rumus di antara tanda $ … $."
+        >
+          <TableField />
+        </FItem>
 
         <h3 className="section-title">Jawaban</h3>
         {choice && (
           <>
+            {keyed && (
+              <p className="option-hint">
+                {type === 'single_choice'
+                  ? 'Klik huruf untuk jadikan kunci.'
+                  : 'Klik huruf untuk menandai kunci, boleh lebih dari satu. Semua kunci harus dipilih siswa untuk mendapat nilai.'}
+              </p>
+            )}
             <Form.List name="options">
               {(fields, { add, remove }) => (
                 <>
                   {fields.map((f, i) => (
                     <div className="option-row" key={f.key}>
-                      <span className="option-key">{KEYS[i]}</span>
-                      <FInput
+                      {keyed ? (
+                        <button
+                          type="button"
+                          className={cx('option-key', isKey(i) && 'is-key')}
+                          aria-pressed={isKey(i)}
+                          aria-label={`Jadikan opsi ${KEYS[i]} kunci jawaban`}
+                          title="Klik untuk jadikan kunci"
+                          onClick={() => toggleKey(i)}
+                        >
+                          {KEYS[i]}
+                        </button>
+                      ) : (
+                        <span className="option-key">{KEYS[i]}</span>
+                      )}
+                      <FFormula
+                        multiline={false}
                         name={[f.name, 'content']}
                         aria-label={`Opsi ${KEYS[i]}`}
                         placeholder={type === 'true_false' ? 'Pernyataan' : `Opsi ${KEYS[i]}`}
-                        rules={[required(type === 'true_false' ? 'Pernyataan' : 'Opsi')]}
+                        rules={[
+                          ({ getFieldValue }) => ({
+                            validator: (_, value) =>
+                              String(value ?? '').trim() ||
+                              getFieldValue(['options', f.name, 'image_id'])
+                                ? Promise.resolve()
+                                : Promise.reject(
+                                    new Error(
+                                      type === 'true_false'
+                                        ? 'Isi pernyataan atau pilih gambar'
+                                        : 'Isi opsi atau pilih gambar'
+                                    )
+                                  )
+                          })
+                        ]}
                       />
-                      {type === 'true_false' && (
-                        <FSelect
-                          className="option-tf"
-                          name={[f.name, 'correct']}
-                          aria-label={`Kunci ${KEYS[i]}`}
-                          options={TRUE_FALSE}
-                          allowClear={false}
-                          showSearch={false}
-                        />
-                      )}
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        aria-label={`Hapus opsi ${KEYS[i]}`}
-                        disabled={fields.length <= minOptions(type)}
-                        onClick={() => removeOption(i, remove)}
-                      >
-                        <Icon name="x" />
-                      </Button>
+                      <span className="option-side">
+                        <span className="option-image">
+                          {options[i]?.image_id ? (
+                            <>
+                              {options[i].image_preview?.url && (
+                                <img
+                                  src={storagePath(options[i].image_preview.url)}
+                                  alt=""
+                                  className="option-thumb"
+                                />
+                              )}
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                title={options[i].image_preview?.name ?? 'Lepas gambar'}
+                                aria-label={`Lepas gambar opsi ${KEYS[i]}`}
+                                onClick={() => chooseOptionImage(i, null)}
+                              >
+                                <Icon name="x" />
+                              </Button>
+                            </>
+                          ) : (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              title="Pilih gambar dari Image Library"
+                              aria-label={`Pilih gambar opsi ${KEYS[i]}`}
+                              onClick={() => setPickingOption(i)}
+                            >
+                              <Icon name="image-plus" />
+                            </Button>
+                          )}
+                        </span>
+                        {type === 'true_false' && (
+                          <Form.Item
+                            name={[f.name, 'correct']}
+                            className="tf-item"
+                            rules={[
+                              {
+                                validator: (_, v) =>
+                                  typeof v === 'boolean'
+                                    ? Promise.resolve()
+                                    : Promise.reject(new Error('Pilih Benar atau Salah'))
+                              }
+                            ]}
+                          >
+                            <TrueFalseKey label={`Kunci ${KEYS[i]}`} />
+                          </Form.Item>
+                        )}
+                        {keyed && isKey(i) && (
+                          <span className="key-badge">
+                            <Icon name="check" className="key-badge-icon" /> Kunci
+                          </span>
+                        )}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          aria-label={`Hapus opsi ${KEYS[i]}`}
+                          disabled={fields.length <= minOptions(type)}
+                          onClick={() => removeOption(i, remove)}
+                        >
+                          <Icon name="x" />
+                        </Button>
+                      </span>
                     </div>
                   ))}
                   {fields.length < MAX_OPTIONS && (
@@ -300,7 +554,12 @@ export default function ImportQuestionForm({
                         variant="outline"
                         size="sm"
                         onClick={() => {
-                          add({ content: '', image_id: null, correct: false })
+                          // Benar/Salah: kunci kosong dulu, admin wajib memilih
+                          add({
+                            content: '',
+                            image_id: null,
+                            correct: type === 'true_false' ? undefined : false
+                          })
                           commitSoon()
                         }}
                       >
@@ -312,29 +571,31 @@ export default function ImportQuestionForm({
               )}
             </Form.List>
             {type === 'single_choice' && (
-              <FieldGrid>
-                <FSelect
-                  name="correct_index"
-                  label="Kunci jawaban"
-                  options={keyChoices}
-                  allowClear={false}
-                  showSearch={false}
-                  rules={[{ required: true, message: 'Kunci jawaban wajib dipilih' }]}
-                />
-              </FieldGrid>
+              <Form.Item
+                name="correct_index"
+                className="key-error"
+                rules={[
+                  { required: true, message: 'Pilih kunci jawaban: klik huruf opsi yang benar' }
+                ]}
+              >
+                <input type="hidden" />
+              </Form.Item>
             )}
             {type === 'multiple_choice' && (
-              <FieldGrid>
-                <FSelect
-                  name="correct_indexes"
-                  label="Kunci jawaban"
-                  mode="multiple"
-                  options={keyChoices}
-                  showSearch={false}
-                  extra="Semua kunci harus dipilih siswa untuk mendapat nilai."
-                  rules={[{ required: true, message: 'Pilih minimal satu kunci jawaban' }]}
-                />
-              </FieldGrid>
+              <Form.Item
+                name="correct_indexes"
+                className="key-error"
+                rules={[
+                  {
+                    required: true,
+                    type: 'array',
+                    min: 1,
+                    message: 'Pilih minimal satu kunci jawaban: klik huruf opsi yang benar'
+                  }
+                ]}
+              >
+                <input type="hidden" />
+              </Form.Item>
             )}
           </>
         )}
@@ -374,7 +635,7 @@ export default function ImportQuestionForm({
 
         <h3 className="section-title">Pembahasan dan pengaturan</h3>
         <FieldGrid>
-          <FTextArea
+          <FFormula
             name="explanation"
             label="Pembahasan"
             rows={4}

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import styled from 'styled-components'
 
-import { FForm, FPassword, useForm } from '@/components/form'
+import { FForm, FPassword, useForm, useFormSubmit } from '@/components/form'
 import { authService } from '@/services'
 import { errorText } from '@/shared/admin/apiHelpers'
 import { Button, Dialog } from '@/shared/ui'
@@ -57,6 +57,7 @@ export default function PasswordDialog({ open, onClose }) {
       }
     }
   }
+  const { run, formProps } = useFormSubmit(form, submit)
   return (
     <Dialog
       open={open}
@@ -73,7 +74,7 @@ export default function PasswordDialog({ open, onClose }) {
           </Button>
         </Done>
       ) : (
-        <FForm form={form} onFinish={submit}>
+        <FForm form={form} {...formProps}>
           <FPassword
             name="current"
             label="Kata sandi lama"
@@ -100,7 +101,7 @@ export default function PasswordDialog({ open, onClose }) {
               { min: 8, message: 'Minimal 8 karakter' }
             ]}
           />
-          <Button type="submit" size="lg" disabled={state.saving}>
+          <Button onClick={run} size="lg" disabled={state.saving}>
             {state.saving ? 'Menyimpan…' : 'Simpan'}
           </Button>
         </FForm>

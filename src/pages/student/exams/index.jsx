@@ -248,6 +248,7 @@ export default function Exams() {
         </form>
         <Segment
           className="finder-tabs"
+          flush
           size="lg"
           value={type || 'semua'}
           items={[

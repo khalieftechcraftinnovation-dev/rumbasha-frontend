@@ -229,6 +229,7 @@ export default function History() {
         </div>
         <Segment
           className="history-tabs"
+          flush
           size="lg"
           value={type || 'semua'}
           items={[

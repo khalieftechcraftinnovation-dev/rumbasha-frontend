@@ -3,7 +3,7 @@ import { App } from 'antd'
 import { useState } from 'react'
 import styled from 'styled-components'
 
-import { FForm, FieldGrid, FInputNumber, useForm } from '@/components/form'
+import { FForm, FieldGrid, FInputNumber, useForm, useFormSubmit } from '@/components/form'
 import useFetch from '@/hooks/useFetch'
 import { quizReportService } from '@/services'
 import { errorText } from '@/shared/admin/apiHelpers'
@@ -64,6 +64,8 @@ function Editor({ onClose, onSaved }) {
     }
   }
 
+  const { run, formProps } = useFormSubmit(form, submit)
+
   if (settings.loading) return <p>Memuat…</p>
   if (settings.error)
     return (
@@ -75,7 +77,7 @@ function Editor({ onClose, onSaved }) {
       </ErrorNote>
     )
   return (
-    <FForm form={form} initialValues={settings.data} onFinish={submit}>
+    <FForm form={form} initialValues={settings.data} {...formProps}>
       <FieldGrid>
         {FIELDS.map((f) => (
           <FInputNumber
@@ -95,7 +97,7 @@ function Editor({ onClose, onSaved }) {
         <Button variant="outline" onClick={onClose}>
           Batal
         </Button>
-        <Button type="submit" disabled={saving}>
+        <Button onClick={run} disabled={saving}>
           {saving ? 'Menyimpan…' : 'Simpan'}
         </Button>
       </Footer>

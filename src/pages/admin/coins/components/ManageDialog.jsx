@@ -12,11 +12,7 @@ import OverridePanel from './OverridePanel'
 import PlanPanel from './PlanPanel'
 import TopUpPanel from './TopUpPanel'
 
-const Body = styled.div`
-  .manage-tabs {
-    margin-bottom: 16px;
-  }
-`
+const Body = styled.div``
 
 export default function ManageDialog({ open, targets, tab: initial, onClose, onDone }) {
   const [tab, setTab] = useState(initial)

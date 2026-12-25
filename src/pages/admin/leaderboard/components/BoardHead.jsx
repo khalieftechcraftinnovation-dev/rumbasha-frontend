@@ -12,6 +12,7 @@ export default function BoardHead({ board, title, sub }) {
       </div>
       <DataSegment
         className="ranking-tabs"
+        flush
         value={board}
         items={BOARDS.slice(0, 3).map(([key, name]) => ({
           key,

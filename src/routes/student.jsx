@@ -16,15 +16,24 @@ import Notifications from '@/pages/student/notifications'
 import Plans from '@/pages/student/plans'
 import Profile from '@/pages/student/profile'
 import ProfileDetails from '@/pages/student/profile/details'
-import History from '@/pages/student/profile/history'
 import Play from '@/pages/student/quiz'
 import Result from '@/pages/student/results'
 import Review from '@/pages/student/results/review'
-import Search from '@/pages/student/search'
 import UnderConstruction from '@/shared/components/UnderConstruction'
 import { StudentPage } from '@/shared/student/ui'
 
 // RUMATH sementara ditutup; halaman aslinya ada di pages/student/rumath.
+// Riwayat belajar dan pencarian belum punya backend; kodenya tetap ada di pages/student/*.
+const notAvailable = (title) => (
+  <StudentPage title={title}>
+    <UnderConstruction
+      back="/student"
+      title="Belum tersedia"
+      body="Fitur ini sedang kami siapkan. Coba lagi nanti, ya."
+    />
+  </StudentPage>
+)
+
 const rumathClosed = (
   <StudentPage title="RUMATH">
     <UnderConstruction back="/student" />
@@ -50,8 +59,7 @@ export default function StudentRoutes() {
         <Route path="notifications" element={<Notifications />} />
         <Route path="profile" element={<Profile />} />
         <Route path="profile/details" element={<ProfileDetails />} />
-        <Route path="profile/history" element={<History />} />
-        <Route path="search" element={<Search />} />
+        <Route path="profile/history" element={notAvailable('Riwayat belajar')} />
       </Route>
       <Route path="*" element={<NotFoundPage overlay />} />
     </Routes>

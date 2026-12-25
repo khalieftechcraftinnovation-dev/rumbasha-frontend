@@ -14,9 +14,6 @@ import { Button, Icon } from '@/shared/ui'
 import { TYPE_LABEL } from '../importQuestions'
 
 const Body = styled.div`
-  .import-types {
-    margin-bottom: 16px;
-  }
   .import-status {
     margin-top: 12px;
     margin-bottom: 8px;

@@ -23,19 +23,25 @@ export function useLevel(type, params, enabled) {
   return { options: toOptions(data), loading, error }
 }
 
-/** p: nilai placement sekarang ({ education_level_id, grade_id, … }). */
-export default function usePlacementOptions(p = {}) {
+/** Level yang disimpan pada gambar: backend hanya mengenal mapel ke bawah (tanpa jenjang & kelas). */
+export const IMAGE_PLACEMENT = PLACEMENT.slice(2)
+
+/**
+ * p: nilai placement sekarang ({ education_level_id, grade_id, … }).
+ * withGrade=false: mulai dari mapel tanpa jenjang/kelas (dipakai gambar); grade_id opsional di backend.
+ */
+export default function usePlacementOptions(p = {}, { withGrade = true } = {}) {
   const levels = {
-    education_level_id: useLevel('education_level', {}, true),
+    education_level_id: useLevel('education_level', {}, withGrade),
     grade_id: useLevel(
       'grade',
       { education_level_id: p.education_level_id },
-      Boolean(p.education_level_id)
+      withGrade && Boolean(p.education_level_id)
     ),
     subject_id: useLevel(
       'subject',
-      { education_level_id: p.education_level_id, grade_id: p.grade_id },
-      Boolean(p.grade_id)
+      withGrade ? { education_level_id: p.education_level_id, grade_id: p.grade_id } : {},
+      withGrade ? Boolean(p.grade_id) : true
     ),
     subject_field_id: useLevel(
       'subject_field',

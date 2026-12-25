@@ -6,6 +6,8 @@ import styled from 'styled-components'
 import { cx, Icon, useQuery } from '@/shared/ui'
 import { hover, up } from '@/styles/theme'
 
+import { usePageSize } from './pageSize'
+
 const Main = styled.main`
   padding-inline: 16px;
   padding-bottom: 64px;
@@ -94,9 +96,10 @@ export function PageHeader({ title, desc, back, children }) {
   )
 }
 
-/** Potong baris sesuai ?hal= dan kembalikan footer paginasi. */
-export function usePaged(rows, size = 10) {
+/** Potong baris sesuai ?hal= dan ?baris= lalu kembalikan footer paginasi. */
+export function usePaged(rows, fallbackSize = 10) {
   const q = useQuery()
+  const size = usePageSize(fallbackSize)
   const pages = Math.max(1, Math.ceil(rows.length / size))
   const page = Math.min(pages, Math.max(1, Number(q.get('hal')) || 1))
   return { rows: rows.slice((page - 1) * size, page * size), page, pages, size, total: rows.length }

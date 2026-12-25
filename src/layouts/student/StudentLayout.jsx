@@ -1,14 +1,15 @@
 // Kerangka area siswa: sidebar, header desktop, dan navigasi bawah mobile.
 import '@/shared/student/data'
 
-import { useEffect, useState } from 'react'
-import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Outlet, useLocation } from 'react-router-dom'
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 
 import ErrorBoundary from '@/components/common/ErrorBoundary'
 import UserMenu from '@/layouts/UserMenu'
-import { useDb } from '@/shared/store'
+import { useOwnAttempts } from '@/shared/student/attempts'
+import { useUnreadCount } from '@/shared/student/notifications'
 import { StudentProfileProvider, useStudent } from '@/shared/student/profile'
 import { Button, ColorIcon, cx, Icon, Logo, Rumbi } from '@/shared/ui'
 import { transition } from '@/styles/mixins'
@@ -89,39 +90,6 @@ const TopHeader = styled.header`
   z-index: 20;
   ${up.lg} {
     display: flex;
-  }
-  .search-form {
-    max-width: 480px;
-    width: 100%;
-    position: relative;
-  }
-  .search-icon {
-    width: 18px;
-    height: 18px;
-    left: 16px;
-    top: 50%;
-    position: absolute;
-    color: ${({ theme }) => theme.colors.subtle};
-    translate: 0 calc(50% * -1);
-  }
-  .search-input {
-    border-radius: 22px;
-    padding-left: 44px;
-    padding-right: 16px;
-    height: 44px;
-    width: 100%;
-    font-size: 14px;
-    line-height: ${1.25 / 0.875};
-    background-color: ${({ theme }) => theme.colors.surface};
-    outline-style: none;
-    color: ${({ theme }) => theme.colors.ink};
-    &:focus {
-      box-shadow: 0 0 0 2px
-        color-mix(in oklab, ${({ theme }) => theme.colors.primary} 25%, transparent);
-    }
-    &::placeholder {
-      color: ${({ theme }) => theme.colors.subtle};
-    }
   }
   .header-actions {
     gap: 20px;
@@ -375,31 +343,9 @@ function NavItem({ item: [href, label, icon], active, badge }) {
 
 function Header({ unread }) {
   const user = useStudent()
-  const navigate = useNavigate()
-  const { pathname } = useLocation()
-  const [params] = useSearchParams()
-  const [query, setQuery] = useState('')
-  const current = pathname === '/student/search' ? (params.get('q') ?? '') : ''
-  useEffect(() => setQuery(''), [pathname, current])
 
   return (
     <TopHeader>
-      <form
-        className="search-form"
-        onSubmit={(e) => {
-          e.preventDefault()
-          navigate(`/student/search?q=${encodeURIComponent(query.trim())}`)
-        }}
-      >
-        <Icon name="search" className="search-icon" />
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Cari materi, PDF, atau quiz…"
-          name="q"
-          className="search-input"
-        />
-      </form>
       <div className="header-actions">
         <Link
           to="/student/notifications"
@@ -434,8 +380,8 @@ export default function StudentLayout() {
 
 function StudentFrame() {
   const { pathname } = useLocation()
-  const unread = useDb('sNotifications').filter((n) => n.unread).length
-  const pending = Object.values(useDb('sAttempts')).sort((a, b) => b.id - a.id)[0]
+  const unread = useUnreadCount()
+  const pending = Object.values(useOwnAttempts()).sort((a, b) => b.id - a.id)[0]
 
   useEffect(() => {
     window.scrollTo(0, 0)

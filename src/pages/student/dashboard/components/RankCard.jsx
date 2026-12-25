@@ -1,11 +1,12 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 
-import { useDb } from '@/shared/store'
-import { num, STATIC } from '@/shared/student/data'
+import useFetch from '@/hooks/useFetch'
+import { toMe, toRows } from '@/pages/student/leaderboard/board'
+import { leaderboardService } from '@/services'
+import { num } from '@/shared/student/data'
 import { useStudent } from '@/shared/student/profile'
-import { Avatar, cx, Icon, Segment } from '@/shared/ui'
+import { Avatar, cx } from '@/shared/ui'
 
 const RankRow = styled.li`
   border-radius: 16px;
@@ -126,37 +127,29 @@ const Wrapper = styled.section`
 `
 
 export default function RankCard() {
-  const [board, setBoard] = useState('daily')
-  const boards = useDb('sBoards')
   const user = useStudent()
-  const data = boards[board]
-  const delta = STATIC.rank[board].delta
-  const unit = STATIC.rank[board].unit
+  const ranking = useFetch(() => leaderboardService.dailyQuiz({ per_page: 3 }), [])
+  const payload = ranking.data?.data
+  const rows = toRows(payload?.entries, user.id)
+  const me = toMe(payload?.me, rows)
   const row = (r, mine) => (
-    <RankRow key={r.rank} className={cx(mine && 'is-mine')}>
-      {r.rank <= 3 ? (
-        <span className={cx('rank-badge', `is-rank-${r.rank}`)}>{r.rank}</span>
+    <RankRow key={r.place} className={cx(mine && 'is-mine')}>
+      {r.place <= 3 ? (
+        <span className={cx('rank-badge', `is-rank-${r.place}`)}>{r.place}</span>
       ) : (
-        <span className="rank-number">{r.rank}</span>
+        <span className="rank-number">{r.place}</span>
       )}
       <Avatar
         n={mine ? user.avatar : r.avatar}
-        src={mine ? user.photo : undefined}
+        src={mine ? user.photo : r.photo}
         className="rank-avatar"
       />
       <div className="rank-body">
         <p className="rank-name">{mine ? 'Kamu' : r.name}</p>
-        {mine && delta > 0 ? (
-          <p className="rank-delta">
-            <Icon name="trending-up" className="rank-delta-icon" />
-            Naik {delta} minggu ini
-          </p>
-        ) : (
-          <p className="rank-school">{r.school}</p>
-        )}
+        {r.school && <p className="rank-school">{r.school}</p>}
       </div>
       <p className="rank-score">
-        {num(r.score)} <span className="rank-unit">{unit}</span>
+        {num(r.score)} <span className="rank-unit">poin</span>
       </p>
     </RankRow>
   )
@@ -164,28 +157,20 @@ export default function RankCard() {
     <Wrapper>
       <div className="rank-head">
         <h2 className="rank-title">Peringkat kamu</h2>
-        <Link to={`/student/leaderboard?papan=${board}`} className="rank-all">
+        <Link to="/student/leaderboard" className="rank-all">
           Lihat semua
         </Link>
       </div>
-      <Segment
-        className="rank-tabs"
-        size="lg"
-        value={board}
-        onChange={setBoard}
-        items={[
-          { key: 'daily', label: 'Daily Quiz' },
-          { key: 'ujikom', label: 'Uji Kom' },
-          { key: 'tryout', label: 'Tryout' }
-        ]}
-      />
+      <p className="rank-school">Daily Quiz bulan ini</p>
+      {ranking.loading && !ranking.data && <p className="rank-school">Memuat peringkat…</p>}
+      {ranking.error && <p className="rank-school">Peringkat belum bisa dimuat.</p>}
+      {!ranking.loading && !ranking.error && !rows.length && (
+        <p className="rank-school">Belum ada peserta. Kerjakan Daily Quiz untuk masuk peringkat.</p>
+      )}
       <ul className="rank-list">
-        {data.rows.slice(0, 3).map((r) => row(r, r.rank === data.me.rank))}
-        {data.me.rank > 3 &&
-          row(
-            { rank: data.me.rank, score: data.me.score, avatar: user.avatar, name: user.name },
-            true
-          )}
+        {rows.slice(0, 3).map((r) => row(r, r.mine))}
+        {me.place > 3 &&
+          row({ place: me.place, score: me.score, avatar: user.avatar, name: user.name }, true)}
       </ul>
     </Wrapper>
   )

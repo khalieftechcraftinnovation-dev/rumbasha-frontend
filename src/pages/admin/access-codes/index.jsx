@@ -7,6 +7,7 @@ import { Page, PageHeader } from '@/shared/admin/common'
 import DataPager from '@/shared/admin/components/DataPager'
 import DataSegment from '@/shared/admin/components/DataSegment'
 import ErrorNote from '@/shared/admin/components/ErrorNote'
+import { usePageSize } from '@/shared/admin/pageSize'
 import { Button, useQuery } from '@/shared/ui'
 import { up } from '@/styles/theme'
 
@@ -39,7 +40,7 @@ const Wrapper = styled.div`
 // Sesi yang sedang berjalan atau terjadwal tidak banyak, jadi dimuat sekaligus tanpa paging.
 // Sesi selesai bertambah terus, jadi berpaging.
 const ACTIVE_LIMIT = 50
-const DONE_PER_PAGE = 12
+const DONE_PER_PAGE = 10
 
 const byStart = (a, b) => String(a.start_at).localeCompare(String(b.start_at))
 
@@ -53,12 +54,12 @@ const loadActive = async () => {
   }
 }
 
-const loadDone = async (page) => {
+const loadDone = async (page, size) => {
   const res = await quizService.list({
     status: 'published',
     schedule_status: 'finished',
     page,
-    per_page: DONE_PER_PAGE
+    per_page: size
   })
   return { rows: res.data.sort((a, b) => byStart(b, a)), total: res.meta?.total ?? 0 }
 }
@@ -67,11 +68,12 @@ export default function AccessCodes() {
   const q = useQuery()
   const done = q.get('waktu') === 'selesai'
   const page = Math.max(1, Number(q.get('hal')) || 1)
+  const size = usePageSize(DONE_PER_PAGE)
 
-  const list = useFetch(() => (done ? loadDone(page) : loadActive()), [done, page])
+  const list = useFetch(() => (done ? loadDone(page, size) : loadActive()), [done, page, size])
   const rows = list.data?.rows ?? []
   const total = list.data?.total ?? 0
-  const pages = Math.max(1, Math.ceil(total / DONE_PER_PAGE))
+  const pages = Math.max(1, Math.ceil(total / size))
 
   return (
     <Page>
@@ -103,9 +105,7 @@ export default function AccessCodes() {
         {!list.loading && !list.error && rows.length === 0 && (
           <p className="session-empty">Belum ada sesi di tab ini.</p>
         )}
-        {done && !list.error && (
-          <DataPager page={page} pages={pages} size={DONE_PER_PAGE} total={total} />
-        )}
+        {done && !list.error && <DataPager page={page} pages={pages} size={size} total={total} />}
       </Wrapper>
     </Page>
   )

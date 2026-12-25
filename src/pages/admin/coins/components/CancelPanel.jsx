@@ -34,7 +34,7 @@ export default function CancelPanel({ student, onDone, onClose }) {
     <PanelShell
       form={form}
       initialValues={{ reason: '' }}
-      onFinish={submit}
+      onSubmit={submit}
       lines={lines}
       saving={saving}
       submitLabel="Batalkan paket"

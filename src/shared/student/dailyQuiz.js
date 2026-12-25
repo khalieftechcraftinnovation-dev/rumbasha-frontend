@@ -5,6 +5,8 @@ import { dailyQuizService } from '@/services'
 import * as db from '@/shared/store'
 import { storagePath } from '@/utils/url'
 
+import { currentUserId } from './attempts'
+
 /* ---------- Pembantu umum ---------- */
 
 /** Id lokal berupa angka; id backend berupa UUID. */
@@ -41,18 +43,44 @@ export function quizTitle(q) {
 
 /* ---------- Soal backend -> soal pengerjaan ---------- */
 
-function mediaOf(q) {
-  const blocks = []
+const imageBlockOf = (q) => {
   const src = imageOf(q)
-  if (src) blocks.push({ kind: 'image', src, size: 'sedang', position: 'atas' })
-  if (q.table?.headers?.length || q.table?.rows?.length)
-    blocks.push({
-      kind: 'table',
-      header: Boolean(q.table.headers?.length),
-      rows: q.table.headers?.length ? [q.table.headers, ...q.table.rows] : q.table.rows,
-      position: 'bawah'
-    })
+  return src ? { kind: 'image', src, size: 'sedang', position: 'atas' } : null
+}
+const tableBlockOf = (q) =>
+  q.table?.headers?.length || q.table?.rows?.length
+    ? {
+        kind: 'table',
+        header: Boolean(q.table.headers?.length),
+        rows: q.table.headers?.length ? [q.table.headers, ...q.table.rows] : q.table.rows,
+        position: 'bawah'
+      }
+    : null
+
+function mediaOf(q) {
+  const blocks = [imageBlockOf(q), tableBlockOf(q)].filter(Boolean)
   return blocks.length ? { blocks } : undefined
+}
+
+// Urutan baku bagian soal bila backend tidak mengirim display_order
+const DEFAULT_ORDER = ['question', 'formula', 'image', 'table']
+
+/**
+ * Bagian soal sesuai display_order dari backend: [{ kind: 'text', text } | blok gambar | blok tabel].
+ * Bagian terisi yang tidak disebut di display_order tetap tampil, di belakang menurut urutan baku.
+ */
+function partsOf(q) {
+  const text = q.question ?? q.prompt ?? ''
+  const built = {
+    question: text ? { kind: 'text', text } : null,
+    formula: q.formula ? { kind: 'text', text: '$' + q.formula + '$' } : null,
+    image: imageBlockOf(q),
+    table: tableBlockOf(q)
+  }
+  const saved = Array.isArray(q.display_order) ? q.display_order : []
+  return [...new Set([...saved, ...DEFAULT_ORDER])]
+    .filter((key) => built[key])
+    .map((key) => ({ ...built[key], part: key }))
 }
 
 const promptOf = (q) => {
@@ -73,6 +101,7 @@ export function toAttemptQuestion(q) {
     ref: q.id,
     prompt: promptOf(q),
     media: mediaOf(q),
+    parts: partsOf(q),
     options,
     explanation: q.explanation
   }
@@ -179,6 +208,7 @@ export function keepOpened(id, data, meta = {}) {
   if (data.state === 'submitted') return { id, submitted: true }
   setAttempt(id, {
     id,
+    userId: currentUserId(),
     type: meta.type ?? 'daily',
     remote: true,
     exam: Boolean(meta.exam),
@@ -278,6 +308,7 @@ function reviewQuestion(q) {
     status,
     prompt: promptOf(q),
     media: mediaOf(q),
+    parts: partsOf(q),
     note: 'Ditulis tutor Rumbasha',
     steps: String(q.explanation || 'Pembahasan belum ditulis.')
       .split('\n')

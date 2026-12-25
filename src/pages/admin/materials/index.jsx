@@ -9,6 +9,7 @@ import DataPager from '@/shared/admin/components/DataPager'
 import DataPlacementBar, { placementParams } from '@/shared/admin/components/DataPlacementBar'
 import DataToolbar from '@/shared/admin/components/DataToolbar'
 import ErrorNote from '@/shared/admin/components/ErrorNote'
+import { usePageSize } from '@/shared/admin/pageSize'
 import { Button, Icon, useQuery } from '@/shared/ui'
 
 import { STATUS_FILTER } from './constants'
@@ -21,6 +22,7 @@ export default function Materials() {
   const q = useQuery()
   const { message } = App.useApp()
   const page = Math.max(1, Number(q.get('hal')) || 1)
+  const size = usePageSize(PER_PAGE)
   const { education_level_id, grade_id, subject_id, subject_field_id, chapter_id } =
     placementParams(q)
   const filters = {
@@ -35,12 +37,12 @@ export default function Materials() {
   const filterKey = JSON.stringify(filters)
 
   const list = useFetch(
-    () => learningModuleService.list({ ...filters, page, per_page: PER_PAGE }),
-    [filterKey, page]
+    () => learningModuleService.list({ ...filters, page, per_page: size }),
+    [filterKey, page, size]
   )
   const rows = list.data?.data ?? []
   const total = list.data?.meta?.total ?? 0
-  const pages = Math.max(1, Math.ceil(total / PER_PAGE))
+  const pages = Math.max(1, Math.ceil(total / size))
 
   // Halaman terakhir bisa jadi kosong setelah data dihapus
   useEffect(() => {
@@ -79,7 +81,7 @@ export default function Materials() {
         </ErrorNote>
       )}
       <MaterialTable rows={rows} loading={list.loading} onDelete={remove} />
-      <DataPager page={page} pages={pages} size={PER_PAGE} total={total} />
+      <DataPager page={page} pages={pages} size={size} total={total} />
     </Page>
   )
 }

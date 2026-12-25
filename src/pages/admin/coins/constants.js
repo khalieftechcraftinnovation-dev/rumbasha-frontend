@@ -12,7 +12,7 @@ export const PERIOD_OPTIONS = [
   { value: 'yearly', label: 'Tahunan (12 bulan)' }
 ]
 
-export const PER_PAGE = 12
+export const PER_PAGE = 10
 
 /** Pilihan akses khusus per fitur: tidak diubah (field tidak dikirim), ikut paket (null), buka, tutup. */
 export const OVERRIDE_OPTIONS = [

@@ -50,7 +50,7 @@ export default function TopUpPanel({ targets, onDone, onClose }) {
     <PanelShell
       form={form}
       initialValues={{ note: '' }}
-      onFinish={submit}
+      onSubmit={submit}
       lines={lines}
       saving={saving}
       submitLabel="Top up"

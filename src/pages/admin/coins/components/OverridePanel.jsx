@@ -44,7 +44,7 @@ export default function OverridePanel({ targets, onDone, onClose }) {
     <PanelShell
       form={form}
       initialValues={Object.fromEntries(FEATURES.map((f) => [f.value, 'keep']))}
-      onFinish={submit}
+      onSubmit={submit}
       lines={lines}
       saving={saving}
       submitLabel="Simpan akses"

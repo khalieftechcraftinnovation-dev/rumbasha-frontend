@@ -12,7 +12,6 @@ import RumathTable from './tables/RumathTable'
 
 const Wrapper = styled.div`
   .kind-tabs {
-    margin-bottom: 16px;
     max-width: 420px;
   }
 `

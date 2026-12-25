@@ -9,6 +9,7 @@ import { downloadCsv, Page, PageHeader } from '@/shared/admin/common'
 import DataPager from '@/shared/admin/components/DataPager'
 import DataToolbar from '@/shared/admin/components/DataToolbar'
 import ErrorNote from '@/shared/admin/components/ErrorNote'
+import { usePageSize } from '@/shared/admin/pageSize'
 import { Button, Icon, useQuery } from '@/shared/ui'
 
 import { useAllGradeOptions } from '../users/useMasterOptions'
@@ -58,6 +59,7 @@ export default function Coins() {
   const seen = useRef(new Map())
 
   const page = Math.max(1, Number(q.get('hal')) || 1)
+  const size = usePageSize(PER_PAGE)
   const filters = {
     role: 'student',
     search: q.get('q') || undefined,
@@ -68,8 +70,8 @@ export default function Coins() {
   const filterKey = JSON.stringify(filters)
 
   const list = useFetch(
-    () => userService.list({ ...filters, page, per_page: PER_PAGE }),
-    [filterKey, page]
+    () => userService.list({ ...filters, page, per_page: size }),
+    [filterKey, page, size]
   )
   const plans = useFetch(() => dropdownService.get('subscription_plan'), [])
   const grades = useAllGradeOptions()
@@ -77,7 +79,7 @@ export default function Coins() {
   const rows = list.data?.data ?? []
   rows.forEach((r) => seen.current.set(r.id, r))
   const total = list.data?.meta?.total ?? 0
-  const pages = Math.max(1, Math.ceil(total / PER_PAGE))
+  const pages = Math.max(1, Math.ceil(total / size))
   const targets = dialog ? dialog.ids.map((id) => seen.current.get(id)).filter(Boolean) : []
 
   // Halaman terakhir bisa jadi kosong setelah data berubah
@@ -177,13 +179,7 @@ export default function Coins() {
           onManage={(ids) => setDialog({ ids, tab: 'coin' })}
         />
         <p className="coins-count">{total} siswa cocok dengan filter.</p>
-        <DataPager
-          page={page}
-          pages={pages}
-          size={PER_PAGE}
-          total={total}
-          selected={selected.size}
-        />
+        <DataPager page={page} pages={pages} size={size} total={total} selected={selected.size} />
         <ManageDialog
           key={dialog ? dialog.ids.join(',') + dialog.tab : 'closed'}
           open={Boolean(dialog)}

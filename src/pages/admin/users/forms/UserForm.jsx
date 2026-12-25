@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
 
-import { FForm, useForm, useWatch } from '@/components/form'
+import { FForm, useForm, useFormSubmit, useWatch } from '@/components/form'
 import { useAuth } from '@/context/AuthContext'
 import { userService } from '@/services'
 import DataCard from '@/shared/admin/components/DataCard'
@@ -83,10 +83,11 @@ export default function UserEditor({ record }) {
     }
   }
 
+  const { run, formProps } = useFormSubmit(form, submit)
   return (
     <FForm
       form={form}
-      onFinish={submit}
+      {...formProps}
       onValuesChange={(changed) => {
         if ('education_level_id' in changed) form.setFieldValue('grade_id', undefined)
       }}
@@ -114,7 +115,7 @@ export default function UserEditor({ record }) {
           <Button variant="ghost" to="/admin/users">
             Batal
           </Button>
-          <Button type="submit" disabled={saving}>
+          <Button onClick={run} disabled={saving}>
             {saving ? 'Menyimpan…' : record ? 'Simpan perubahan' : 'Buat akun'}
           </Button>
         </div>

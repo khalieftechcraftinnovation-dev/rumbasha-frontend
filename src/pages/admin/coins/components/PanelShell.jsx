@@ -1,6 +1,6 @@
 import styled from 'styled-components'
 
-import { FForm } from '@/components/form'
+import { FForm, useFormSubmit } from '@/components/form'
 import ErrorNote from '@/shared/admin/components/ErrorNote'
 import { Button } from '@/shared/ui'
 
@@ -15,7 +15,7 @@ const Footer = styled.div`
 export default function PanelShell({
   form,
   initialValues,
-  onFinish,
+  onSubmit,
   lines = [],
   saving,
   submitLabel,
@@ -23,8 +23,9 @@ export default function PanelShell({
   onClose,
   children
 }) {
+  const { run, formProps } = useFormSubmit(form, onSubmit)
   return (
-    <FForm form={form} initialValues={initialValues} onFinish={onFinish}>
+    <FForm form={form} initialValues={initialValues} {...formProps}>
       {children}
       {lines.map((text) => (
         <ErrorNote key={text}>{text}</ErrorNote>
@@ -33,7 +34,7 @@ export default function PanelShell({
         <Button variant="outline" onClick={onClose}>
           Batal
         </Button>
-        <Button type="submit" variant={danger ? 'danger' : undefined} disabled={saving}>
+        <Button variant={danger ? 'danger' : undefined} disabled={saving} onClick={run}>
           {saving ? 'Menyimpan…' : submitLabel}
         </Button>
       </Footer>

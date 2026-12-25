@@ -3,7 +3,7 @@
 // clearPlacementBelow dari onValuesChange supaya mengubah satu level mengosongkan level di bawahnya.
 import { FieldGrid, FSelect, useWatch } from '@/components/form'
 
-import usePlacementOptions, { PLACEMENT } from '../usePlacementOptions'
+import usePlacementOptions, { IMAGE_PLACEMENT, PLACEMENT } from '../usePlacementOptions'
 
 const LABELS = {
   education_level_id: 'Jenjang',
@@ -33,15 +33,19 @@ export function clearPlacementBelow(form, changed) {
     )
 }
 
-/** required: jumlah level teratas yang wajib diisi; sisanya opsional. */
-export default function PlacementFields({ form, required = 5 }) {
+/**
+ * required: jumlah level teratas yang wajib diisi; sisanya opsional.
+ * imageLevels: hanya mapel ke bawah, sesuai data gambar di backend (tanpa jenjang dan kelas).
+ */
+export default function PlacementFields({ form, required = 5, imageLevels = false }) {
   const placement = useWatch('placement', form) ?? {}
-  const { levels, error } = usePlacementOptions(placement)
+  const { levels, error } = usePlacementOptions(placement, { withGrade: !imageLevels })
+  const keys = imageLevels ? IMAGE_PLACEMENT : PLACEMENT
   return (
     <>
       {error && <p role="alert">Gagal memuat pilihan penempatan.</p>}
       <FieldGrid>
-        {PLACEMENT.map((key, i) => {
+        {keys.map((key, i) => {
           const level = levels[key]
           const optional = i >= required
           return (
@@ -51,7 +55,7 @@ export default function PlacementFields({ form, required = 5 }) {
               label={LABELS[key]}
               options={level.options}
               loading={level.loading}
-              disabled={i > 0 && !placement[PLACEMENT[i - 1]]}
+              disabled={i > 0 && !placement[keys[i - 1]]}
               allowClear={optional}
               rules={optional ? [] : [{ required: true, message: `${LABELS[key]} wajib diisi` }]}
             />

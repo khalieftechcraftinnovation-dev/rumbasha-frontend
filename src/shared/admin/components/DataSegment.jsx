@@ -1,5 +1,6 @@
 // Tab segmen berbasis antd Segmented, tampilannya disamakan dengan Segment lama (shared/ui).
-// items: [{ key, label, to? }]; item dengan `to` menjadi tautan, selain itu memanggil onChange(key).
+// items: [{ key, label, to?, disabled? }]; item dengan `to` menjadi tautan, selain itu memanggil
+// onChange(key). Item `disabled` tampil abu-abu dan tidak bisa diklik.
 import { ConfigProvider, Segmented } from 'antd'
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
@@ -23,7 +24,9 @@ const segmentTheme = {
   }
 }
 
+// Jarak bawaan 16px ke bagian di bawahnya; `flush` untuk tab yang berada di dalam baris/toolbar.
 const Box = styled.div`
+  margin-bottom: ${({ $flush }) => ($flush ? 0 : 16)}px;
   .ant-segmented {
     border-radius: 21px;
     /* Layar sempit: item tidak dipotong, bar bisa digeser ke samping */
@@ -68,16 +71,25 @@ const Box = styled.div`
   }
 `
 
-export default function DataSegment({ items, value, onChange, className, size = 'sm' }) {
+export default function DataSegment({
+  items,
+  value,
+  onChange,
+  className,
+  size = 'sm',
+  flush = false
+}) {
   const options = items.map((i) => ({
     value: i.key,
-    label: i.to ? (
-      <Link to={i.to} replace className="segment-label">
-        {i.label}
-      </Link>
-    ) : (
-      <span className="segment-label">{i.label}</span>
-    )
+    disabled: i.disabled,
+    label:
+      i.to && !i.disabled ? (
+        <Link to={i.to} replace className="segment-label">
+          {i.label}
+        </Link>
+      ) : (
+        <span className="segment-label">{i.label}</span>
+      )
   }))
   const box = useRef(null)
   // Tab aktif yang di luar layar ikut digulir ke dalam bar
@@ -88,7 +100,7 @@ export default function DataSegment({ items, value, onChange, className, size = 
   }, [value])
   return (
     <ConfigProvider theme={segmentTheme}>
-      <Box ref={box} className={className} $lg={size === 'lg'}>
+      <Box ref={box} className={className} $lg={size === 'lg'} $flush={flush}>
         <Segmented block value={value} options={options} onChange={(key) => onChange?.(key)} />
       </Box>
     </ConfigProvider>

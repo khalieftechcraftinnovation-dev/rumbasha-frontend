@@ -3,7 +3,16 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
 
-import { FForm, FInput, FInputNumber, FSelect, FTextArea, useForm } from '@/components/form'
+import {
+  FForm,
+  FInput,
+  FInputNumber,
+  FSelect,
+  FTextArea,
+  scrollToError,
+  useForm,
+  useFormSubmit
+} from '@/components/form'
 import useFetch from '@/hooks/useFetch'
 import { dropdownService, learningModuleService } from '@/services'
 import { errorText, toOptions } from '@/shared/admin/apiHelpers'
@@ -84,18 +93,15 @@ export default function MaterialEditor({ record }) {
     form.setFields(fields)
     if (rest.length) setError(rest.join(' '))
     else if (!fields.length) setError(fallback)
+    return fields[0]?.name
   }
 
-  const save = async (status) => {
+  // Dipanggil useFormSubmit setelah semua aturan form lolos
+  const save = async (_values, status = 'published') => {
     setError(null)
-    try {
-      await form.validateFields()
-    } catch {
-      setError('Periksa kembali isian yang ditandai.')
-      return
-    }
     if (!record && !file) {
       setError('File PDF wajib diunggah.')
+      window.scrollTo({ top: 0, behavior: 'smooth' })
       return
     }
     const v = form.getFieldsValue(true)
@@ -121,16 +127,20 @@ export default function MaterialEditor({ record }) {
       message.success(status === 'draft' ? 'Draf disimpan.' : 'Materi disimpan.')
       navigate('/admin/materials')
     } catch (e) {
-      showErrors(e)
-      window.scrollTo(0, 0)
+      // Error milik satu field: gulir ke field itu; selain itu pesan ada di atas halaman
+      if (!scrollToError(form, showErrors(e))) window.scrollTo({ top: 0, behavior: 'smooth' })
       setSaving(false)
     }
   }
 
+  const { run, formProps } = useFormSubmit(form, save, {
+    onInvalid: () => setError('Periksa kembali isian yang ditandai.')
+  })
+
   return (
     <FForm
       form={form}
-      onFinish={() => save('published')}
+      {...formProps}
       onValuesChange={(changed) => clearPlacementBelow(form, changed)}
       initialValues={{
         name: record?.name ?? '',
@@ -145,10 +155,10 @@ export default function MaterialEditor({ record }) {
           <Button variant="ghost" to="/admin/materials">
             Batal
           </Button>
-          <Button variant="secondary" disabled={saving} onClick={() => save('draft')}>
+          <Button variant="secondary" disabled={saving} onClick={() => run('draft')}>
             Simpan sebagai draf
           </Button>
-          <Button type="submit" disabled={saving}>
+          <Button onClick={() => run('published')} disabled={saving}>
             {saving ? 'Menyimpan…' : record?.status === 'published' ? 'Simpan' : 'Publish'}
           </Button>
         </div>

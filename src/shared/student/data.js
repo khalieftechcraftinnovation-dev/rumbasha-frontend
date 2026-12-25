@@ -8,7 +8,16 @@ import raw from '@/shared/data/student.json'
 import * as db from '@/shared/store'
 
 const { static: STATIC, ...collections } = raw
-db.seed({ ...collections, sAttempts: {} })
+// Progres, riwayat, hasil, dan notifikasi contoh tidak dipakai: hasil quiz dan notifikasi datang dari
+// backend, dan id contoh bisa bertabrakan dengan id data asli.
+db.seed({
+  ...collections,
+  sAttempts: {},
+  sProgress: {},
+  sHistory: [],
+  sResults: [],
+  sNotifications: []
+})
 
 export { STATIC }
 

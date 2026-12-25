@@ -17,7 +17,6 @@ import PlanTable from './tables/PlanTable'
 
 const Wrapper = styled.div`
   .kind-tabs {
-    margin-bottom: 16px;
     max-width: 420px;
   }
 `

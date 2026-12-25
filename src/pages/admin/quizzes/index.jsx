@@ -11,6 +11,7 @@ import DataPlacementBar, { placementParams } from '@/shared/admin/components/Dat
 import DataSegment from '@/shared/admin/components/DataSegment'
 import DataToolbar from '@/shared/admin/components/DataToolbar'
 import ErrorNote from '@/shared/admin/components/ErrorNote'
+import { usePageSize } from '@/shared/admin/pageSize'
 import { Button, Icon, useQuery } from '@/shared/ui'
 
 import { KIND_LABEL, PUBLISH_OPTIONS, SCHEDULE_OPTIONS } from './constants'
@@ -18,7 +19,6 @@ import QuizTable from './tables/QuizTable'
 
 const Wrapper = styled.div`
   .kind-tabs {
-    margin-bottom: 16px;
     max-width: 600px;
   }
 `
@@ -29,6 +29,7 @@ export default function Quizzes() {
 
   const type = q.get('tipe')
   const page = Math.max(1, Number(q.get('hal')) || 1)
+  const size = usePageSize(PER_PAGE)
   const filters = {
     search: q.get('q') || undefined,
     status: q.get('status') || undefined,
@@ -38,13 +39,13 @@ export default function Quizzes() {
   const filterKey = JSON.stringify(filters)
 
   const list = useFetch(
-    () => quizService.list({ ...filters, type: type || undefined, page, per_page: PER_PAGE }),
-    [filterKey, type, page]
+    () => quizService.list({ ...filters, type: type || undefined, page, per_page: size }),
+    [filterKey, type, page, size]
   )
 
   const rows = list.data?.data ?? []
   const total = list.data?.meta?.total ?? 0
-  const pages = Math.max(1, Math.ceil(total / PER_PAGE))
+  const pages = Math.max(1, Math.ceil(total / size))
 
   // Halaman terakhir bisa jadi kosong setelah data dihapus
   useEffect(() => {
@@ -100,7 +101,7 @@ export default function Quizzes() {
           </ErrorNote>
         )}
         <QuizTable rows={rows} loading={list.loading} onDelete={remove} />
-        <DataPager page={page} pages={pages} size={PER_PAGE} total={total} />
+        <DataPager page={page} pages={pages} size={size} total={total} />
       </Wrapper>
     </Page>
   )

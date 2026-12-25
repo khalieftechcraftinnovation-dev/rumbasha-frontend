@@ -48,7 +48,7 @@ export default function PlanPanel({ targets, onDone, onClose }) {
     <PanelShell
       form={form}
       initialValues={{ period: 'monthly', start_date: '', notes: '' }}
-      onFinish={submit}
+      onSubmit={submit}
       lines={lines}
       saving={saving}
       submitLabel="Beri paket"

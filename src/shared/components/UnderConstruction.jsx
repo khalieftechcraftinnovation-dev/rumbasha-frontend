@@ -1,10 +1,15 @@
 import { Button, Empty } from '@/shared/ui'
 
 /** Pengganti sementara untuk halaman yang belum siap. */
-export default function UnderConstruction({ back }) {
+export default function UnderConstruction({
+  back,
+  title = 'Under Construction',
+  body = 'Halaman ini sedang kami siapkan. Coba lagi nanti, ya.',
+  backLabel = 'Kembali ke beranda'
+}) {
   return (
-    <Empty title="Under Construction" body="Halaman ini sedang kami siapkan. Coba lagi nanti, ya.">
-      <Button to={back}>Kembali ke beranda</Button>
+    <Empty title={title} body={body}>
+      <Button to={back}>{backLabel}</Button>
     </Empty>
   )
 }

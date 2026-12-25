@@ -1,9 +1,11 @@
 // Footer paginasi untuk DataTable: halaman disimpan di query ?hal= (sama seperti Pager lama).
 // Data yang hanya ada di memori (mis. pratinjau import) memakai onPage, tanpa menyentuh URL.
-import { Button } from 'antd'
+import { Button, Select } from 'antd'
 import styled from 'styled-components'
 
 import { Icon, useQuery } from '@/shared/ui'
+
+import { PAGE_SIZES } from '../pageSize'
 
 const Box = styled.div`
   gap: 12px;
@@ -18,6 +20,11 @@ const Box = styled.div`
   .pager-right {
     gap: 16px;
     display: flex;
+    align-items: center;
+  }
+  .pager-size {
+    gap: 6px;
+    display: inline-flex;
     align-items: center;
   }
   .pager-page {
@@ -58,7 +65,11 @@ const ITEMS = [
   ['chevrons-right', 'Halaman terakhir', (page, pages) => pages]
 ]
 
-/** onPage(halaman): bila ada, menggantikan ?hal=. note: teks kiri pengganti "n dari total baris dipilih". */
+/**
+ * onPage(halaman): bila ada, menggantikan ?hal= (data di memori, tanpa pilihan baris per halaman).
+ * note: teks kiri pengganti "n dari total baris dipilih".
+ * Dalam mode URL, jumlah baris per halaman bisa diganti lewat ?baris= (baca dengan usePageSize).
+ */
 export default function DataPager({ page, pages, size, total, selected = 0, onPage, note }) {
   const q = useQuery()
   return (
@@ -66,7 +77,22 @@ export default function DataPager({ page, pages, size, total, selected = 0, onPa
       <span>{note ?? `${selected} dari ${total} baris dipilih.`}</span>
       <div className="pager-right">
         <span>
-          {size} baris per halaman ·{' '}
+          {onPage ? (
+            `${size} baris per halaman`
+          ) : (
+            <span className="pager-size">
+              <Select
+                size="small"
+                value={size}
+                aria-label="Baris per halaman"
+                options={PAGE_SIZES.map((n) => ({ value: n, label: n }))}
+                onChange={(n) => q.set({ baris: String(n) })}
+                popupMatchSelectWidth={false}
+              />
+              baris per halaman
+            </span>
+          )}{' '}
+          ·{' '}
           <span className="pager-page">
             Halaman {page} dari {pages}
           </span>

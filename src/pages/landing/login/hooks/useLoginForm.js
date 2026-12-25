@@ -25,7 +25,7 @@ export default function useLoginForm() {
     setError(null)
     try {
       const user = await login({ identifier: email, password, remember })
-      navigate(safeNext(next) ?? homeFor(user), { replace: true })
+      navigate(safeNext(next, user) ?? homeFor(user), { replace: true })
     } catch {
       setError(l(LOGIN_UI.invalid))
     } finally {

@@ -11,6 +11,7 @@ import DataSegment from '@/shared/admin/components/DataSegment'
 import DataTable from '@/shared/admin/components/DataTable'
 import DataToolbar from '@/shared/admin/components/DataToolbar'
 import ErrorNote from '@/shared/admin/components/ErrorNote'
+import { usePageSize } from '@/shared/admin/pageSize'
 import { Button, useQuery } from '@/shared/ui'
 
 import { useAllGradeOptions, useLevelOptions } from '../../users/useMasterOptions'
@@ -18,7 +19,7 @@ import { prizeColumns, rankingColumns } from '../tables/DailyColumns'
 import { rupiahCoin } from '../utils'
 import BoardHead from './BoardHead'
 
-const PER_PAGE = 15
+const PER_PAGE = 10
 
 const Controls = styled.div`
   gap: 12px;
@@ -46,6 +47,7 @@ export default function DailyBoard() {
   const month = q.get('bulan') || dayjs().format('YYYY-MM')
   const prizesView = q.get('lihat') === 'hadiah'
   const page = Math.max(1, Number(q.get('hal')) || 1)
+  const size = usePageSize(PER_PAGE)
   const levels = useLevelOptions()
   const grades = useAllGradeOptions()
   const levelId = q.get('jenjang') || undefined
@@ -60,9 +62,9 @@ export default function DailyBoard() {
             education_level_id: levelId,
             grade_id: gradeId,
             page,
-            per_page: PER_PAGE
+            per_page: size
           }),
-    [prizesView, month, levelId, gradeId, page]
+    [prizesView, month, levelId, gradeId, page, size]
   )
   const prizes = useFetch(
     () =>
@@ -75,7 +77,7 @@ export default function DailyBoard() {
   const entries = ranking.data?.data?.entries ?? []
   const awards = prizes.data?.awards ?? []
   const total = ranking.data?.meta?.total ?? 0
-  const pages = Math.max(1, Math.ceil(total / PER_PAGE))
+  const pages = Math.max(1, Math.ceil(total / size))
   const distributed = prizes.data?.distributed_at
   const coins = prizes.data?.prize_coins
 
@@ -93,6 +95,7 @@ export default function DailyBoard() {
       <Controls>
         <DataSegment
           className="daily-view"
+          flush
           value={prizesView ? 'hadiah' : 'peringkat'}
           items={[
             { key: 'peringkat', label: 'Peringkat', to: q.href({ lihat: '', hal: '' }) },
@@ -153,13 +156,7 @@ export default function DailyBoard() {
             rowKey={(r) => r.student?.id ?? r.rank}
             empty="Belum ada Daily Quiz yang dikumpulkan di bulan ini."
           />
-          <DataPager
-            page={page}
-            pages={pages}
-            size={PER_PAGE}
-            total={total}
-            note={`${total} siswa`}
-          />
+          <DataPager page={page} pages={pages} size={size} total={total} note={`${total} siswa`} />
         </>
       )}
     </>

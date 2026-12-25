@@ -1,5 +1,8 @@
 export const CATEGORY_LABEL = { question: 'Soal', banner: 'Banner', landing: 'Landing' }
 
+// Banner dan Landing sengaja dinonaktifkan dulu: belum ada halaman yang memakainya
+export const DISABLED_CATEGORIES = ['banner', 'landing']
+
 export const SORT_OPTIONS = [
   { value: 'oldest', label: 'Terlama' },
   { value: 'name', label: 'Nama (A–Z)' },
@@ -16,12 +19,7 @@ export const formatSize = (bytes) =>
     ? `${(bytes / 1024 / 1024).toFixed(1)} MB`
     : `${Math.max(1, Math.round(bytes / 1024))} KB`
 
-/** "Mapel › Bidang › Bab" dari hierarki bernama; kosong bila tidak punya. */
-export const hierarchyText = (image) =>
-  ['subject', 'subject_field', 'chapter', 'subchapter', 'topic']
-    .map((key) => image.hierarchy?.[key]?.name)
-    .filter(Boolean)
-    .join(' › ')
+export { hierarchyText } from '@/shared/admin/imageHierarchy'
 
 /** Kode soal yang memakai gambar ini. */
 export const usedText = (image) => {

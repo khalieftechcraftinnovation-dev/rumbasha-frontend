@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import styled from 'styled-components'
 
-import { FDate, FForm, FInput, useForm } from '@/components/form'
+import { FDate, FForm, FInput, useForm, useFormSubmit } from '@/components/form'
 import { studentProfileService } from '@/services'
 import { errorText } from '@/shared/admin/apiHelpers'
 import ErrorNote from '@/shared/admin/components/ErrorNote'
@@ -284,6 +284,9 @@ export default function ProfileDetails() {
     }
   }
 
+  const profileSubmit = useFormSubmit(form, submit)
+  const parentSubmit = useFormSubmit(parentForm, (f) => saveParent(f.parentPhone?.trim()))
+
   return (
     <StudentPage title="Data diri" back="/student/profile" aside={<TutorCard />}>
       <Wrapper className="page-content">
@@ -374,7 +377,7 @@ export default function ProfileDetails() {
 
             <FForm
               form={form}
-              onFinish={submit}
+              {...profileSubmit.formProps}
               initialValues={{
                 name: user.name,
                 email: user.email,
@@ -405,7 +408,7 @@ export default function ProfileDetails() {
               />
               <FDate name="dateOfBirth" label="Tanggal lahir" max={today()} />
               {error && <ErrorNote>{error}</ErrorNote>}
-              <Button type="submit" size="lg" disabled={saving} className="submit">
+              <Button onClick={profileSubmit.run} size="lg" disabled={saving} className="submit">
                 {saving ? 'Menyimpan…' : 'Simpan'}
               </Button>
             </FForm>
@@ -441,7 +444,7 @@ export default function ProfileDetails() {
               <p className="parent-sub">Untuk laporan belajar bulanan.</p>
               <FForm
                 form={parentForm}
-                onFinish={(f) => saveParent(f.parentPhone?.trim())}
+                {...parentSubmit.formProps}
                 initialValues={{ parentPhone: '' }}
               >
                 <FInput
@@ -459,7 +462,7 @@ export default function ProfileDetails() {
                 />
                 {parentError && <ErrorNote>{parentError}</ErrorNote>}
                 <div className="parent-actions">
-                  <Button type="submit" disabled={parentSaving}>
+                  <Button onClick={parentSubmit.run} disabled={parentSaving}>
                     {parentSaving ? 'Menyimpan…' : 'Simpan nomor'}
                   </Button>
                   {user.parentPhoneMasked && (

@@ -13,7 +13,8 @@ import {
   FSwitch,
   FTextArea,
   fullWidth,
-  useForm
+  useForm,
+  useFormSubmit
 } from '@/components/form'
 import { Button } from '@/shared/ui'
 
@@ -58,8 +59,9 @@ function FormBody({ fields, values, onSubmit, onClose, submitLabel }) {
       onClose()
     }
   }
+  const { run, formProps } = useFormSubmit(form, finish)
   return (
-    <FForm form={form} initialValues={initialValues} onFinish={finish}>
+    <FForm form={form} initialValues={initialValues} {...formProps}>
       <FieldGrid>
         {fields.map((f) => {
           const common = {
@@ -92,7 +94,7 @@ function FormBody({ fields, values, onSubmit, onClose, submitLabel }) {
         <Button variant="outline" onClick={onClose}>
           Batal
         </Button>
-        <Button type="submit">{submitLabel}</Button>
+        <Button onClick={run}>{submitLabel}</Button>
       </Footer>
     </FForm>
   )

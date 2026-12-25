@@ -11,7 +11,11 @@ export function useDownload() {
   return useCallback(
     (m) => {
       if (m.locked) return message.warning('Modul ini di luar paketmu.')
-      return downloadModule(m).catch((e) => message.error(errorText(e)))
+      return downloadModule(m)
+        .then(({ stamped }) => {
+          if (!stamped) message.warning('PDF diunduh tanpa logo Rumbasha.')
+        })
+        .catch((e) => message.error(errorText(e)))
     },
     [message]
   )

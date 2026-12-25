@@ -16,6 +16,7 @@ import DataPager from '@/shared/admin/components/DataPager'
 import DataSegment from '@/shared/admin/components/DataSegment'
 import DataToolbar from '@/shared/admin/components/DataToolbar'
 import ErrorNote from '@/shared/admin/components/ErrorNote'
+import { usePageSize } from '@/shared/admin/pageSize'
 import { Button, Icon, useQuery } from '@/shared/ui'
 
 import Hierarchy from './components/Hierarchy'
@@ -23,11 +24,7 @@ import MasterDataDialog from './components/MasterDataDialog'
 import { BRANCH, branchRow, countKey, KINDS, NO_SUBJECT_FILTER } from './constants'
 import MasterDataTable from './tables/MasterDataTable'
 
-const Wrapper = styled.div`
-  .kind-tabs {
-    margin-bottom: 16px;
-  }
-`
+const Wrapper = styled.div``
 
 export default function MasterData() {
   const q = useQuery()
@@ -39,6 +36,7 @@ export default function MasterData() {
   const kind = tipe in KINDS ? tipe : 'semua'
   const branch = kind === BRANCH
   const page = Math.max(1, Number(q.get('hal')) || 1)
+  const size = usePageSize(PER_PAGE)
   const filters = {
     search: q.get('q') || undefined,
     status: q.get('status') || undefined,
@@ -57,9 +55,9 @@ export default function MasterData() {
       ...filters,
       type: KINDS[kind]?.type,
       page,
-      per_page: PER_PAGE
+      per_page: size
     })
-  }, [filterKey, kind, page, hierarchy])
+  }, [filterKey, kind, page, hierarchy, size])
   // Angka tab mengikuti pencarian dan status, tanpa tipe
   const counts = useFetch(
     () => masterDataService.counts({ search: filters.search, status: filters.status }),
@@ -69,7 +67,7 @@ export default function MasterData() {
 
   const rows = list.data?.data ?? []
   const total = list.data?.meta?.total ?? 0
-  const pages = Math.max(1, Math.ceil(total / PER_PAGE))
+  const pages = Math.max(1, Math.ceil(total / size))
 
   // Halaman terakhir bisa jadi kosong setelah data dihapus
   useEffect(() => {
@@ -145,7 +143,7 @@ export default function MasterData() {
               onEdit={setEditing}
               onDelete={remove}
             />
-            {!branch && <DataPager page={page} pages={pages} size={PER_PAGE} total={total} />}
+            {!branch && <DataPager page={page} pages={pages} size={size} total={total} />}
           </>
         )}
         <MasterDataDialog

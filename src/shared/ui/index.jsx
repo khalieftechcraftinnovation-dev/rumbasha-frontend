@@ -19,7 +19,8 @@ import {
   FSwitch,
   FTextArea,
   fullWidth,
-  useForm
+  useForm,
+  useFormSubmit
 } from '@/components/form'
 import ColorIconBase from '@/components/icons/ColorIcon'
 import { transition } from '@/styles/mixins'
@@ -668,9 +669,10 @@ export function FormDialog({
       onClose()
     }
   }
+  const { run, formProps } = useFormSubmit(form, finish)
   return (
     <Dialog open={open} onClose={onClose} title={title} description={description}>
-      <FForm form={form} initialValues={initialValues} onFinish={finish}>
+      <FForm form={form} initialValues={initialValues} {...formProps}>
         <FieldGrid>
           {fields.map((f) => {
             const common = {
@@ -708,7 +710,7 @@ export function FormDialog({
           <Button variant="outline" onClick={onClose}>
             Batal
           </Button>
-          <Button type="submit">{submitLabel}</Button>
+          <Button onClick={run}>{submitLabel}</Button>
         </FormFooter>
       </FForm>
     </Dialog>
@@ -745,7 +747,9 @@ export function ConfirmDelete({ open, onClose, what, onConfirm }) {
 
 /* ---------- Tab, judul, kosong ---------- */
 
+// Jarak bawaan 16px ke bagian di bawahnya; `flush` bila jaraknya sudah diatur elemen di sekitarnya.
 const SegmentBar = styled.div`
+  margin-bottom: ${({ $flush }) => ($flush ? 0 : 16)}px;
   display: flex;
   border-radius: 21px;
   background-color: ${({ theme }) => theme.colors.surface};
@@ -785,9 +789,9 @@ const SegmentBar = styled.div`
 `
 
 /** Tab segmen. items: [{ key, label, to? }]; size: 'sm' | 'lg' */
-export function Segment({ items, value, onChange, className, size = 'sm' }) {
+export function Segment({ items, value, onChange, className, size = 'sm', flush = false }) {
   return (
-    <SegmentBar className={className} $size={size}>
+    <SegmentBar className={className} $size={size} $flush={flush}>
       {items.map((i) => {
         const on = i.key === value
         const c = cx('segment-item', on && 'is-on')

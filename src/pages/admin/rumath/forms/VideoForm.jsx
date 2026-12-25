@@ -11,7 +11,8 @@ import {
   FTextArea,
   fullWidth,
   toOptions,
-  useForm
+  useForm,
+  useFormSubmit
 } from '@/components/form'
 import DataCard from '@/shared/admin/components/DataCard'
 import ErrorNote from '@/shared/admin/components/ErrorNote'
@@ -74,10 +75,11 @@ export default function VideoEditor({ record }) {
     navigate('/admin/rumath')
     return null
   }
+  const { run, formProps } = useFormSubmit(form, () => save(true))
   return (
     <FForm
       form={form}
-      onFinish={() => save(true)}
+      {...formProps}
       initialValues={{
         title: d?.title ?? '',
         jenis: d?.bidang ?? 'Penjumlahan',
@@ -96,7 +98,7 @@ export default function VideoEditor({ record }) {
           <Button variant="secondary" onClick={() => save(false)}>
             Simpan draf
           </Button>
-          <Button type="submit">Publish</Button>
+          <Button onClick={run}>Publish</Button>
         </div>
         {error && <ErrorNote>{error}</ErrorNote>}
         <DataCard className="form-card">
