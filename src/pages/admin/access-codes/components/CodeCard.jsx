@@ -26,7 +26,7 @@ const Wrapper = styled.div`
   }
   &.is-idle {
     border-color: ${({ theme }) => theme.colors.border2};
-    background-color: #ffffff;
+    background-color: ${({ theme }) => theme.colors.card};
   }
   .code-head {
     gap: 8px;
@@ -38,7 +38,7 @@ const Wrapper = styled.div`
     padding-inline: 10px;
     padding-block: 2px;
     font-size: 11px;
-    background-color: #ffffff;
+    background-color: ${({ theme }) => theme.colors.card};
     font-weight: 600;
     color: ${({ theme }) => theme.colors.ink2};
     box-shadow: 0 0 0 1px ${({ theme }) => theme.colors.appBorder};
@@ -88,7 +88,7 @@ const Wrapper = styled.div`
     display: block;
     font-size: 34px;
     line-height: 1.5;
-    background-color: #ffffff;
+    background-color: ${({ theme }) => theme.colors.card};
     font-weight: 700;
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     text-align: center;
@@ -98,7 +98,7 @@ const Wrapper = styled.div`
     box-shadow: 0 0 0 1px ${({ theme }) => theme.colors.appBorder};
   }
   .code-value.ant-btn:not(:disabled):hover {
-    background-color: #ffffff;
+    background-color: ${({ theme }) => theme.colors.card};
     color: ${({ theme }) => theme.colors.ink};
     box-shadow: 0 0 0 1px ${({ theme }) => theme.colors.primary};
   }

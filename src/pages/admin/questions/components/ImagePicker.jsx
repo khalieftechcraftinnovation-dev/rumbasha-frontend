@@ -37,6 +37,7 @@ const Wrapper = styled.div`
     place-items: center;
   }
   .pick-image {
+    background-color: #fff;
     max-height: 100%;
     max-width: 100%;
     object-fit: contain;

@@ -33,7 +33,7 @@ const Wrapper = styled.div`
   .table-input.is-body.ant-input,
   .table-input.is-body.ant-input:hover {
     border-color: ${({ theme }) => theme.colors.appBorder};
-    background-color: #ffffff;
+    background-color: ${({ theme }) => theme.colors.card};
   }
   .table-input.ant-input:focus {
     border-color: ${({ theme }) => theme.colors.primary};

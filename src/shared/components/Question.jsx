@@ -22,6 +22,7 @@ const ImageBlock = styled.figure`
     width: 100%;
     border-radius: 12px;
     border-width: 1px;
+    background-color: #fff;
     border-color: ${({ theme }) => theme.colors.border2};
     background-color: #fff;
     object-fit: contain;
@@ -53,7 +54,7 @@ const TableBlock = styled.figure`
     font-weight: 600;
   }
   td {
-    background-color: #fff;
+    background-color: ${({ theme }) => theme.colors.card};
   }
 `
 

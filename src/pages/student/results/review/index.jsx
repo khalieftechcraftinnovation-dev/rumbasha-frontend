@@ -141,7 +141,7 @@ const Wrapper = styled.div`
     width: 36px;
     height: 36px;
     display: grid;
-    background-color: ${({ theme }) => theme.colors.ink};
+    background-color: ${({ theme }) => theme.colors.inkSurface};
     place-items: center;
     color: #ffffff;
   }
@@ -180,7 +180,7 @@ const Wrapper = styled.div`
     width: 44px;
     height: 44px;
     display: grid;
-    background-color: ${({ theme }) => theme.colors.primary};
+    background-color: ${({ theme }) => theme.colors.primaryFill};
     place-items: center;
     color: #ffffff;
     box-shadow: 0 6px 14px 0 #3f419759;

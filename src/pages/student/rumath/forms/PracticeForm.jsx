@@ -26,7 +26,7 @@ const StepNumber = styled.span`
   height: 20px;
   display: inline-grid;
   font-size: 11px;
-  background-color: ${({ theme }) => theme.colors.ink};
+  background-color: ${({ theme }) => theme.colors.inkSurface};
   place-items: center;
   color: #ffffff;
 `
@@ -87,7 +87,7 @@ const Wrapper = styled.div`
     right: 12px;
     top: 12px;
     position: absolute;
-    background-color: ${({ theme }) => theme.colors.primary};
+    background-color: ${({ theme }) => theme.colors.primaryFill};
   }
   .steps {
     gap: 20px;
@@ -200,7 +200,7 @@ const Wrapper = styled.div`
     right: 12px;
     top: 12px;
     position: absolute;
-    background-color: ${({ theme }) => theme.colors.primary};
+    background-color: ${({ theme }) => theme.colors.primaryFill};
   }
   .error {
     border-radius: 12px;

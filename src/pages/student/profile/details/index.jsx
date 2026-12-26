@@ -41,9 +41,9 @@ const Wrapper = styled.div`
     right: calc(4px * -1);
     display: grid;
     border-width: 2px;
-    border-color: #ffffff;
+    border-color: ${({ theme }) => theme.colors.card};
     position: absolute;
-    background-color: ${({ theme }) => theme.colors.primary};
+    background-color: ${({ theme }) => theme.colors.primaryFill};
     place-items: center;
     color: #ffffff;
   }

@@ -61,7 +61,7 @@ const Wrapper = styled.div`
     width: 36px;
     height: 36px;
     display: grid;
-    background-color: #ffffff;
+    background-color: ${({ theme }) => theme.colors.card};
     place-items: center;
   }
   .sum-svg {

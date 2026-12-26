@@ -39,7 +39,7 @@ const Wrapper = styled.div`
     height: 40px;
     place-items: center;
     border-radius: 9999px;
-    background-color: #fff;
+    background-color: ${({ theme }) => theme.colors.card};
     color: ${({ theme }) => theme.colors.primary};
 
     svg {

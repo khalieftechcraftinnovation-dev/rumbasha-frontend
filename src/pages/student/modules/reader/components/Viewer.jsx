@@ -38,7 +38,7 @@ const Wrapper = styled.div`
     margin: 0 auto;
     position: relative;
     width: max-content;
-    background-color: #ffffff;
+    background-color: ${({ theme }) => theme.colors.card};
     box-shadow: 0 8px 30px 0 #0e11681f;
   }
   .sheet canvas {
@@ -67,7 +67,7 @@ const Wrapper = styled.div`
     flex-wrap: wrap;
     align-items: center;
     position: relative;
-    background-color: #ffffff;
+    background-color: ${({ theme }) => theme.colors.card};
     border-top: 1px solid ${({ theme }) => theme.colors.border2};
   }
   .bar-spacer {
@@ -144,7 +144,7 @@ const Wrapper = styled.div`
     height: 2px;
     position: absolute;
     transition: width 0.2s;
-    background-color: ${({ theme }) => theme.colors.primary};
+    background-color: ${({ theme }) => theme.colors.primaryFill};
   }
 `
 

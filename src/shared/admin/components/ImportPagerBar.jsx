@@ -19,7 +19,7 @@ const Bar = styled.div`
   z-index: 15;
   border-radius: 16px;
   border: 1px solid ${({ theme }) => theme.colors.lineStrong};
-  background-color: #ffffff;
+  background-color: ${({ theme }) => theme.colors.card};
   box-shadow: 0 10px 28px 0 #0e116824;
   ${up.lg} {
     top: 88px;

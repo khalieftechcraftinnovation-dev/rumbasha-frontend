@@ -10,7 +10,7 @@ const Wrapper = styled.span`
   display: inline-flex;
   font-size: 12px;
   line-height: ${1 / 0.75};
-  background-color: #ffffff;
+  background-color: ${({ theme }) => theme.colors.card};
   font-weight: 600;
   align-items: center;
   &.is-down {

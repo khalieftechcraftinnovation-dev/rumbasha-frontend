@@ -44,7 +44,7 @@ const Wrapper = styled.div`
     display: flex;
     border-width: 2px;
     border-color: ${({ theme }) => theme.colors.success};
-    background-color: #f4fbf7;
+    background-color: ${({ theme }) => theme.colors.successTint};
     flex-direction: column;
   }
   .correct-label {

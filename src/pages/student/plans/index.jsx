@@ -181,7 +181,7 @@ const Wrapper = styled.div`
       color-mix(in oklab, ${({ theme }) => theme.colors.primary} 30%, transparent);
   }
   .coin-card.is-off {
-    background-color: #ffffff;
+    background-color: ${({ theme }) => theme.colors.card};
     box-shadow: 0 0 0 1px ${({ theme }) => theme.colors.border2};
     ${hover} {
       &:hover {
@@ -211,7 +211,7 @@ const Wrapper = styled.div`
     right: 16px;
     top: 16px;
     position: absolute;
-    background-color: ${({ theme }) => theme.colors.primary};
+    background-color: ${({ theme }) => theme.colors.primaryFill};
   }
   .coin-buy {
     margin-top: 20px;

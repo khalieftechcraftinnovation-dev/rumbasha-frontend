@@ -8,14 +8,15 @@ import styled from 'styled-components'
 import ErrorBoundary from '@/components/common/ErrorBoundary'
 import PageLoader from '@/components/common/PageLoader'
 import { useAuth } from '@/context/AuthContext'
+import ThemeToggle from '@/layouts/ThemeToggle'
 import UserMenu from '@/layouts/UserMenu'
 import { usePendingTasks } from '@/shared/admin/tasks'
 import { cx, Icon, Logo } from '@/shared/ui'
 import { transition } from '@/styles/mixins'
-import { hover, up } from '@/styles/theme'
+import { down, hover, up } from '@/styles/theme'
 
 const Wrapper = styled.div`
-  background-color: #ffffff;
+  background-color: ${({ theme }) => theme.colors.bg};
   min-height: 100dvh;
   ${up.lg} {
     padding-left: 248px;
@@ -32,7 +33,7 @@ const Sidebar = styled.aside`
   display: none;
   border-right-width: 1px;
   border-color: ${({ theme }) => theme.colors.appBorder};
-  background-color: #ffffff;
+  background-color: ${({ theme }) => theme.colors.card};
   position: fixed;
   flex-direction: column;
   z-index: 30;
@@ -125,7 +126,7 @@ const Topbar = styled.header`
   border-color: ${({ theme }) => theme.colors.appBorder};
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
-  background-color: color-mix(in oklab, #ffffff 90%, transparent);
+  background-color: color-mix(in oklab, ${({ theme }) => theme.colors.bg} 90%, transparent);
   position: sticky;
   z-index: 20;
   .top-row {
@@ -172,6 +173,15 @@ const Topbar = styled.header`
     display: flex;
     align-items: center;
   }
+  /* Layar sempit: cukup avatar, agar logo tidak terjepit toggle tema */
+  ${down.sm} {
+    .top-actions {
+      gap: 8px;
+    }
+    .menu-who {
+      display: none;
+    }
+  }
   .top-bell {
     border-radius: 9999px;
     width: 40px;
@@ -198,7 +208,7 @@ const Topbar = styled.header`
     top: 8px;
     position: absolute;
     background-color: ${({ theme }) => theme.colors.accent};
-    box-shadow: 0 0 0 2px #ffffff;
+    box-shadow: 0 0 0 2px ${({ theme }) => theme.colors.card};
   }
   .mobile-nav {
     gap: 6px;
@@ -219,7 +229,7 @@ const Topbar = styled.header`
     flex-shrink: 0;
   }
   .mobile-nav-item.is-on {
-    background-color: ${({ theme }) => theme.colors.primary};
+    background-color: ${({ theme }) => theme.colors.primaryFill};
     color: #ffffff;
   }
   .mobile-nav-item.is-off {
@@ -334,6 +344,7 @@ export default function AdminLayout() {
             </div>
           </div>
           <div className="top-actions">
+            <ThemeToggle />
             <Link to="/admin/tasks" aria-label="Task" className="top-bell">
               <Icon name="bell" className="top-bell-icon" />
               {open && <span className="top-bell-dot" />}

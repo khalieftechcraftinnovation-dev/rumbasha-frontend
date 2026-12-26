@@ -104,11 +104,11 @@ const Wrapper = styled.div`
   .level-radio.is-on {
     border-width: 5px;
     border-color: ${({ theme }) => theme.colors.primary};
-    background-color: #ffffff;
+    background-color: ${({ theme }) => theme.colors.card};
   }
   .level-radio.is-off {
     border-width: 1px;
-    border-color: #c9cbe0;
+    border-color: ${({ theme }) => theme.colors.borderStrong};
   }
   .error {
     border-radius: 12px;

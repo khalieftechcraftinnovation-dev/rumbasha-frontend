@@ -115,7 +115,7 @@ const Wrapper = styled.div`
   .box.is-blank {
     border-style: dashed;
     border-color: ${({ theme }) => theme.colors.lineStrong};
-    background-color: #fff;
+    background-color: ${({ theme }) => theme.colors.card};
     color: ${({ theme }) => theme.colors.ink};
   }
 `

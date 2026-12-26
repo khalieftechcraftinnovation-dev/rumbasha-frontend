@@ -35,7 +35,7 @@ const Wrapper = styled.div`
     width: 44px;
     height: 44px;
     display: grid;
-    background-color: #ffffff;
+    background-color: ${({ theme }) => theme.colors.card};
     place-items: center;
     flex-shrink: 0;
   }
@@ -67,13 +67,13 @@ const Wrapper = styled.div`
     border-radius: 9999px;
     margin-top: 8px;
     height: 8px;
-    background-color: #ffffff;
+    background-color: ${({ theme }) => theme.colors.card};
     overflow: hidden;
   }
   .quota-fill {
     border-radius: 9999px;
     height: 100%;
-    background-color: ${({ theme }) => theme.colors.primary};
+    background-color: ${({ theme }) => theme.colors.primaryFill};
   }
   .quota-note {
     margin-top: 6px;

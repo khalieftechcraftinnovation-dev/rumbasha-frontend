@@ -26,7 +26,7 @@ const Box = styled.div`
     color: ${({ theme }) => theme.colors.primary};
   }
   .action-edit.ant-btn:not(:disabled):hover {
-    background-color: #e3e6ff;
+    background-color: ${({ theme }) => theme.colors.primarySoftHover};
     color: ${({ theme }) => theme.colors.primary};
   }
   .action-delete.ant-btn {
@@ -39,7 +39,7 @@ const Box = styled.div`
     color: ${({ theme }) => theme.colors.destructive};
   }
   .action-delete.ant-btn:not(:disabled):hover {
-    background-color: #fbdcdc;
+    background-color: ${({ theme }) => theme.colors.destructiveSoftHover};
     color: ${({ theme }) => theme.colors.destructive};
   }
   .action-icon {

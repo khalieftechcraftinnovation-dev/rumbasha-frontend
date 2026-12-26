@@ -2,6 +2,7 @@ import { App, Button as AntButton, ConfigProvider, Segmented } from 'antd'
 import { useEffect, useState } from 'react'
 import styled from 'styled-components'
 
+import { useThemeMode } from '@/context/ThemeModeContext'
 import useFetch from '@/hooks/useFetch'
 import { imageService } from '@/services'
 import { errorLines, errorText } from '@/shared/admin/apiHelpers'
@@ -15,7 +16,7 @@ import ErrorNote from '@/shared/admin/components/ErrorNote'
 import { usePageSize } from '@/shared/admin/pageSize'
 import { Button, Icon, useQuery } from '@/shared/ui'
 import { transition } from '@/styles/mixins'
-import { hover, theme, up } from '@/styles/theme'
+import { hover, up } from '@/styles/theme'
 
 import UploadDialog from './components/UploadDialog'
 import ImageTable from './tables/ImageTable'
@@ -51,6 +52,7 @@ const Wrapper = styled.div`
     position: relative;
   }
   .shot-image {
+    background-color: #fff;
     max-height: 100%;
     max-width: 100%;
     object-fit: contain;
@@ -70,12 +72,12 @@ const Wrapper = styled.div`
     height: 32px;
     border-radius: 9999px;
     padding: 0;
-    background-color: #ffffff;
+    background-color: ${({ theme }) => theme.colors.card};
     color: ${({ theme }) => theme.colors.ink};
     box-shadow: 0 1px 3px 0 #0e11681a;
   }
   .shot-button.ant-btn:not(:disabled):hover {
-    background-color: #ffffff;
+    background-color: ${({ theme }) => theme.colors.card};
     color: ${({ theme }) => theme.colors.ink};
   }
   .shot-icon {
@@ -155,19 +157,19 @@ const Actions = styled.div`
   }
 `
 
-const viewTheme = {
+const viewTheme = (c) => ({
   components: {
     Segmented: {
-      trackBg: theme.colors.surface,
+      trackBg: c.surface,
       trackPadding: 4,
-      itemColor: theme.colors.subtle,
-      itemHoverColor: theme.colors.subtle,
+      itemColor: c.subtle,
+      itemHoverColor: c.subtle,
       itemHoverBg: 'transparent',
-      itemSelectedBg: '#ffffff',
-      itemSelectedColor: theme.colors.ink
+      itemSelectedBg: c.raised,
+      itemSelectedColor: c.ink
     }
   }
-}
+})
 
 const ViewSwitch = styled.div`
   .ant-segmented {
@@ -201,6 +203,7 @@ const PER_PAGE = 10
 export default function Images() {
   const q = useQuery()
   const { message } = App.useApp()
+  const { palette } = useThemeMode()
   const view = q.get('view', 'grid')
   // Link lama ke kategori yang dinonaktifkan jatuh ke "Semua"
   const rawCategory = q.get('kategori')
@@ -314,7 +317,7 @@ export default function Images() {
           placeholder="Cari nama gambar atau file"
           filters={[{ key: 'urut', label: 'Urutan', all: 'Terbaru', options: SORT_OPTIONS }]}
           right={
-            <ConfigProvider theme={viewTheme}>
+            <ConfigProvider theme={viewTheme(palette)}>
               <ViewSwitch>
                 <Segmented
                   value={view}

@@ -36,7 +36,7 @@ const Pills = styled.div`
     color: ${({ theme }) => theme.colors.accentInk};
   }
   .pill.is-done {
-    background-color: ${({ theme }) => theme.colors.primary};
+    background-color: ${({ theme }) => theme.colors.primaryFill};
     color: #ffffff;
   }
   .pill.is-empty {
@@ -46,7 +46,7 @@ const Pills = styled.div`
   /* Soal yang sedang dibuka: cincin dengan celah putih, tetap terlihat di semua status. */
   .pill.is-current {
     box-shadow:
-      0 0 0 2px #ffffff,
+      0 0 0 2px ${({ theme }) => theme.colors.card},
       0 0 0 4px ${({ theme }) => theme.colors.ink};
   }
 `
@@ -73,7 +73,7 @@ const Legend = styled.ul`
     flex: none;
   }
   .dot.is-done {
-    background-color: ${({ theme }) => theme.colors.primary};
+    background-color: ${({ theme }) => theme.colors.primaryFill};
   }
   .dot.is-empty {
     background-color: ${({ theme }) => theme.colors.surface};
@@ -86,7 +86,7 @@ const Legend = styled.ul`
 `
 
 const Wrapper = styled.div`
-  background-color: #ffffff;
+  background-color: ${({ theme }) => theme.colors.card};
   min-height: 100dvh;
   .quiz-bar {
     top: 0;
@@ -94,7 +94,7 @@ const Wrapper = styled.div`
     border-color: ${({ theme }) => theme.colors.appBorder};
     -webkit-backdrop-filter: blur(8px);
     backdrop-filter: blur(8px);
-    background-color: color-mix(in oklab, #ffffff 95%, transparent);
+    background-color: color-mix(in oklab, ${({ theme }) => theme.colors.card} 95%, transparent);
     position: sticky;
     z-index: 20;
   }
@@ -156,7 +156,7 @@ const Wrapper = styled.div`
   .quiz-track-fill {
     border-radius: 9999px;
     height: 4px;
-    background-color: ${({ theme }) => theme.colors.primary};
+    background-color: ${({ theme }) => theme.colors.primaryFill};
     transition-property: width;
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
     transition-duration: 0.15s;
@@ -194,7 +194,7 @@ const Wrapper = styled.div`
     display: flex;
     border-top-width: 1px;
     border-color: ${({ theme }) => theme.colors.appBorder};
-    background-color: #ffffff;
+    background-color: ${({ theme }) => theme.colors.card};
     position: fixed;
     align-items: center;
     ${up.lg} {

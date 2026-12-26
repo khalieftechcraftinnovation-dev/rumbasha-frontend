@@ -58,7 +58,7 @@ const Box = styled.div`
     box-shadow: none;
   }
   && .filter-chip.is-empty.ant-btn {
-    border-color: #c9cbe0;
+    border-color: ${({ theme }) => theme.colors.borderStrong};
     background-color: transparent;
     color: ${({ theme }) => theme.colors.ink};
   }
@@ -77,7 +77,7 @@ const Box = styled.div`
     padding-inline: 6px;
     font-size: 12px;
     line-height: ${1 / 0.75};
-    background-color: #ffffff;
+    background-color: ${({ theme }) => theme.colors.card};
     font-weight: 400;
     color: ${({ theme }) => theme.colors.subtle};
   }

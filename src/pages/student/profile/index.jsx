@@ -4,7 +4,9 @@ import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 
 import { useAuth } from '@/context/AuthContext'
+import { THEME_OPTIONS, useThemeMode } from '@/context/ThemeModeContext'
 import { errorText } from '@/shared/admin/apiHelpers'
+import DataSegment from '@/shared/admin/components/DataSegment'
 import ErrorNote from '@/shared/admin/components/ErrorNote'
 import { ADMIN_URL, dayLabel, daysUntil, num } from '@/shared/student/data'
 import { useStudentProfile } from '@/shared/student/profile'
@@ -53,9 +55,9 @@ const Wrapper = styled.div`
     right: calc(4px * -1);
     display: grid;
     border-width: 2px;
-    border-color: #ffffff;
+    border-color: ${({ theme }) => theme.colors.card};
     position: absolute;
-    background-color: ${({ theme }) => theme.colors.primary};
+    background-color: ${({ theme }) => theme.colors.primaryFill};
     place-items: center;
     color: #ffffff;
   }
@@ -158,6 +160,18 @@ const Wrapper = styled.div`
   .plan-bar {
     margin-top: 16px;
   }
+  .appearance {
+    margin-top: 24px;
+    ${up.lg} {
+      display: none;
+    }
+  }
+  .appearance-title {
+    margin-bottom: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    color: ${({ theme }) => theme.colors.ink};
+  }
   .menu {
     margin-top: 24px;
   }
@@ -223,6 +237,7 @@ export default function Profile() {
   const { logout } = useAuth()
   const navigate = useNavigate()
   const [password, setPassword] = useState(false)
+  const { mode, setMode } = useThemeMode()
   return (
     <StudentPage
       title="Profil"
@@ -250,6 +265,10 @@ export default function Profile() {
             )}
           </div>
         )}
+        <div className="appearance">
+          <p className="appearance-title">Tampilan</p>
+          <DataSegment items={THEME_OPTIONS} value={mode} onChange={setMode} flush />
+        </div>
         {user.ready && (
           <>
             <div className="identity">

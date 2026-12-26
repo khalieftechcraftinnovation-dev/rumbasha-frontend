@@ -39,7 +39,7 @@ const Wrapper = styled.div`
 
   .option.is-key {
     border: 2px solid ${({ theme }) => theme.colors.success};
-    background-color: #e9f7ef;
+    background-color: ${({ theme }) => theme.colors.successTint};
   }
   .option.is-wrong {
     border: 2px solid ${({ theme }) => theme.colors.destructive};

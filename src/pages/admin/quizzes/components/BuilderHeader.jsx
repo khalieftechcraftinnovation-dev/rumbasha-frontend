@@ -1,21 +1,21 @@
 import { ConfigProvider, Steps } from 'antd'
 import styled from 'styled-components'
 
+import { useThemeMode } from '@/context/ThemeModeContext'
 import { Button, cx, Icon } from '@/shared/ui'
-import { theme } from '@/styles/theme'
 
 // Langkah dirender memakai Steps antd; ikon bulat dan teksnya disamakan dengan tampilan lama.
-const stepsTheme = {
+const stepsTheme = (c) => ({
   components: {
     Steps: {
       iconSize: 28,
       customIconSize: 28,
       customIconTop: 0,
       titleLineHeight: 20,
-      colorTextDescription: theme.colors.subtle
+      colorTextDescription: c.subtle
     }
   }
-}
+})
 
 const Wrapper = styled.div`
   gap: 8px;
@@ -95,7 +95,7 @@ const Wrapper = styled.div`
     height: 14px;
   }
   .step-mark.is-done {
-    background-color: ${({ theme }) => theme.colors.primary};
+    background-color: ${({ theme }) => theme.colors.primaryFill};
     color: #fff;
   }
   .step-mark.is-current {
@@ -111,6 +111,7 @@ const Wrapper = styled.div`
 const STEPS = ['Info quiz', 'Pilih soal', 'Jadwal & hadiah']
 
 export default function BuilderHeader({ step, setStep, canNext, picked, title, saving, save }) {
+  const { palette } = useThemeMode()
   const noteOf = (i) =>
     i === 0
       ? 'nama, tipe, jenjang'
@@ -121,7 +122,7 @@ export default function BuilderHeader({ step, setStep, canNext, picked, title, s
   return (
     <Wrapper>
       <div className="steps">
-        <ConfigProvider theme={stepsTheme}>
+        <ConfigProvider theme={stepsTheme(palette)}>
           <Steps
             current={step}
             responsive={false}

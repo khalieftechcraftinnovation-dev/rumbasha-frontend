@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 
+import { useThemeMode } from '@/context/ThemeModeContext'
 import { Page, PageHeader } from '@/shared/admin/common'
 import DataActions from '@/shared/admin/components/DataActions'
 import DataCard from '@/shared/admin/components/DataCard'
@@ -11,20 +12,20 @@ import DataStatus from '@/shared/admin/components/DataStatus'
 import { prop } from '@/shared/admin/data'
 import * as db from '@/shared/store'
 import { Button, cx, Icon, Switch } from '@/shared/ui'
-import { theme, up } from '@/styles/theme'
+import { up } from '@/styles/theme'
 
 // Tab bergaris bawah: tema lokal supaya tidak ikut tema Tabs global (oranye).
-const tabsTheme = {
+const tabsTheme = (c) => ({
   components: {
     Tabs: {
-      itemColor: theme.colors.subtle,
-      itemHoverColor: theme.colors.ink,
-      itemSelectedColor: theme.colors.primary,
-      inkBarColor: theme.colors.primary,
+      itemColor: c.subtle,
+      itemHoverColor: c.ink,
+      itemSelectedColor: c.primary,
+      inkBarColor: c.primary,
       horizontalItemGutter: 24
     }
   }
-}
+})
 
 const Wrapper = styled.div`
   .site-tabs {
@@ -141,6 +142,7 @@ const Wrapper = styled.div`
 `
 
 export default function LandingPage() {
+  const { palette } = useThemeMode()
   const state = db.useDb('landing')
   const [dragging, setDragging] = useState(null)
   const [editing, setEditing] = useState(false)
@@ -182,7 +184,7 @@ export default function LandingPage() {
             <Icon name="send" /> Publish
           </Button>
         </PageHeader>
-        <ConfigProvider theme={tabsTheme}>
+        <ConfigProvider theme={tabsTheme(palette)}>
           <Tabs
             className="site-tabs"
             activeKey="beranda"

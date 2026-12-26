@@ -118,7 +118,7 @@ const Wrapper = styled.div`
     width: 36px;
     height: 36px;
     display: grid;
-    background-color: #ffffff;
+    background-color: ${({ theme }) => theme.colors.card};
     place-items: center;
     flex-shrink: 0;
     color: ${({ theme }) => theme.colors.accent};
@@ -166,7 +166,7 @@ const Wrapper = styled.div`
     width: 36px;
     height: 36px;
     display: grid;
-    background-color: #ffffff;
+    background-color: ${({ theme }) => theme.colors.card};
     place-items: center;
     flex-shrink: 0;
     box-shadow: 0 1px 3px rgba(14, 17, 104, 0.06);
@@ -369,7 +369,7 @@ const Wrapper = styled.div`
     display: flex;
     border-width: 1px;
     border-color: ${({ theme }) => theme.colors.border2};
-    background-color: #ffffff;
+    background-color: ${({ theme }) => theme.colors.card};
     align-items: center;
     position: relative;
     ${transition};

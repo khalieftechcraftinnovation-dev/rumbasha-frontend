@@ -43,7 +43,7 @@ const Wrapper = styled.button`
     flex-shrink: 0;
   }
   .letter.is-on {
-    background-color: ${({ theme }) => theme.colors.primary};
+    background-color: ${({ theme }) => theme.colors.primaryFill};
     color: #ffffff;
   }
   .letter.is-off {

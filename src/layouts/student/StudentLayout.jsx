@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 
 import ErrorBoundary from '@/components/common/ErrorBoundary'
+import ThemeToggle from '@/layouts/ThemeToggle'
 import UserMenu from '@/layouts/UserMenu'
 import { useOwnAttempts } from '@/shared/student/attempts'
 import { useUnreadCount } from '@/shared/student/notifications'
@@ -26,7 +27,7 @@ const NavRow = styled(Link)`
   position: relative;
   ${transition};
   &.is-active {
-    background-color: ${({ theme }) => theme.colors.primary};
+    background-color: ${({ theme }) => theme.colors.primaryFill};
     font-weight: 600;
     color: #ffffff;
     box-shadow: 0 4px 12px rgba(63, 65, 151, 0.28);
@@ -66,7 +67,7 @@ const NavRow = styled(Link)`
   }
   .nav-count.is-active {
     background-color: #ffffff;
-    color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => theme.colors.primaryFill};
   }
   .nav-count.is-idle {
     background-color: ${({ theme }) => theme.colors.accentSoft};
@@ -84,7 +85,7 @@ const TopHeader = styled.header`
   border-color: ${({ theme }) => theme.colors.appBorder};
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
-  background-color: color-mix(in oklab, #ffffff 90%, transparent);
+  background-color: color-mix(in oklab, ${({ theme }) => theme.colors.bg} 90%, transparent);
   align-items: center;
   position: sticky;
   z-index: 20;
@@ -118,12 +119,12 @@ const TopHeader = styled.header`
     top: 8px;
     position: absolute;
     background-color: ${({ theme }) => theme.colors.accent};
-    box-shadow: 0 0 0 2px #ffffff;
+    box-shadow: 0 0 0 2px ${({ theme }) => theme.colors.card};
   }
 `
 
 const Wrapper = styled.div`
-  background-color: #ffffff;
+  background-color: ${({ theme }) => theme.colors.bg};
   min-height: 100dvh;
   ${up.lg} {
     padding-left: 248px;
@@ -177,7 +178,7 @@ const Sidebar = styled.aside`
   display: none;
   border-right-width: 1px;
   border-color: ${({ theme }) => theme.colors.appBorder};
-  background-color: #ffffff;
+  background-color: ${({ theme }) => theme.colors.card};
   position: fixed;
   flex-direction: column;
   z-index: 30;
@@ -245,7 +246,7 @@ const BottomNav = styled.nav`
   border-color: ${({ theme }) => theme.colors.appBorder};
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
-  background-color: color-mix(in oklab, #ffffff 95%, transparent);
+  background-color: color-mix(in oklab, ${({ theme }) => theme.colors.card} 95%, transparent);
   position: fixed;
   z-index: 40;
   ${up.lg} {
@@ -280,7 +281,7 @@ const BottomNav = styled.nav`
     inset-inline: 20px;
     top: 0;
     position: absolute;
-    background-color: ${({ theme }) => theme.colors.primary};
+    background-color: ${({ theme }) => theme.colors.primaryFill};
   }
   .tab-icon {
     border-radius: 9999px;
@@ -347,6 +348,7 @@ function Header({ unread }) {
   return (
     <TopHeader>
       <div className="header-actions">
+        <ThemeToggle />
         <Link
           to="/student/notifications"
           aria-label={`Notifikasi, ${unread} belum dibaca`}

@@ -1,6 +1,8 @@
 // Design tokens — diambil persis dari CSS rumbasha.vercel.app (Tailwind v4 @theme).
 // Dipakai oleh styled-components (ThemeProvider) dan Ant Design (ConfigProvider).
 
+import { darkColors } from './darkColors'
+
 const palette = {
   navy: '#0e1168',
   indigo: '#3f4197',
@@ -48,25 +50,54 @@ const palette = {
   infoSoft: '#e8f2ff',
   cream: '#fff7dd',
   white: '#ffffff',
-  black: '#000000'
+  black: '#000000',
+
+  // Token permukaan & isian (lihat darkColors.js untuk nilai mode gelap)
+  bg: '#ffffff',
+  card: '#ffffff',
+  raised: '#ffffff',
+  primaryFill: '#3f4197',
+  primarySoftHover: '#e3e6ff',
+  inkSurface: '#0e1168',
+  overlay: '#0e1168',
+  borderStrong: '#c9cbe0',
+  successTint: '#e9f7ef',
+  destructiveSoftHover: '#fbdcdc',
+  highlight: '#fafbff',
+  chip2: '#eceef2',
+  chip2Ink: '#5b5f6e',
+  podium2: '#eef1f7',
+  podium3: '#fdeee2',
+  subjectIndigo: '#3f4197'
 }
+
+// Token yang punya nilai gelap dipakai lewat CSS variable (`--c-nama`, didefinisikan di GlobalStyle).
+// Ant Design tidak bisa menghitung turunan warna dari var(): untuk itu pakai lightColors/darkPalette.
+const allColors = {
+  ...palette,
+  // Alias lama (dipakai halaman tambahan: dashboard, program, dll.)
+  navyDark: '#05073a',
+  indigoSoft: palette.primary2,
+  lavenderLight: palette.lavender,
+  orangeDark: palette.orange600,
+  orangeSoft: palette.accentSoft,
+  red: palette.destructive,
+  green: palette.success,
+  text: palette.navy,
+  textMuted: palette.muted,
+  textLight: palette.muted2,
+  border: palette.line
+}
+
+export const lightColors = allColors
+export const darkPalette = { ...allColors, ...darkColors }
+
+export const themedKeys = Object.keys(darkColors)
 
 export const theme = {
   colors: {
-    ...palette,
-    // Alias lama (dipakai halaman tambahan: dashboard, program, dll.)
-    navyDark: '#05073a',
-    indigoSoft: palette.primary2,
-    lavenderLight: palette.lavender,
-    orangeDark: palette.orange600,
-    orangeSoft: palette.accentSoft,
-    red: palette.destructive,
-    green: palette.success,
-    text: palette.navy,
-    textMuted: palette.muted,
-    textLight: palette.muted2,
-    border: palette.line,
-    bg: palette.white
+    ...allColors,
+    ...Object.fromEntries(themedKeys.map((key) => [key, `var(--c-${key})`]))
   },
   fonts: {
     sans: 'var(--font-inter), ui-sans-serif, system-ui, sans-serif',

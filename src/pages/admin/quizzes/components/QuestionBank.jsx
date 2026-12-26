@@ -72,7 +72,7 @@ const Wrapper = styled(DataCard)`
     font-size: 12px;
     line-height: ${1 / 0.75};
     border-style: dashed;
-    border-color: #c9cbe0;
+    border-color: ${({ theme }) => theme.colors.borderStrong};
     background-color: transparent;
     font-weight: 600;
     white-space: nowrap;
@@ -81,7 +81,7 @@ const Wrapper = styled(DataCard)`
   }
   .bank-bab.ant-btn:not(:disabled):hover,
   .bank-level.ant-btn:not(:disabled):hover {
-    border-color: #c9cbe0;
+    border-color: ${({ theme }) => theme.colors.borderStrong};
     color: ${({ theme }) => theme.colors.ink};
   }
   .bank-bab {

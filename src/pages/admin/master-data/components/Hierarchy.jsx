@@ -21,7 +21,7 @@ const Wrapper = styled.div`
     border-radius: 16px;
     border-width: 1px;
     border-color: ${({ theme }) => theme.colors.border2};
-    background-color: #ffffff;
+    background-color: ${({ theme }) => theme.colors.card};
   }
   .node-head {
     gap: 12px;

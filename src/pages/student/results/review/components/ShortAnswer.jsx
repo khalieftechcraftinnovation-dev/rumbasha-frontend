@@ -12,7 +12,7 @@ const Wrapper = styled.div`
     border-radius: 16px;
     border-width: 2px;
     border-color: ${({ theme }) => theme.colors.success};
-    background-color: #e9f7ef;
+    background-color: ${({ theme }) => theme.colors.successTint};
   }
   .key-label {
     font-size: 12px;
@@ -32,7 +32,7 @@ const Wrapper = styled.div`
   }
   .given.is-ok {
     border-color: ${({ theme }) => theme.colors.success};
-    background-color: #e9f7ef;
+    background-color: ${({ theme }) => theme.colors.successTint};
   }
   .given.is-wrong {
     border-color: ${({ theme }) => theme.colors.destructive};

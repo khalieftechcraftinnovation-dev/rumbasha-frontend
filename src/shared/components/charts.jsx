@@ -48,7 +48,7 @@ const Tooltip = styled.div`
   border-width: 1px;
   border-color: ${({ theme }) => theme.colors.appBorder};
   position: absolute;
-  background-color: #ffffff;
+  background-color: ${({ theme }) => theme.colors.card};
   pointer-events: none;
   z-index: 10;
   translate: calc(50% * -1) 0;
@@ -82,8 +82,8 @@ const Tooltip = styled.div`
 `
 
 const COLORS = ['#5558C9', '#E36A20']
-const GRID = '#ECEEF5'
-const AXIS = '#6B6E94'
+const GRID = 'var(--c-border2)'
+const AXIS = 'var(--c-subtle)'
 
 const niceMax = (v) => {
   const p = 10 ** Math.floor(Math.log10(v))
@@ -136,7 +136,7 @@ export function ColumnChart({ data, height = 220, highlight, unit = '' }) {
                   textAnchor="middle"
                   fontSize={11}
                   fontWeight={600}
-                  fill="#0E1168"
+                  fill="var(--c-ink)"
                 >
                   {fmt(d.value)}
                   {unit}
@@ -246,7 +246,7 @@ export function LineChart({ labels, series, height = 240, max: fixedMax, unit = 
                     cy={py(v)}
                     r={4}
                     fill={COLORS[n]}
-                    stroke="#fff"
+                    stroke="var(--c-card)"
                     strokeWidth={2}
                   />
                 ) : null
@@ -256,7 +256,7 @@ export function LineChart({ labels, series, height = 240, max: fixedMax, unit = 
         })}
         {at !== null && (
           <g>
-            <line x1={px(at)} x2={px(at)} y1={10} y2={height - 26} stroke="#C9CBE0" />
+            <line x1={px(at)} x2={px(at)} y1={10} y2={height - 26} stroke="var(--c-borderStrong)" />
             {series.map((s, n) =>
               s.values[at] === null ? null : (
                 <circle
@@ -265,7 +265,7 @@ export function LineChart({ labels, series, height = 240, max: fixedMax, unit = 
                   cy={py(s.values[at])}
                   r={5}
                   fill={COLORS[n]}
-                  stroke="#fff"
+                  stroke="var(--c-card)"
                   strokeWidth={2}
                 />
               )

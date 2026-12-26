@@ -42,7 +42,11 @@ const Wrapper = styled.div`
   .podium-score {
     margin: 6px 0 44px;
     border-radius: 9999px;
-    background-color: color-mix(in oklab, ${({ theme }) => theme.colors.ink} 85%, transparent);
+    background-color: color-mix(
+      in oklab,
+      ${({ theme }) => theme.colors.inkSurface} 85%,
+      transparent
+    );
     padding: 2px 10px;
     font-size: 16px;
     line-height: 1.5;
@@ -105,7 +109,7 @@ const Wrapper = styled.div`
       font-size: 17px;
     }
     .podium-score {
-      background-color: ${({ theme }) => theme.colors.ink};
+      background-color: ${({ theme }) => theme.colors.inkSurface};
       font-size: 18px;
       line-height: ${1.75 / 1.125};
     }

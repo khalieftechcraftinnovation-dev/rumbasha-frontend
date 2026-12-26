@@ -1,7 +1,24 @@
 import { createGlobalStyle } from 'styled-components'
 
+import { darkPalette, lightColors, themedKeys } from './theme'
+
+const variables = (colors) => themedKeys.map((key) => `--c-${key}:${colors[key]};`).join('')
+
 // Preflight Tailwind v4 + gaya global situs asli (rumbasha.vercel.app)
 const GlobalStyle = createGlobalStyle`
+  :root {
+    ${variables(lightColors)}
+  }
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    ${variables(darkPalette)}
+  }
+
+  /* Bayangan tidak terlihat di latar hitam: panel melayang dibedakan dengan garis */
+  :root[data-theme='dark'] :is(.ant-modal-content, .ant-dropdown-menu, .ant-select-dropdown, .ant-picker-panel-container, .ant-popover-inner) {
+    border: 1px solid var(--c-appBorder);
+  }
+
   *, ::after, ::before, ::backdrop, ::file-selector-button {
     box-sizing: border-box;
     border: 0 solid;
@@ -29,11 +46,11 @@ const GlobalStyle = createGlobalStyle`
   }
 
   body {
-    color: ${({ theme }) => theme.colors.navy};
+    color: ${({ theme }) => theme.colors.ink};
     font-family: ${({ theme }) => theme.fonts.sans};
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    background: #fff;
+    background: ${({ theme }) => theme.colors.bg};
     overflow-x: clip;
   }
 

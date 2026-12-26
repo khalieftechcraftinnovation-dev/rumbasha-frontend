@@ -6,11 +6,9 @@ import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 
-import { theme } from '@/styles/theme'
+import { useThemeMode } from '@/context/ThemeModeContext'
 
-const c = theme.colors
-
-const segmentTheme = {
+const segmentTheme = (c) => ({
   components: {
     Segmented: {
       trackBg: c.surface,
@@ -18,11 +16,11 @@ const segmentTheme = {
       itemColor: c.subtle,
       itemHoverColor: c.ink,
       itemHoverBg: 'transparent',
-      itemSelectedBg: '#ffffff',
+      itemSelectedBg: c.raised,
       itemSelectedColor: c.ink
     }
   }
-}
+})
 
 // Jarak bawaan 16px ke bagian di bawahnya; `flush` untuk tab yang berada di dalam baris/toolbar.
 const Box = styled.div`
@@ -79,6 +77,7 @@ export default function DataSegment({
   size = 'sm',
   flush = false
 }) {
+  const { palette } = useThemeMode()
   const options = items.map((i) => ({
     value: i.key,
     disabled: i.disabled,
@@ -99,7 +98,7 @@ export default function DataSegment({
       ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [value])
   return (
-    <ConfigProvider theme={segmentTheme}>
+    <ConfigProvider theme={segmentTheme(palette)}>
       <Box ref={box} className={className} $lg={size === 'lg'} $flush={flush}>
         <Segmented block value={value} options={options} onChange={(key) => onChange?.(key)} />
       </Box>

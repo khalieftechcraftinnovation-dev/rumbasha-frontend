@@ -57,7 +57,7 @@ const Box = styled.div`
   }
   .hier-chip.is-set.ant-btn,
   .hier-chip.is-set.ant-btn:not(:disabled):hover {
-    background-color: #fff;
+    background-color: ${({ theme }) => theme.colors.card};
     color: ${({ theme }) => theme.colors.primary};
     box-shadow: 0 1px 3px 0 #0e11681a;
   }
@@ -65,7 +65,7 @@ const Box = styled.div`
     color: ${({ theme }) => theme.colors.ink};
   }
   .hier-chip.is-enabled.ant-btn:not(:disabled):hover {
-    background-color: color-mix(in oklab, #fff 70%, transparent);
+    background-color: color-mix(in oklab, ${({ theme }) => theme.colors.card} 70%, transparent);
     color: ${({ theme }) => theme.colors.ink};
   }
   .hier-chip.is-off.ant-btn,

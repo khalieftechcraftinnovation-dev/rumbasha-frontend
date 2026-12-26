@@ -20,7 +20,7 @@ const Wrapper = styled.aside`
     top: 112px;
     border-width: 1px;
     border-color: ${({ theme }) => theme.colors.border2};
-    background-color: #ffffff;
+    background-color: ${({ theme }) => theme.colors.card};
     position: sticky;
     box-shadow: 0 8px 24px 0 #0e11680f;
     ${up.xl} {
@@ -58,7 +58,7 @@ const Wrapper = styled.aside`
     padding: 16px;
     border-radius: 16px;
     margin-top: 12px;
-    background-color: #ffffff;
+    background-color: ${({ theme }) => theme.colors.card};
     border-width: 1px;
     border-color: ${({ theme }) => theme.colors.appBorder};
   }

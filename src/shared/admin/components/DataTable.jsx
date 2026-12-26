@@ -5,11 +5,12 @@
 import { ConfigProvider, Table } from 'antd'
 import styled from 'styled-components'
 
+import { useThemeMode } from '@/context/ThemeModeContext'
 import { theme } from '@/styles/theme'
 
 const c = theme.colors
 
-const tableTheme = {
+const tableTheme = (c) => ({
   components: {
     Table: {
       headerBg: c.sidebar,
@@ -25,12 +26,12 @@ const tableTheme = {
       colorText: c.ink
     }
   }
-}
+})
 
 const Box = styled.div`
   border-radius: 20px;
   border: 1px solid ${c.border2};
-  background-color: #ffffff;
+  background-color: ${({ theme }) => theme.colors.card};
   overflow: hidden;
 
   .ant-table {
@@ -123,8 +124,9 @@ export default function DataTable({
   select,
   ...rest
 }) {
+  const { palette } = useThemeMode()
   return (
-    <ConfigProvider theme={tableTheme}>
+    <ConfigProvider theme={tableTheme(palette)}>
       <Box>
         <Table
           columns={columns}

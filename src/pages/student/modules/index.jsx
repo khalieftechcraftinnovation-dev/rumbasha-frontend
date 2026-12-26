@@ -108,7 +108,7 @@ const Wrapper = styled.div`
     ${transition};
   }
   .bidang.is-on {
-    background-color: ${({ theme }) => theme.colors.primary};
+    background-color: ${({ theme }) => theme.colors.primaryFill};
     color: #ffffff;
     box-shadow: 0 6px 14px 0 #3f419759;
   }
@@ -168,7 +168,7 @@ const Wrapper = styled.div`
     padding: 8px;
     border-radius: 20px;
     border-width: 2px;
-    background-color: #ffffff;
+    background-color: ${({ theme }) => theme.colors.card};
     ${transition};
     box-shadow: 0 8px 24px 0 #0e11680f;
     ${hover} {

@@ -50,7 +50,7 @@ const Wrapper = styled.div`
     ${transition};
   }
   .statement-btn.is-on {
-    background-color: ${({ theme }) => theme.colors.primary};
+    background-color: ${({ theme }) => theme.colors.primaryFill};
     color: #ffffff;
   }
   .statement-btn.is-off {

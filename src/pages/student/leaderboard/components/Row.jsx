@@ -11,7 +11,7 @@ const Wrapper = styled.li`
   display: flex;
   border-width: 1px;
   border-color: ${({ theme }) => theme.colors.border2};
-  background-color: #ffffff;
+  background-color: ${({ theme }) => theme.colors.card};
   align-items: center;
   .row-place {
     border-radius: 9999px;
@@ -19,12 +19,12 @@ const Wrapper = styled.li`
     height: 32px;
     display: grid;
     font-size: 13px;
-    background-color: #eceef2;
+    background-color: ${({ theme }) => theme.colors.chip2};
     font-weight: 700;
     place-items: center;
     flex-shrink: 0;
     font-variant-numeric: tabular-nums;
-    color: #5b5f6e;
+    color: ${({ theme }) => theme.colors.chip2Ink};
   }
   .row-avatar {
     width: 36px;

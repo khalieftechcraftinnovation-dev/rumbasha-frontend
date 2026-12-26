@@ -23,6 +23,7 @@ import {
   useFormSubmit
 } from '@/components/form'
 import ColorIconBase from '@/components/icons/ColorIcon'
+import { useThemeMode } from '@/context/ThemeModeContext'
 import { transition } from '@/styles/mixins'
 import { hover, up } from '@/styles/theme'
 
@@ -74,11 +75,19 @@ const LogoLink = styled(Link)`
   }
 `
 
-export const Logo = ({ to, width, className }) => (
-  <LogoLink to={to} aria-label="Rumbasha Learning Center" className={className} $width={width}>
-    <img src="/images/logo-rumbasha.webp" alt="Rumbasha Learning Center" width={560} height={174} />
-  </LogoLink>
-)
+export function Logo({ to, width, className }) {
+  const { isDark } = useThemeMode()
+  return (
+    <LogoLink to={to} aria-label="Rumbasha Learning Center" className={className} $width={width}>
+      <img
+        src={`/images/logo-rumbasha${isDark ? '-putih' : ''}.webp`}
+        alt="Rumbasha Learning Center"
+        width={560}
+        height={174}
+      />
+    </LogoLink>
+  )
+}
 
 /** Ikon berwarna; size dalam px. */
 const ColorWrap = styled(ColorIconBase)`
@@ -99,7 +108,7 @@ const VARIANT = {
     background-image: linear-gradient(
       to bottom in oklab,
       ${({ theme }) => theme.colors.primary2},
-      ${({ theme }) => theme.colors.primary}
+      ${({ theme }) => theme.colors.primaryFill}
     );
     box-shadow: 0 6px 14px 0 #3f419759;
 
@@ -115,14 +124,14 @@ const VARIANT = {
 
     ${hover} {
       &:hover {
-        background-color: #e3e6ff;
+        background-color: ${({ theme }) => theme.colors.primarySoftHover};
       }
     }
   `,
   outline: css`
     border-width: 1px;
     border-color: ${({ theme }) => theme.colors.appBorder};
-    background-color: #fff;
+    background-color: ${({ theme }) => theme.colors.card};
     color: ${({ theme }) => theme.colors.ink};
 
     ${hover} {
@@ -157,7 +166,7 @@ const VARIANT = {
 
     ${hover} {
       &:hover {
-        background-color: #fbdcdc;
+        background-color: ${({ theme }) => theme.colors.destructiveSoftHover};
       }
     }
   `,
@@ -242,7 +251,7 @@ export const Card = styled.div`
   border-radius: 20px;
   border-width: 1px;
   border-color: ${({ theme }) => theme.colors.border2};
-  background-color: #fff;
+  background-color: ${({ theme }) => theme.colors.card};
   box-shadow: 0 8px 24px 0 #0e11680f;
 `
 
@@ -279,7 +288,7 @@ const BadgeBase = styled.span`
       ? css`
           border-width: 1px;
           border-color: ${theme.colors.appBorder};
-          background-color: #fff;
+          background-color: ${({ theme }) => theme.colors.card};
           color: ${theme.colors.ink};
         `
       : css`
@@ -338,7 +347,7 @@ const Track = styled.div`
   }
 `
 
-export const Progress = ({ value, color = '#3f4197', className }) => (
+export const Progress = ({ value, color = 'var(--c-primaryFill)', className }) => (
   <Track className={className}>
     <div className="progress-fill" style={{ width: `${value}%`, background: color }} />
   </Track>
@@ -522,7 +531,7 @@ const DialogEl = styled.dialog`
   &::backdrop {
     -webkit-backdrop-filter: blur(2px);
     backdrop-filter: blur(2px);
-    background-color: color-mix(in oklab, ${({ theme }) => theme.colors.ink} 45%, transparent);
+    background-color: color-mix(in oklab, ${({ theme }) => theme.colors.overlay} 45%, transparent);
   }
 
   ${up.sm} {
@@ -534,7 +543,7 @@ const DialogEl = styled.dialog`
     max-height: 88dvh;
     overflow-y: auto;
     border-radius: 24px;
-    background-color: #fff;
+    background-color: ${({ theme }) => theme.colors.card};
     padding: 24px;
     box-shadow: 0 24px 60px 0 #0e11682e;
   }
@@ -780,7 +789,7 @@ const SegmentBar = styled.div`
     }
 
     &.is-on {
-      background-color: #fff;
+      background-color: ${({ theme }) => theme.colors.raised};
       font-weight: 600;
       color: ${({ theme }) => theme.colors.ink};
       box-shadow: 0 1px 3px 0 #0e11681a;

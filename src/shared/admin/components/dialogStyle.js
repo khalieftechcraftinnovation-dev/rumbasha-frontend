@@ -6,7 +6,7 @@ const c = theme.colors
 export const dialogStyles = {
   mask: {
     backdropFilter: 'blur(2px)',
-    backgroundColor: `color-mix(in oklab, ${c.ink} 45%, transparent)`
+    backgroundColor: `color-mix(in oklab, ${c.overlay} 45%, transparent)`
   },
   content: {
     borderRadius: 24,

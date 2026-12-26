@@ -70,7 +70,7 @@ const Wrapper = styled.div`
     border-width: 1px;
     border-color: ${({ theme }) => theme.colors.appBorder};
     position: absolute;
-    background-color: #ffffff;
+    background-color: ${({ theme }) => theme.colors.card};
     z-index: 50;
     box-shadow: 0 24px 60px 0 #0e11682e;
   }

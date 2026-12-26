@@ -9,11 +9,11 @@ const Box = styled.div`
   .ant-upload-wrapper .ant-upload-drag {
     border-radius: 16px;
     border: ${({ $tone }) => ($tone === 'primary' ? '1px' : '2px')} dashed
-      ${({ $tone, theme }) => ($tone === 'primary' ? theme.colors.appBorder : '#c9cbe0')};
+      ${({ $tone, theme }) => ($tone === 'primary' ? theme.colors.appBorder : theme.colors.borderStrong)};
     background-color: transparent;
   }
   .ant-upload-wrapper .ant-upload-drag:not(.ant-upload-disabled):hover {
-    border-color: ${({ $tone, theme }) => ($tone === 'primary' ? theme.colors.appBorder : '#c9cbe0')};
+    border-color: ${({ $tone, theme }) => ($tone === 'primary' ? theme.colors.appBorder : theme.colors.borderStrong)};
     background-color: ${({ $tone, theme }) => ($tone === 'primary' ? 'transparent' : theme.colors.sidebar)};
   }
   .ant-upload-wrapper .ant-upload-drag.ant-upload-drag-hover:not(.ant-upload-disabled) {

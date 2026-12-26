@@ -50,7 +50,7 @@ const Wrapper = styled.div`
     flex-shrink: 0;
   }
   .type-dot.is-on {
-    background-color: ${({ theme }) => theme.colors.primary};
+    background-color: ${({ theme }) => theme.colors.primaryFill};
   }
   .type-dot.is-off {
     background-color: ${({ theme }) => theme.colors.appBorder};

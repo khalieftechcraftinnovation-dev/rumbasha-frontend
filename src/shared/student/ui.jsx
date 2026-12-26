@@ -21,7 +21,7 @@ const MobileBar = styled.div`
   display: flex;
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
-  background-color: color-mix(in oklab, #ffffff 95%, transparent);
+  background-color: color-mix(in oklab, ${({ theme }) => theme.colors.card} 95%, transparent);
   align-items: center;
   position: sticky;
   z-index: 20;
@@ -129,7 +129,7 @@ const Tutor = styled.div`
   padding: 20px;
   border-radius: 20px;
   padding-left: 104px;
-  background-color: ${({ theme }) => theme.colors.ink};
+  background-color: ${({ theme }) => theme.colors.inkSurface};
   overflow: hidden;
   position: relative;
   color: #ffffff;
@@ -179,7 +179,7 @@ const Tile = styled.div`
     width: 44px;
     height: 44px;
     display: grid;
-    background-color: #ffffff;
+    background-color: ${({ theme }) => theme.colors.card};
     place-items: center;
     flex-shrink: 0;
     box-shadow: 0 1px 3px rgba(14, 17, 104, 0.06);
@@ -209,7 +209,7 @@ const DeltaBadge = styled.span`
   display: flex;
   font-size: 12px;
   line-height: ${1 / 0.75};
-  background-color: color-mix(in oklab, #ffffff 70%, transparent);
+  background-color: color-mix(in oklab, ${({ theme }) => theme.colors.card} 70%, transparent);
   font-weight: 600;
   align-items: center;
   color: ${({ theme }) => theme.colors.successInk};
@@ -246,7 +246,7 @@ const TopUp = styled(Link)`
   padding-inline: 12px;
   padding-block: 6px;
   font-size: 13px;
-  background-color: #ffffff;
+  background-color: ${({ theme }) => theme.colors.card};
   font-weight: 600;
   color: ${({ theme }) => theme.colors.ink};
   box-shadow: 0 1px 3px 0 #0e11681a;
@@ -397,7 +397,7 @@ const PickerRow = styled.div`
     }
   }
   .picker-item.is-on {
-    background-color: #fff;
+    background-color: ${({ theme }) => theme.colors.card};
   }
   .picker-item.is-off {
     border-color: transparent;
@@ -477,7 +477,7 @@ const MenuBox = styled.div`
     border-width: 1px;
     border-color: ${({ theme }) => theme.colors.appBorder};
     position: absolute;
-    background-color: #ffffff;
+    background-color: ${({ theme }) => theme.colors.card};
     z-index: 20;
     box-shadow: 0 24px 60px 0 #0e11682e;
   }
@@ -583,7 +583,7 @@ const PdfItem = styled.div`
 const VideoBox = styled.div`
   border-radius: 16px;
   height: 104px;
-  background-color: ${({ theme }) => theme.colors.primary};
+  background-color: ${({ theme }) => theme.colors.primaryFill};
   isolation: isolate;
   overflow: hidden;
   position: relative;
@@ -654,7 +654,11 @@ const VideoBox = styled.div`
     right: 8px;
     font-size: 11px;
     position: absolute;
-    background-color: color-mix(in oklab, ${({ theme }) => theme.colors.ink} 80%, transparent);
+    background-color: color-mix(
+      in oklab,
+      ${({ theme }) => theme.colors.inkSurface} 80%,
+      transparent
+    );
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
@@ -951,7 +955,13 @@ export function MapelPicker({ items, value, to, onSelect, compact, className }) 
             </span>
             <span
               className="picker-name"
-              style={{ color: on ? style.color : 'var(--color-ink, #0e1168)' }}
+              style={{
+                color: on
+                  ? style.slug === 'matematika'
+                    ? 'var(--c-subjectIndigo)'
+                    : style.color
+                  : 'var(--c-ink)'
+              }}
             >
               {m}
             </span>
@@ -1168,5 +1178,5 @@ export function ResultRow({ result: r }) {
 }
 
 export const Bar = ({ value, color, className }) => (
-  <Progress value={value} color={color ?? 'var(--color-primary, #3f4197)'} className={className} />
+  <Progress value={value} color={color ?? 'var(--c-primaryFill)'} className={className} />
 )

@@ -206,6 +206,7 @@ const Body = styled.div`
     align-items: center;
   }
   .image-thumb {
+    background-color: #fff;
     border-radius: 8px;
     width: 64px;
     height: 64px;

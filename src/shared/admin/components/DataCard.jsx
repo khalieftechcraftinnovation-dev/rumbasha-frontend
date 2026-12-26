@@ -7,7 +7,7 @@ const DataCard = styled(Card)`
   &.ant-card {
     border-radius: 20px;
     border: 1px solid ${({ theme }) => theme.colors.border2};
-    background-color: #ffffff;
+    background-color: ${({ theme }) => theme.colors.card};
     box-shadow: 0 8px 24px 0 #0e11680f;
   }
   & > .ant-card-body {

@@ -68,7 +68,7 @@ const Wrapper = styled.div`
     }
   }
   .notif.is-unread {
-    background-color: #fafbff;
+    background-color: ${({ theme }) => theme.colors.highlight};
   }
   .notif-icon {
     border-radius: 9999px;

@@ -176,7 +176,7 @@ const Wrapper = styled.div`
     margin-top: 16px;
     bottom: 80px;
     display: flex;
-    background-color: ${({ theme }) => theme.colors.primary};
+    background-color: ${({ theme }) => theme.colors.primaryFill};
     align-items: center;
     position: sticky;
     color: #ffffff;
@@ -197,7 +197,7 @@ const Wrapper = styled.div`
     place-items: center;
     flex-shrink: 0;
     font-variant-numeric: tabular-nums;
-    color: ${({ theme }) => theme.colors.primary};
+    color: ${({ theme }) => theme.colors.primaryFill};
   }
   .me-avatar {
     width: 40px;

@@ -20,7 +20,7 @@ const Wrapper = styled.div`
     ${transition};
   }
   .chip.is-on {
-    background-color: ${({ theme }) => theme.colors.primary};
+    background-color: ${({ theme }) => theme.colors.primaryFill};
     color: #ffffff;
     box-shadow: 0 6px 14px 0 #3f419759;
   }
