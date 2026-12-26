@@ -1,5 +1,6 @@
 import { useParams } from 'react-router-dom'
 
+import PageLoader from '@/components/common/PageLoader'
 import useFetch from '@/hooks/useFetch'
 import NotFoundPage from '@/pages/landing/not-found'
 import { userService } from '@/services'
@@ -38,7 +39,7 @@ export default function UserPage() {
           </Button>
         </ErrorNote>
       ) : loading || !ready ? (
-        <p>Memuat data…</p>
+        <PageLoader label="Memuat data…" />
       ) : (
         <UserEditor key={id ?? 'new'} record={record} />
       )}

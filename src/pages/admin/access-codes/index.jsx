@@ -1,5 +1,6 @@
 import styled from 'styled-components'
 
+import PageLoader from '@/components/common/PageLoader'
 import useFetch from '@/hooks/useFetch'
 import { quizService } from '@/services'
 import { errorText } from '@/shared/admin/apiHelpers'
@@ -101,7 +102,7 @@ export default function AccessCodes() {
             <CodeCard key={z.id} quiz={z} live={z.schedule_status === 'ongoing'} />
           ))}
         </div>
-        {list.loading && <p className="session-empty">Memuat sesi…</p>}
+        {list.loading && <PageLoader compact label="Memuat sesi…" />}
         {!list.loading && !list.error && rows.length === 0 && (
           <p className="session-empty">Belum ada sesi di tab ini.</p>
         )}

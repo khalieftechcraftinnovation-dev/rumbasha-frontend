@@ -16,6 +16,7 @@ import { hover, up } from '@/styles/theme'
 import Aside from './components/Aside'
 import Crumbs from './components/Crumbs'
 import FilterButton from './components/FilterButton'
+import ModuleSkeleton from './components/ModuleSkeleton'
 import useModules from './useModules'
 import { link, mapelOptions, uniqueOf, useDownload } from './utils'
 
@@ -343,7 +344,7 @@ export default function Modules() {
             </Button>
           </>
         )}
-        {loading && <p role="status">Memuat modul…</p>}
+        {loading && <ModuleSkeleton />}
         {!loading && !error && materials.length === 0 && (
           <Empty
             title="Belum ada modul"

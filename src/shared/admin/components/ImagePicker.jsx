@@ -3,6 +3,7 @@ import { Button as AntButton, Select } from 'antd'
 import { useState } from 'react'
 import styled from 'styled-components'
 
+import PageLoader from '@/components/common/PageLoader'
 import useFetch from '@/hooks/useFetch'
 import { imageService } from '@/services'
 import { Button, Input } from '@/shared/ui'
@@ -224,6 +225,7 @@ function Gallery({ category, placement: initial, onPick, onClose }) {
             )}
           </AntButton>
         ))}
+        {list.loading && !rows.length && <PageLoader compact label="Memuat gambar…" />}
       </div>
       {!list.loading && !rows.length && !list.error && (
         <p className="picker-empty">

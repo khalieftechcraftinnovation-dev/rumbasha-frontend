@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import styled from 'styled-components'
 
+import PageLoader from '@/components/common/PageLoader'
 import { paintFooter, WATERMARK } from '@/shared/student/watermark'
 import { cx, Icon } from '@/shared/ui'
 import { hover, up } from '@/styles/theme'
@@ -284,11 +285,7 @@ export default function Viewer({ url, title, startPage = 1 }) {
             PDF tidak bisa ditampilkan. Pakai tombol Unduh PDF.
           </p>
         )}
-        {!error && !doc && (
-          <p className="state" role="status">
-            Menyiapkan halaman…
-          </p>
-        )}
+        {!error && !doc && <PageLoader compact label="Menyiapkan halaman…" />}
         {doc && (
           <div className="sheet">
             <canvas ref={canvas} role="img" aria-label={`Halaman ${page} dari ${total}`} />

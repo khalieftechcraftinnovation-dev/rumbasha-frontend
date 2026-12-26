@@ -3,6 +3,7 @@ import dayjs from 'dayjs'
 import { useState } from 'react'
 import styled from 'styled-components'
 
+import PageLoader from '@/components/common/PageLoader'
 import useFetch from '@/hooks/useFetch'
 import { dailyQuizReportService, quizReportService } from '@/services'
 import { errorLines, errorText } from '@/shared/admin/apiHelpers'
@@ -45,11 +46,6 @@ const Wrapper = styled.div`
   .report-note {
     margin-bottom: 8px;
     font-size: 13px;
-    color: ${({ theme }) => theme.colors.subtle};
-  }
-  .report-loading {
-    padding-block: 24px;
-    font-size: 14px;
     color: ${({ theme }) => theme.colors.subtle};
   }
 `
@@ -180,7 +176,7 @@ export default function ReportQuiz() {
             </Button>
           </ErrorNote>
         )}
-        {overview.loading && <p className="report-loading">Memuat ringkasan…</p>}
+        {overview.loading && <PageLoader compact label="Memuat ringkasan…" />}
         {overview.data && <ReportOverview data={overview.data} />}
 
         <div className="report-body">

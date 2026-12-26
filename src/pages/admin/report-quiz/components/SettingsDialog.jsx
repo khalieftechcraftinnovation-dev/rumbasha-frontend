@@ -3,6 +3,7 @@ import { App } from 'antd'
 import { useState } from 'react'
 import styled from 'styled-components'
 
+import PageLoader from '@/components/common/PageLoader'
 import { FForm, FieldGrid, FInputNumber, useForm, useFormSubmit } from '@/components/form'
 import useFetch from '@/hooks/useFetch'
 import { quizReportService } from '@/services'
@@ -66,7 +67,7 @@ function Editor({ onClose, onSaved }) {
 
   const { run, formProps } = useFormSubmit(form, submit)
 
-  if (settings.loading) return <p>Memuat…</p>
+  if (settings.loading) return <PageLoader compact label="Memuat pengaturan…" />
   if (settings.error)
     return (
       <ErrorNote>

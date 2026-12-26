@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import styled from 'styled-components'
 
+import PageLoader from '@/components/common/PageLoader'
 import { FDate, FForm, FInput, useForm, useFormSubmit } from '@/components/form'
 import { studentProfileService } from '@/services'
 import { errorText } from '@/shared/admin/apiHelpers'
@@ -301,7 +302,7 @@ export default function ProfileDetails() {
                 </Button>
               </>
             ) : (
-              <p>Memuat data diri…</p>
+              <PageLoader label="Memuat data diri…" />
             )}
           </div>
         ) : (

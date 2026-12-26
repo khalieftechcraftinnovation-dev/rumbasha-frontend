@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 import styled from 'styled-components'
 
 import MathText from '@/components/common/MathText'
+import PageLoader from '@/components/common/PageLoader'
 import useFetch from '@/hooks/useFetch'
 import NotFoundPage from '@/pages/landing/not-found'
 import { quizReportService } from '@/services'
@@ -131,7 +132,7 @@ export default function ReportDetail() {
           <DataCard className="hard-card">
             <p className="hard-title">Soal paling sering salah</p>
             <p className="hard-sub">Persentase siswa yang menjawab benar</p>
-            {stats.loading && <p>Memuat…</p>}
+            {stats.loading && <PageLoader compact label="Memuat…" />}
             {stats.error && (
               <ErrorNote>
                 Gagal memuat analisis soal: {errorText(stats.error)}{' '}

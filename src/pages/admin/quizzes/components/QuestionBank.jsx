@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import styled from 'styled-components'
 
 import MathText from '@/components/common/MathText'
+import PageLoader from '@/components/common/PageLoader'
 import useFetch from '@/hooks/useFetch'
 import { questionService, quizService } from '@/services'
 import { errorText } from '@/shared/admin/apiHelpers'
@@ -310,7 +311,7 @@ export default function QuestionBank({
           </label>
         ))}
         {!ready && <p className="bank-empty">Pilih jenjang, kelas, dan mapel di langkah 1 dulu.</p>}
-        {ready && list.loading && <p className="bank-empty">Memuat soal…</p>}
+        {ready && list.loading && <PageLoader compact label="Memuat soal…" />}
         {ready && list.error && (
           <p className="bank-empty">
             Gagal memuat soal: {errorText(list.error)}{' '}

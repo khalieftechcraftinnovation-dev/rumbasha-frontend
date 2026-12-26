@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 
+import PageLoader from '@/components/common/PageLoader'
 import useFetch from '@/hooks/useFetch'
 import { studentQuizService } from '@/services'
 import { errorText } from '@/shared/admin/apiHelpers'
@@ -271,7 +272,7 @@ export default function Exams() {
           {upcoming.map((z) => (
             <ExamCard key={z.id} quiz={z} now={now} />
           ))}
-          {upcomingList.loading && <p role="status">Memuat jadwal…</p>}
+          {upcomingList.loading && <PageLoader compact label="Memuat jadwal…" />}
           {upcomingList.error && (
             <>
               <p role="alert">Gagal memuat jadwal: {errorText(upcomingList.error)}</p>

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import styled from 'styled-components'
 
+import PageLoader from '@/components/common/PageLoader'
 import useFetch from '@/hooks/useFetch'
 import NotFoundPage from '@/pages/landing/not-found'
 import { studentModuleService } from '@/services'
@@ -137,7 +138,7 @@ export default function ModuleReader() {
     return (
       <StudentPage title="Modul" back={link({})}>
         <Wrapper className="page-content">
-          <p role="status">Memuat modul…</p>
+          <PageLoader label="Memuat modul…" />
         </Wrapper>
       </StudentPage>
     )

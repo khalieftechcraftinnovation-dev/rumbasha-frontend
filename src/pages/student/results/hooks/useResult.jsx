@@ -2,6 +2,7 @@
 // backend; id 'exam-<uuid>' = Uji Kom/Tryout dari backend.
 import { Navigate, useParams } from 'react-router-dom'
 
+import PageLoader from '@/components/common/PageLoader'
 import useFetch from '@/hooks/useFetch'
 import NotFoundPage from '@/pages/landing/not-found'
 import { useDb } from '@/shared/store'
@@ -30,7 +31,7 @@ export default function useResult() {
           title={exam ? 'Hasil Uji Kom & Tryout' : 'Hasil Daily Quiz'}
           back={exam ? '/student/exams' : '/student/daily-quiz'}
         >
-          <p role="status">Memuat hasil…</p>
+          <PageLoader label="Memuat hasil…" />
         </StudentPage>
       )
     }

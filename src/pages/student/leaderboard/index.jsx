@@ -1,6 +1,7 @@
 import dayjs from 'dayjs'
 import styled from 'styled-components'
 
+import { Bone } from '@/components/common/Skeleton'
 import useFetch from '@/hooks/useFetch'
 import { leaderboardService, studentQuizService } from '@/services'
 import { errorText } from '@/shared/admin/apiHelpers'
@@ -11,6 +12,7 @@ import { Avatar, Button, cx, Empty, Icon, Rumbi, Segment, useQuery } from '@/sha
 import { up } from '@/styles/theme'
 
 import { monthOptions, PER_PAGE, podiumOf, tierOf, TIERS, toMe, toRows } from './board'
+import BoardSkeleton from './components/BoardSkeleton'
 import Filter from './components/Filter'
 import PodiumColumn from './components/PodiumColumn'
 import Row from './components/Row'
@@ -308,22 +310,28 @@ export default function Leaderboard() {
         <div className="board-head">
           <div className="board-intro">
             <h1 className="board-title">Peringkat</h1>
-            <p className="board-place">
-              {me.place ? `#${me.place}` : '–'}{' '}
-              <span className="board-total">
-                {total ? `dari ${total} ${daily ? 'siswa' : 'peserta'}` : 'belum ada peserta'}
-              </span>
-            </p>
-            <p className="board-tier">
-              <Icon name="trophy" className="board-tier-icon" />
-              {myTier
-                ? `Tier kamu: ${myTier.name} · peringkat ${myTier.range}`
-                : me.place
-                  ? 'Kamu di podium!'
-                  : daily
-                    ? 'Kerjakan Daily Quiz untuk masuk peringkat bulan ini.'
-                    : 'Belum ada peringkat untuk quiz ini.'}
-            </p>
+            {loading ? (
+              <Bone $w="180px" $h="34px" />
+            ) : (
+              <p className="board-place">
+                {me.place ? `#${me.place}` : '–'}{' '}
+                <span className="board-total">
+                  {total ? `dari ${total} ${daily ? 'siswa' : 'peserta'}` : 'belum ada peserta'}
+                </span>
+              </p>
+            )}
+            {!loading && (
+              <p className="board-tier">
+                <Icon name="trophy" className="board-tier-icon" />
+                {myTier
+                  ? `Tier kamu: ${myTier.name} · peringkat ${myTier.range}`
+                  : me.place
+                    ? 'Kamu di podium!'
+                    : daily
+                      ? 'Kerjakan Daily Quiz untuk masuk peringkat bulan ini.'
+                      : 'Belum ada peringkat untuk quiz ini.'}
+              </p>
+            )}
           </div>
           <Rumbi pose="juara" className="board-rumbi" />
         </div>
@@ -382,7 +390,6 @@ export default function Leaderboard() {
             </Button>
           </>
         )}
-        {loading && <p role="status">Memuat peringkat…</p>}
         {!daily && !done.loading && !done.error && quizOptions.length === 0 && !q.get('quiz') && (
           <Empty
             title="Belum ada quiz yang kamu kerjakan"
@@ -390,7 +397,9 @@ export default function Leaderboard() {
           />
         )}
 
-        {empty && (daily || quizId) ? (
+        {loading ? (
+          <BoardSkeleton />
+        ) : empty && (daily || quizId) ? (
           <Empty title="Belum ada peserta" body="Coba longgarkan filternya." />
         ) : (
           <>
@@ -429,7 +438,9 @@ export default function Leaderboard() {
           <div className="me-body">
             <p className="me-name">Kamu · {user.name}</p>
             <p className="me-delta">
-              {myTier?.name ?? (me.place ? 'Podium' : 'Belum ada peringkat')}
+              {loading
+                ? 'Memuat…'
+                : (myTier?.name ?? (me.place ? 'Podium' : 'Belum ada peringkat'))}
             </p>
           </div>
           <p className="me-score">

@@ -1,5 +1,6 @@
 import { useParams, useSearchParams } from 'react-router-dom'
 
+import PageLoader from '@/components/common/PageLoader'
 import useFetch from '@/hooks/useFetch'
 import NotFoundPage from '@/pages/landing/not-found'
 import { questionService } from '@/services'
@@ -57,7 +58,7 @@ export default function QuestionPage() {
           </Button>
         </ErrorNote>
       ) : loading || !ready ? (
-        <p>Memuat data…</p>
+        <PageLoader label="Memuat data…" />
       ) : (
         <Editor key={`${id ?? 'new'}-${type}`} record={record} type={type} />
       )}

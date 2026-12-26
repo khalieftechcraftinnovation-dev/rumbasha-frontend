@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 
+import PageLoader from '@/components/common/PageLoader'
 import useFetch from '@/hooks/useFetch'
 import { masterDataService } from '@/services'
 import { errorText } from '@/shared/admin/apiHelpers'
@@ -172,7 +173,7 @@ const loadChildren = (type, parentId) => () =>
 /** Anak satu node diambil saat node dibuka pertama kali, bukan sekaligus. */
 function Lazy({ type, parentId, children }) {
   const { data, loading, error, refetch } = useFetch(loadChildren(type, parentId), [type, parentId])
-  if (loading) return <Note>Memuat…</Note>
+  if (loading) return <PageLoader compact label="Memuat…" />
   if (error)
     return (
       <ErrorNote>
@@ -281,7 +282,7 @@ export default function Hierarchy() {
         .then((res) => res.data),
     []
   )
-  if (loading) return <Note>Memuat hirarki…</Note>
+  if (loading) return <PageLoader compact label="Memuat hirarki…" />
   if (error)
     return (
       <ErrorNote>

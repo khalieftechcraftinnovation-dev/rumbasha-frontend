@@ -2,6 +2,7 @@ import { App, Button as AntButton, ConfigProvider, Segmented } from 'antd'
 import { useEffect, useState } from 'react'
 import styled from 'styled-components'
 
+import PageLoader from '@/components/common/PageLoader'
 import { useThemeMode } from '@/context/ThemeModeContext'
 import useFetch from '@/hooks/useFetch'
 import { imageService } from '@/services'
@@ -380,6 +381,7 @@ export default function Images() {
                 )}
               </div>
             ))}
+            {list.loading && !rows.length && <PageLoader compact label="Memuat gambar…" />}
             {!list.loading && !rows.length && <p>Belum ada gambar yang cocok.</p>}
           </div>
         )}

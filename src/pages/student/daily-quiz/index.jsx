@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 
+import PageLoader from '@/components/common/PageLoader'
 import useFetch from '@/hooks/useFetch'
 import { dailyQuizService, studentProfileService } from '@/services'
 import { errorText } from '@/shared/admin/apiHelpers'
@@ -215,7 +216,7 @@ export default function DailyQuiz() {
             </Link>
           </div>
           <div className="history-list">
-            {history.loading && <p className="history-empty">Memuat riwayat…</p>}
+            {history.loading && <PageLoader compact label="Memuat riwayat…" />}
             {history.error && (
               <p className="history-empty" role="alert">
                 {errorText(history.error)}

@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 
+import { SkeletonBox } from '@/components/common/Skeleton'
 import useFetch from '@/hooks/useFetch'
 import { toMe, toRows } from '@/pages/student/leaderboard/board'
+import RankSkeleton from '@/pages/student/leaderboard/components/RankSkeleton'
 import { leaderboardService } from '@/services'
 import { num } from '@/shared/student/data'
 import { useStudent } from '@/shared/student/profile'
@@ -162,7 +164,11 @@ export default function RankCard() {
         </Link>
       </div>
       <p className="rank-school">Daily Quiz bulan ini</p>
-      {ranking.loading && !ranking.data && <p className="rank-school">Memuat peringkat…</p>}
+      {ranking.loading && !ranking.data && (
+        <SkeletonBox label="Memuat peringkat…">
+          <RankSkeleton />
+        </SkeletonBox>
+      )}
       {ranking.error && <p className="rank-school">Peringkat belum bisa dimuat.</p>}
       {!ranking.loading && !ranking.error && !rows.length && (
         <p className="rank-school">Belum ada peserta. Kerjakan Daily Quiz untuk masuk peringkat.</p>

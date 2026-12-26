@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 
+import PageLoader from '@/components/common/PageLoader'
 import { useAuth } from '@/context/AuthContext'
 import useFetch from '@/hooks/useFetch'
 import { adminDashboardService, taskService } from '@/services'
@@ -327,10 +328,10 @@ export default function Dashboard() {
           </div>
           {chart ? (
             <LineChart {...chart} />
+          ) : trend.loading ? (
+            <PageLoader compact label="Memuat grafik…" />
           ) : (
-            <p className="panel-sub">
-              {trend.loading ? 'Memuat grafik…' : 'Grafik belum tersedia untuk rentang ini.'}
-            </p>
+            <p className="panel-sub">Grafik belum tersedia untuk rentang ini.</p>
           )}
         </DataCard>
 

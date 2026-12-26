@@ -1,5 +1,6 @@
 import { useParams } from 'react-router-dom'
 
+import PageLoader from '@/components/common/PageLoader'
 import useFetch from '@/hooks/useFetch'
 import NotFoundPage from '@/pages/landing/not-found'
 import { quizService } from '@/services'
@@ -49,7 +50,7 @@ export default function QuizPage() {
           </Button>
         </ErrorNote>
       ) : loading || !ready ? (
-        <p>Memuat data…</p>
+        <PageLoader label="Memuat data…" />
       ) : (
         <Builder key={id ?? 'new'} record={record} />
       )}

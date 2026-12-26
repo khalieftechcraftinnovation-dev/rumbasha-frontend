@@ -3,6 +3,7 @@ import { App } from 'antd'
 import { useState } from 'react'
 import styled from 'styled-components'
 
+import PageLoader from '@/components/common/PageLoader'
 import { FForm, FieldGrid, FInputNumber, useForm, useFormSubmit } from '@/components/form'
 import useFetch from '@/hooks/useFetch'
 import { dailyQuizService } from '@/services'
@@ -131,7 +132,7 @@ export default function DailySettingsCard() {
           <Icon name="pencil" /> Edit
         </Button>
       </div>
-      {settings.loading && <p>Memuat…</p>}
+      {settings.loading && <PageLoader compact label="Memuat…" />}
       {settings.error && (
         <ErrorNote>
           Gagal memuat: {errorText(settings.error)}{' '}

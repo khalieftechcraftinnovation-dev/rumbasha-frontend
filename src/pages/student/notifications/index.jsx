@@ -2,6 +2,7 @@ import dayjs from 'dayjs'
 import { useState } from 'react'
 import styled from 'styled-components'
 
+import PageLoader from '@/components/common/PageLoader'
 import useFetch from '@/hooks/useFetch'
 import { notificationService } from '@/services'
 import {
@@ -209,7 +210,7 @@ export default function Notifications() {
           </div>
           {markAll}
         </div>
-        {loading && !data && <p className="notif-state">Memuat pengumuman…</p>}
+        {loading && !data && <PageLoader compact label="Memuat pengumuman…" />}
         {error && (
           <Empty title="Pengumuman belum bisa dimuat" body="Periksa koneksi, lalu coba lagi.">
             <MarkAll type="button" onClick={refetch}>

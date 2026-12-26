@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Navigate, useParams } from 'react-router-dom'
 
+import PageLoader from '@/components/common/PageLoader'
 import useFetch from '@/hooks/useFetch'
 import NotFoundPage from '@/pages/landing/not-found'
 import { errorText } from '@/shared/admin/apiHelpers'
@@ -35,7 +36,7 @@ export default function Play() {
   if (restore.loading)
     return (
       <StudentPage title={title} back={back}>
-        <p role="status">Membuka quiz…</p>
+        <PageLoader label="Membuka quiz…" />
       </StudentPage>
     )
   if (restore.data?.submitted) return <Navigate to={`/student/results/${id}`} replace />

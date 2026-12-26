@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import styled from 'styled-components'
 
+import PageLoader from '@/components/common/PageLoader'
 import { WA_URL } from '@/content/common'
 import useFetch from '@/hooks/useFetch'
 import { coinPackageService, planService } from '@/services'
@@ -293,7 +294,7 @@ export default function Plans() {
         />
         {tab === 'paket' ? (
           <>
-            {plansReq.loading && !plansReq.data && <p className="state">Memuat paket…</p>}
+            {plansReq.loading && !plansReq.data && <PageLoader compact label="Memuat paket…" />}
             {plansReq.error && (
               <Empty title="Paket belum bisa dimuat" body="Periksa koneksi, lalu coba lagi.">
                 <Button variant="ghost" onClick={plansReq.refetch}>
@@ -380,7 +381,9 @@ export default function Plans() {
           <section className="coins">
             <p className="coins-title">Isi coin</p>
             <p className="coins-sub">Untuk RUMATH, Daily Quiz tambahan, dan tryout tambahan.</p>
-            {coinsReq.loading && !coinsReq.data && <p className="state">Memuat paket coin…</p>}
+            {coinsReq.loading && !coinsReq.data && (
+              <PageLoader compact label="Memuat paket coin…" />
+            )}
             {coinsReq.error && (
               <Empty title="Paket coin belum bisa dimuat" body="Periksa koneksi, lalu coba lagi.">
                 <Button variant="ghost" onClick={coinsReq.refetch}>

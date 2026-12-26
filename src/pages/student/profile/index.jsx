@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 
+import PageLoader from '@/components/common/PageLoader'
 import { useAuth } from '@/context/AuthContext'
 import { THEME_OPTIONS, useThemeMode } from '@/context/ThemeModeContext'
 import { errorText } from '@/shared/admin/apiHelpers'
@@ -261,7 +262,7 @@ export default function Profile() {
                 </Button>
               </>
             ) : (
-              <p>Memuat profil…</p>
+              <PageLoader label="Memuat profil…" />
             )}
           </div>
         )}
@@ -366,7 +367,6 @@ export default function Profile() {
                 Keluar
               </button>
             </div>
-            <p className="version">Rumbasha 2.0.0 · preview</p>
           </>
         )}
         <PasswordDialog open={password} onClose={() => setPassword(false)} />
