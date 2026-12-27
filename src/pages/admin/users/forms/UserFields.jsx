@@ -87,6 +87,8 @@ export default function UserFields({
         name="username"
         label="Username"
         autoComplete="off"
+        autoCapitalize="none"
+        normalize={(value) => value.toLowerCase()}
         extra="3–30 karakter: huruf kecil, angka, titik, garis bawah."
         rules={[
           required('Username'),

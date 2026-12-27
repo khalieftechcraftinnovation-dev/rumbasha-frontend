@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 
+import PasswordDialog from '@/components/common/PasswordDialog'
 import { useAuth } from '@/context/AuthContext'
 import { Avatar, cx, Icon } from '@/shared/ui'
 import { transition } from '@/styles/mixins'
@@ -75,6 +76,8 @@ const Wrapper = styled.div`
     box-shadow: 0 24px 60px 0 #0e11682e;
   }
   .menu-link {
+    width: 100%;
+    text-align: left;
     border-radius: 12px;
     padding-inline: 12px;
     padding-block: 8px;
@@ -112,8 +115,9 @@ const Wrapper = styled.div`
   }
 `
 
-export default function UserMenu({ name, sub, avatar, photo, links }) {
+export default function UserMenu({ name, sub, avatar, photo, links, changePassword }) {
   const [open, setOpen] = useState(false)
+  const [password, setPassword] = useState(false)
   const ref = useRef(null)
   const { logout } = useAuth()
   const navigate = useNavigate()
@@ -146,6 +150,18 @@ export default function UserMenu({ name, sub, avatar, photo, links }) {
               {l.label}
             </Link>
           ))}
+          {changePassword && (
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false)
+                setPassword(true)
+              }}
+              className="menu-link"
+            >
+              Ubah kata sandi
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -159,6 +175,7 @@ export default function UserMenu({ name, sub, avatar, photo, links }) {
           </button>
         </div>
       )}
+      {changePassword && <PasswordDialog open={password} onClose={() => setPassword(false)} />}
     </Wrapper>
   )
 }

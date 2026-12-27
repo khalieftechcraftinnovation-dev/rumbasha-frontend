@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import styled from 'styled-components'
 
 import PageLoader from '@/components/common/PageLoader'
+import PasswordDialog from '@/components/common/PasswordDialog'
 import { useAuth } from '@/context/AuthContext'
 import { THEME_OPTIONS, useThemeMode } from '@/context/ThemeModeContext'
 import { errorText } from '@/shared/admin/apiHelpers'
@@ -17,7 +18,6 @@ import { Card } from '@/shared/ui'
 import { hover, up } from '@/styles/theme'
 
 import MenuText from './components/MenuText'
-import PasswordDialog from './components/PasswordDialog'
 
 const Wrapper = styled.div`
   .profile-title {

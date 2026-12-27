@@ -10,6 +10,7 @@ import PageLoader from '@/components/common/PageLoader'
 import { useAuth } from '@/context/AuthContext'
 import ThemeToggle from '@/layouts/ThemeToggle'
 import UserMenu from '@/layouts/UserMenu'
+import { usePendingResets } from '@/shared/admin/passwordResets'
 import { usePendingTasks } from '@/shared/admin/tasks'
 import { cx, Icon, Logo } from '@/shared/ui'
 import { transition } from '@/styles/mixins'
@@ -264,6 +265,7 @@ export const NAV = [
     title: 'Pengguna',
     items: [
       { to: '/admin/users', label: 'User', icon: 'users' },
+      { to: '/admin/password-resets', label: 'Reset Sandi', icon: 'lock' },
       { to: '/admin/leads', label: 'Calon Murid', icon: 'user-plus' },
       { to: '/admin/coins', label: 'Coin & Akses', icon: 'coins' },
       { to: '/admin/plans', label: 'Paket', icon: 'package' }
@@ -292,6 +294,9 @@ export default function AdminLayout() {
   const { pathname } = useLocation()
   const { user } = useAuth()
   const pendingTasks = usePendingTasks()
+  const pendingResets = usePendingResets(pathname)
+  const badgeOf = (item) =>
+    item.to === '/admin/password-resets' ? pendingResets || null : item.badge
   const { title, group } = currentTitle(pathname)
   const open = pendingTasks > 0
 
@@ -322,7 +327,7 @@ export default function AdminLayout() {
                     >
                       <Icon name={item.icon} className="nav-icon" sw={on ? 2.2 : 1.8} />
                       <span className="nav-label">{item.label}</span>
-                      {item.badge && <span className="nav-badge">{item.badge}</span>}
+                      {badgeOf(item) && <span className="nav-badge">{badgeOf(item)}</span>}
                     </Link>
                   )
                 })}
@@ -353,6 +358,7 @@ export default function AdminLayout() {
               name={user?.name === 'Rina' ? 'Rina Sari' : user?.name}
               sub={user?.email}
               avatar={3}
+              changePassword
               links={[
                 { to: '/admin', label: 'Beranda admin' },
                 { to: '/', label: 'Lihat situs' }
@@ -368,6 +374,7 @@ export default function AdminLayout() {
               className={cx('mobile-nav-item', isActive(pathname, item.to) ? 'is-on' : 'is-off')}
             >
               {item.label}
+              {item.to === '/admin/password-resets' && pendingResets > 0 && ` (${pendingResets})`}
             </Link>
           ))}
         </div>

@@ -13,6 +13,7 @@ import Leaderboard from '@/pages/admin/leaderboard'
 import MasterData from '@/pages/admin/master-data'
 import Materials from '@/pages/admin/materials'
 import MaterialPage from '@/pages/admin/materials/MaterialPage'
+import PasswordResets from '@/pages/admin/password-resets'
 import Plans from '@/pages/admin/plans'
 import Questions from '@/pages/admin/questions'
 import QuestionImportPreviewPage from '@/pages/admin/questions/ImportPreviewPage'
@@ -76,6 +77,7 @@ export default function AdminRoutes() {
         <Route path="users/import" element={<ImportPreviewPage />} />
         <Route path="users/new" element={<UserPage />} />
         <Route path="users/:id" element={<UserPage />} />
+        <Route path="password-resets" element={<PasswordResets />} />
         <Route path="leads" element={notAvailable} />
         <Route path="coins" element={<Coins />} />
         <Route path="plans" element={<Plans />} />

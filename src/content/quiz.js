@@ -95,10 +95,24 @@ export const LOGIN_UI = {
     'Akun dibuat admin Rumbasha saat kamu daftar paket.',
     'Your account is created by a Rumbasha admin when you sign up for a package.'
   ),
-  identifier: t('Email atau No. HP', 'Email or phone number'),
+  identifier: t('Username', 'Username'),
   password: t('Kata sandi', 'Password'),
   remember: t('Ingat saya', 'Remember me'),
   forgot: t('Lupa kata sandi?', 'Forgot password?'),
+  forgotDesc: t(
+    'Kirim permintaan ke admin. Admin akan membuat kata sandi baru dan menghubungimu.',
+    'Send a request to the admin, who will set a new password and contact you.'
+  ),
+  forgotIdentifier: t('Username, email, atau No. HP', 'Username, email or phone number'),
+  forgotContact: t('No. WhatsApp yang bisa dihubungi', 'WhatsApp number we can reach'),
+  forgotNote: t('Pesan untuk admin (opsional)', 'Message to the admin (optional)'),
+  forgotSubmit: t('Kirim permintaan', 'Send request'),
+  forgotSending: t('Mengirim…', 'Sending…'),
+  forgotSent: t(
+    'Permintaan terkirim. Jika akun terdaftar, admin akan menghubungimu.',
+    'Request sent. If the account exists, an admin will contact you.'
+  ),
+  forgotClose: t('Tutup', 'Close'),
   submit: t('Masuk', 'Sign in'),
   checking: t('Memeriksa…', 'Checking…'),
   or: t('atau', 'or'),
@@ -108,7 +122,7 @@ export const LOGIN_UI = {
   needHelp: t('Butuh bantuan?', 'Need help?'),
   chatAdmin: t('Chat admin', 'Chat with admin'),
   roles: { Siswa: t('Siswa', 'Student'), Admin: t('Admin', 'Admin') },
-  invalid: t('Email/No. HP atau kata sandi salah.', 'Incorrect email/phone or password.')
+  invalid: t('Username atau kata sandi salah.', 'Incorrect username or password.')
 }
 
 export const DEMO_ACCOUNTS = [

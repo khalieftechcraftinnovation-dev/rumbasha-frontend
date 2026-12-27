@@ -1,11 +1,11 @@
+import { useState } from 'react'
 import styled from 'styled-components'
 
 import { Button, Checkbox, Field, Input, PasswordInput } from '@/components/app-ui'
-import { WA_URL } from '@/content/common'
 import { LOGIN_UI } from '@/content/quiz'
 import useLocalized from '@/hooks/useLocalized'
 
-const FORGOT_URL = `${WA_URL}?text=Halo%20admin%2C%20saya%20lupa%20kata%20sandi%20Rumbasha`
+import ForgotDialog from '../components/ForgotDialog'
 
 const Wrapper = styled.form`
   display: flex;
@@ -27,6 +27,7 @@ const Wrapper = styled.form`
 
 export default function LoginForm({ form }) {
   const { l } = useLocalized()
+  const [forgot, setForgot] = useState(false)
   const {
     next,
     email,
@@ -40,46 +41,52 @@ export default function LoginForm({ form }) {
     submit
   } = form
 
+  // Dialog di luar <form> login, supaya form di dalamnya tidak bersarang
   return (
-    <Wrapper onSubmit={submit}>
-      <input type="hidden" name="next" value={next} />
-      <Field label={l(LOGIN_UI.identifier)} htmlFor="email">
-        <Input
-          id="email"
-          name="email"
-          autoComplete="username"
-          placeholder="nama@email.com"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-        />
-      </Field>
-      <Field label={l(LOGIN_UI.password)} htmlFor="password" error={error}>
-        <PasswordInput
-          id="password"
-          name="password"
-          autoComplete="current-password"
-          placeholder="••••••••"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          aria-invalid={!!error || undefined}
-          required
-        />
-      </Field>
-      <div className="row">
-        <Checkbox
-          name="remember"
-          checked={remember}
-          onChange={(e) => setRemember(e.target.checked)}
-          label={l(LOGIN_UI.remember)}
-        />
-        <a className="forgot" href={FORGOT_URL} target="_blank" rel="noreferrer">
-          {l(LOGIN_UI.forgot)}
-        </a>
-      </div>
-      <Button type="submit" size="lg" block disabled={pending}>
-        {pending ? l(LOGIN_UI.checking) : l(LOGIN_UI.submit)}
-      </Button>
-    </Wrapper>
+    <>
+      <Wrapper onSubmit={submit}>
+        <input type="hidden" name="next" value={next} />
+        <Field label={l(LOGIN_UI.identifier)} htmlFor="username">
+          <Input
+            id="username"
+            name="username"
+            autoComplete="username"
+            placeholder="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={email}
+            onChange={(e) => setEmail(e.target.value.toLowerCase())}
+            required
+          />
+        </Field>
+        <Field label={l(LOGIN_UI.password)} htmlFor="password" error={error}>
+          <PasswordInput
+            id="password"
+            name="password"
+            autoComplete="current-password"
+            placeholder="••••••••"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            aria-invalid={!!error || undefined}
+            required
+          />
+        </Field>
+        <div className="row">
+          <Checkbox
+            name="remember"
+            checked={remember}
+            onChange={(e) => setRemember(e.target.checked)}
+            label={l(LOGIN_UI.remember)}
+          />
+          <button type="button" className="forgot" onClick={() => setForgot(true)}>
+            {l(LOGIN_UI.forgot)}
+          </button>
+        </div>
+        <Button type="submit" size="lg" block disabled={pending}>
+          {pending ? l(LOGIN_UI.checking) : l(LOGIN_UI.submit)}
+        </Button>
+      </Wrapper>
+      <ForgotDialog open={forgot} onClose={() => setForgot(false)} identifier={email} />
+    </>
   )
 }
