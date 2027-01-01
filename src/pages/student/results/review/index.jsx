@@ -38,8 +38,8 @@ const Wrapper = styled.div`
     margin-inline: calc(16px * -1);
     gap: 8px;
     padding-inline: 16px;
-    margin-top: 12px;
-    padding-bottom: 4px;
+    margin-top: 8px;
+    padding-block: 4px;
     display: flex;
     overflow-x: auto;
   }
