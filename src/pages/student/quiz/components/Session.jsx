@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
 
+import ThemeToggle from '@/layouts/ThemeToggle'
 import { errorText } from '@/shared/admin/apiHelpers'
 import QuestionBody from '@/shared/components/Question'
 import { saveAttempt, submitAttempt } from '@/shared/student/actions'
@@ -374,6 +375,12 @@ const Wrapper = styled.div`
       padding-inline: 24px;
     }
   }
+  /* Logo, timer, tombol tema, dan keluar harus muat sebaris di HP */
+  @media (max-width: 399px) {
+    .quiz-exit-label {
+      display: none;
+    }
+  }
   @media (max-width: 359px) {
     .quiz-head {
       gap: 8px;
@@ -617,8 +624,9 @@ export default function Session({ attempt }) {
           <Logo to="/student" width={100} />
           <div className="quiz-bar-actions">
             {headHidden && timer}
-            <Button variant="ghost" size="sm" onClick={() => setLeave(true)}>
-              <Icon name="x" /> Keluar
+            <ThemeToggle />
+            <Button variant="ghost" size="sm" aria-label="Keluar" onClick={() => setLeave(true)}>
+              <Icon name="x" /> <span className="quiz-exit-label">Keluar</span>
             </Button>
           </div>
         </div>
