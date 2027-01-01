@@ -35,18 +35,27 @@ const TableBlock = styled.figure`
 
   table {
     min-width: 240px;
-    border-collapse: collapse;
+    border-collapse: separate;
+    border-spacing: 0;
     overflow: hidden;
     border-radius: 12px;
+    border-width: 1px;
+    border-color: ${({ theme }) => theme.colors.appBorder};
     font-size: var(--quiz-table-size, 14px);
     line-height: ${1.25 / 0.875};
   }
   th,
   td {
-    border-width: 1px;
+    border-width: 0 1px 1px 0;
     border-color: ${({ theme }) => theme.colors.appBorder};
     padding: 6px 12px;
     color: ${({ theme }) => theme.colors.ink};
+  }
+  tr > :last-child {
+    border-right-width: 0;
+  }
+  table > :last-child > tr:last-child > * {
+    border-bottom-width: 0;
   }
   th {
     background-color: ${({ theme }) => theme.colors.primarySoft};
