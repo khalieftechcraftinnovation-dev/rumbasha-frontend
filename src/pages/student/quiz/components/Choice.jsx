@@ -24,7 +24,7 @@ const Wrapper = styled.button`
   }
   &.is-off {
     border-width: 1px;
-    border-color: transparent;
+    border-color: ${({ theme }) => theme.colors.appBorder};
     ${hover} {
       &:hover {
         background-color: ${({ theme }) => theme.colors.surface};

@@ -69,6 +69,11 @@ const Wrapper = styled.aside`
     color: ${({ theme }) => theme.colors.ink};
     line-height: 1.625;
   }
+  .preview-divider {
+    margin-top: 20px;
+    border-top-width: 1px;
+    border-color: ${({ theme }) => theme.colors.appBorder};
+  }
   .preview-hint {
     margin-top: 16px;
     font-size: 12px;
@@ -145,6 +150,7 @@ function Screen({ question, reorder }) {
         reorder={reorder}
         className="preview-prompt"
       />
+      <div className="preview-divider" />
       <Answer question={question} given={given} onChange={setGiven} />
     </div>
   )

@@ -178,8 +178,22 @@ const Wrapper = styled.div`
     width: 16px;
     height: 16px;
   }
-  .quiz-prompt {
+  .quiz-card {
     margin-top: 16px;
+    padding: 16px;
+    border-radius: 20px;
+    border-width: 1px;
+    border-color: ${({ theme }) => theme.colors.appBorder};
+    ${up.sm} {
+      padding: 24px;
+    }
+  }
+  .quiz-divider {
+    margin-top: 20px;
+    border-top-width: 1px;
+    border-color: ${({ theme }) => theme.colors.appBorder};
+  }
+  .quiz-prompt {
     font-size: 19px;
     font-weight: 600;
     color: ${({ theme }) => theme.colors.ink};
@@ -404,17 +418,20 @@ export default function Session({ attempt }) {
               </span>
             )}
           </div>
-          {q.type === 'rumath' ? (
-            <h1 className="quiz-prompt">Isi kotaknya</h1>
-          ) : (
-            <QuestionBody
-              prompt={q.prompt}
-              media={q.media}
-              parts={q.parts}
-              className="quiz-prompt"
-            />
-          )}
-          <Answer key={index} question={q} given={answers[index]} onChange={setAnswer} />
+          <div className="quiz-card">
+            {q.type === 'rumath' ? (
+              <h1 className="quiz-prompt">Isi kotaknya</h1>
+            ) : (
+              <QuestionBody
+                prompt={q.prompt}
+                media={q.media}
+                parts={q.parts}
+                className="quiz-prompt"
+              />
+            )}
+            <div className="quiz-divider" />
+            <Answer key={index} question={q} given={answers[index]} onChange={setAnswer} />
+          </div>
           <div className="quiz-nav">
             <Button
               variant="outline"
