@@ -1,9 +1,16 @@
 // Editor WYSIWYG untuk teks soal: yang terlihat saat mengetik sama dengan yang dilihat siswa.
 // Nilainya tetap string (lihat utils/richText), jadi dipakai di Form.Item seperti Input biasa.
+import {
+  AlignCenterOutlined,
+  AlignLeftOutlined,
+  AlignRightOutlined,
+  MenuOutlined
+} from '@ant-design/icons'
+import { TextAlign } from '@tiptap/extension-text-align'
 import { Slice } from '@tiptap/pm/model'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
-import { Button, Modal } from 'antd'
+import { Button, Dropdown, Modal } from 'antd'
 import { useEffect, useRef, useState } from 'react'
 import styled from 'styled-components'
 
@@ -18,6 +25,12 @@ import MathNode from './mathNode'
 
 const MARK_NAMES = { b: 'bold', i: 'italic', u: 'underline' }
 const LIST_PREFIX = /^(• |(\d+)\. )/
+const ALIGNS = [
+  { key: 'left', label: 'Rata kiri', icon: <AlignLeftOutlined /> },
+  { key: 'center', label: 'Rata tengah', icon: <AlignCenterOutlined /> },
+  { key: 'right', label: 'Rata kanan', icon: <AlignRightOutlined /> },
+  { key: 'justify', label: 'Rata kanan-kiri', icon: <MenuOutlined /> }
+]
 
 const Wrapper = styled.div`
   border-radius: 12px;
@@ -116,6 +129,7 @@ function toDoc(value) {
     type: 'doc',
     content: toLines(parseRich(value)).map((line) => ({
       type: 'paragraph',
+      attrs: { textAlign: line.align ?? null },
       content: line.map((s) => {
         const marks = s.marks.map((m) => ({ type: MARK_NAMES[m] }))
         return s.type === 'math'
@@ -130,11 +144,14 @@ function toDoc(value) {
 function fromDoc(doc) {
   const lines = []
   doc.forEach((paragraph) => {
-    let line = []
+    const { textAlign } = paragraph.attrs
+    const align = textAlign === 'left' ? null : textAlign
+    const newLine = () => Object.assign([], { align })
+    let line = newLine()
     paragraph.forEach((node) => {
       if (node.type.name === 'hardBreak') {
         lines.push(line)
-        line = []
+        line = newLine()
         return
       }
       const marks = Object.keys(MARK_NAMES).filter((m) =>
@@ -209,7 +226,8 @@ export function RichTextInput({ value, onChange, multiline = true, placeholder, 
         strike: false,
         trailingNode: false
       }),
-      MathNode
+      MathNode,
+      ...(multiline ? [TextAlign.configure({ types: ['paragraph'] })] : [])
     ],
     content: toDoc(value),
     enableInputRules: ['math'],
@@ -261,7 +279,8 @@ export function RichTextInput({ value, onChange, multiline = true, placeholder, 
       bold: e?.isActive('bold'),
       italic: e?.isActive('italic'),
       underline: e?.isActive('underline'),
-      empty: e?.isEmpty
+      empty: e?.isEmpty,
+      align: ALIGNS.find((a) => e?.isActive({ textAlign: a.key }))?.key ?? 'left'
     })
   })
 
@@ -320,6 +339,18 @@ export function RichTextInput({ value, onChange, multiline = true, placeholder, 
       </Tool>
       {multiline && (
         <>
+          <Dropdown
+            trigger={['click']}
+            menu={{
+              items: ALIGNS,
+              selectedKeys: [active?.align],
+              onClick: ({ key }) => editor.chain().focus().setTextAlign(key).run()
+            }}
+          >
+            <Button type="text" title="Perataan" aria-label="Perataan" onMouseDown={keepFocus}>
+              {ALIGNS.find((a) => a.key === active?.align)?.icon ?? <AlignLeftOutlined />}
+            </Button>
+          </Dropdown>
           <Tool title="Daftar berpoin" onClick={() => toggleList('• ')}>
             •≡
           </Tool>

@@ -6,6 +6,9 @@ const TOKEN =
 
 export const MARKS = ['b', 'i', 'u']
 
+// Perataan ditulis di awal baris, mis. "<justify>Teks…"; tanpa tanda berarti rata kiri
+const ALIGN = /^<(center|right|justify)>/
+
 /** String -> segmen berurutan: { type: 'text' | 'math', value, display?, marks: ['b', ...] } */
 export function parseRich(input) {
   const text = String(input ?? '')
@@ -47,7 +50,7 @@ export function parseRich(input) {
 export function serializeRich(lines) {
   return lines
     .map((line) => {
-      let out = ''
+      let out = line.align ? `<${line.align}>` : ''
       let open = []
       const closeFrom = (n) => {
         while (open.length > n) out += `</${open.pop()}>`
@@ -74,7 +77,7 @@ export function serializeRich(lines) {
     .join('\n')
 }
 
-/** Segmen dipecah per baris (kebalikan serializeRich). */
+/** Segmen dipecah per baris (kebalikan serializeRich). Tiap baris bisa punya `align`. */
 export function toLines(segments) {
   const lines = [[]]
   for (const seg of segments) {
@@ -85,8 +88,18 @@ export function toLines(segments) {
         if (value) lines[lines.length - 1].push({ ...seg, value })
       })
   }
+  for (const line of lines) {
+    const first = line[0]
+    const found = first?.type === 'text' && first.value.match(ALIGN)
+    if (!found) continue
+    line.align = found[1]
+    const value = first.value.slice(found[0].length)
+    if (value) line[0] = { ...first, value }
+    else line.shift()
+  }
   return lines
 }
 
-/** Teks polos untuk judul/ringkasan: tag format dibuang. */
-export const stripMarks = (text) => String(text ?? '').replace(/<\/?[biu]>/g, '')
+/** Teks polos untuk judul/ringkasan: tag format dan perataan dibuang. */
+export const stripMarks = (text) =>
+  String(text ?? '').replace(/<\/?[biu]>|^<(center|right|justify)>/gm, '')

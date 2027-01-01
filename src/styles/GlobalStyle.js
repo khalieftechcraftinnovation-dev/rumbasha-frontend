@@ -104,6 +104,11 @@ const GlobalStyle = createGlobalStyle`
   .math-text b { font-weight: 800; }
   .math-text i { font-style: italic; }
   .math-text u { text-decoration: underline; }
+  .math-text.is-aligned { display: block; width: 100%; }
+  .math-line { display: block; text-align: left; }
+  .math-line.is-center, .rich-area p[style*='center'] { text-align: center; }
+  .math-line.is-right, .rich-area p[style*='right'] { text-align: right; }
+  .math-line.is-justify, .rich-area p[style*='justify'] { text-align: justify; }
 
   .marquee-pause:hover .marquee-track { animation-play-state: paused; }
 
