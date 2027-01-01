@@ -30,6 +30,7 @@ const Wrapper = styled.div`
     border-color: ${({ theme }) => theme.colors.border2};
   }
   .statement-text {
+    font-size: var(--quiz-answer-size, inherit);
     min-width: 200px;
     gap: 6px;
     display: flex;

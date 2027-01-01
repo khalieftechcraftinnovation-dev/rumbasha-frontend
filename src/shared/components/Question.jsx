@@ -38,7 +38,7 @@ const TableBlock = styled.figure`
     border-collapse: collapse;
     overflow: hidden;
     border-radius: 12px;
-    font-size: 14px;
+    font-size: var(--quiz-table-size, 14px);
     line-height: ${1.25 / 0.875};
   }
   th,

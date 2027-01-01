@@ -1,3 +1,4 @@
+import { Dropdown } from 'antd'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import styled from 'styled-components'
@@ -178,6 +179,41 @@ const Wrapper = styled.div`
     width: 16px;
     height: 16px;
   }
+  .quiz-bar-actions {
+    gap: 8px;
+    display: flex;
+    align-items: center;
+  }
+  /* Di HP labelnya "Aa Huruf" supaya tombol Keluar tidak terdorong keluar layar */
+  .quiz-size-word {
+    text-transform: capitalize;
+  }
+  .quiz-size-long {
+    display: none;
+  }
+  ${up.sm} {
+    .quiz-size-long {
+      display: inline;
+    }
+    .quiz-size-word {
+      text-transform: none;
+    }
+  }
+  .quiz-size-icon {
+    font-size: 16px;
+    font-weight: 700;
+  }
+  /* Ukuran "sedang" memakai ukuran bawaan tiap komponen (variabel tidak diisi) */
+  .quiz-card.is-kecil {
+    --quiz-prompt-size: 16px;
+    --quiz-answer-size: 14px;
+    --quiz-table-size: 12px;
+  }
+  .quiz-card.is-besar {
+    --quiz-prompt-size: 23px;
+    --quiz-answer-size: 20px;
+    --quiz-table-size: 18px;
+  }
   .quiz-card {
     margin-top: 16px;
     padding: 16px;
@@ -194,7 +230,7 @@ const Wrapper = styled.div`
     border-color: ${({ theme }) => theme.colors.appBorder};
   }
   .quiz-prompt {
-    font-size: 19px;
+    font-size: var(--quiz-prompt-size, 19px);
     font-weight: 400;
     color: ${({ theme }) => theme.colors.ink};
     line-height: 1.625;
@@ -269,6 +305,22 @@ const isAnswered = (q, given) => {
   return given !== undefined && given !== ''
 }
 
+// Pilihan ukuran huruf siswa, diingat di perangkatnya
+const SIZE_KEY = 'quiz-font-size'
+const SIZES = [
+  { key: 'kecil', label: 'Kecil', px: 13 },
+  { key: 'sedang', label: 'Sedang', px: 16 },
+  { key: 'besar', label: 'Besar', px: 20 }
+]
+const savedSize = () => {
+  try {
+    const saved = localStorage.getItem(SIZE_KEY)
+    return SIZES.some((s) => s.key === saved) ? saved : 'sedang'
+  } catch {
+    return 'sedang'
+  }
+}
+
 export default function Session({ attempt }) {
   const navigate = useNavigate()
   // Nomor soal terakhir ikut tersimpan di percobaan, jadi login ulang kembali ke soal itu
@@ -277,6 +329,15 @@ export default function Session({ attempt }) {
   )
   const [confirm, setConfirm] = useState(false)
   const [leave, setLeave] = useState(false)
+  const [size, setSize] = useState(savedSize)
+  const chooseSize = (key) => {
+    setSize(key)
+    try {
+      localStorage.setItem(SIZE_KEY, key)
+    } catch {
+      // penyimpanan diblokir: pilihan tetap berlaku selama halaman terbuka
+    }
+  }
   const [now, setNow] = useState(Date.now)
   const [busy, setBusy] = useState(false)
   const [submitError, setSubmitError] = useState('')
@@ -394,9 +455,42 @@ export default function Session({ attempt }) {
       <header className="quiz-bar">
         <div className="quiz-bar-row">
           <Logo to="/student" width={100} />
-          <Button variant="ghost" size="sm" onClick={() => setLeave(true)}>
-            <Icon name="x" /> Keluar
-          </Button>
+          <div className="quiz-bar-actions">
+            <Dropdown
+              trigger={['click']}
+              placement="bottomRight"
+              menu={{
+                selectable: true,
+                selectedKeys: [size],
+                onClick: ({ key }) => chooseSize(key),
+                items: [
+                  {
+                    type: 'group',
+                    label: 'Ukuran huruf soal dan jawaban',
+                    children: SIZES.map((s) => ({
+                      key: s.key,
+                      label: <span style={{ fontSize: s.px }}>{s.label}</span>,
+                      extra: size === s.key ? <Icon name="check" /> : null
+                    }))
+                  }
+                ]
+              }}
+            >
+              {/* span: Dropdown butuh elemen DOM, sedangkan Button tidak meneruskan ref */}
+              <span>
+                <Button variant="outline" size="sm" aria-label="Ukuran huruf">
+                  <span className="quiz-size-icon">Aa</span>
+                  <span>
+                    <span className="quiz-size-long">Ukuran </span>
+                    <span className="quiz-size-word">huruf</span>
+                  </span>
+                </Button>
+              </span>
+            </Dropdown>
+            <Button variant="ghost" size="sm" onClick={() => setLeave(true)}>
+              <Icon name="x" /> Keluar
+            </Button>
+          </div>
         </div>
       </header>
       <main className="quiz-main">
@@ -421,7 +515,7 @@ export default function Session({ attempt }) {
               </span>
             )}
           </div>
-          <div className="quiz-card">
+          <div className={cx('quiz-card', `is-${size}`)}>
             {q.type === 'rumath' ? (
               <h1 className="quiz-prompt">Isi kotaknya</h1>
             ) : (

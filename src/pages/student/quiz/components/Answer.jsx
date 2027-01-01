@@ -32,7 +32,7 @@ const TextBox = styled.div`
   .answer-input {
     height: 48px;
     max-width: 320px;
-    font-size: 16px;
+    font-size: var(--quiz-answer-size, 16px);
     line-height: 1.5;
   }
 `

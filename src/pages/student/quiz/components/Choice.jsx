@@ -11,7 +11,7 @@ const Wrapper = styled.button`
   padding-block: 10px;
   min-height: 60px;
   display: flex;
-  font-size: 16px;
+  font-size: var(--quiz-answer-size, 16px);
   line-height: 1.5;
   align-items: center;
   color: ${({ theme }) => theme.colors.ink};
