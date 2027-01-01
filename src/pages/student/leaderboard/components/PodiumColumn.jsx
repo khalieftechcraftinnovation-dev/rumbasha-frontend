@@ -39,8 +39,18 @@ const Wrapper = styled.div`
     line-height: ${1 / 0.75};
     color: ${({ theme }) => theme.colors.subtle};
   }
-  .podium-score {
+  .podium-stats {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
     margin: 6px 0 44px;
+  }
+  .podium-nilai {
+    margin-top: 2px;
+    font-size: 11px;
+    color: ${({ theme }) => theme.colors.subtle};
+  }
+  .podium-score {
     border-radius: 9999px;
     background-color: color-mix(
       in oklab,
@@ -179,7 +189,10 @@ export default function PodiumColumn({ row }) {
       <Avatar n={row.avatar} src={row.photo} className="podium-avatar" />
       <p className="podium-name">{row.name}</p>
       <p className="podium-school">{row.school}</p>
-      <p className="podium-score">{num(row.score)}</p>
+      <div className="podium-stats">
+        <p className="podium-score">{num(row.score)}</p>
+        {row.nilai != null && <p className="podium-nilai">Nilai {num(row.nilai)}</p>}
+      </div>
       <div className="podium-block">
         <span className="podium-medal">
           <Trophy rank={row.place} className="podium-trophy" />

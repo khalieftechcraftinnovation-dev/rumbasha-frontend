@@ -27,6 +27,9 @@ export const monthOptions = (now = dayjs()) => [
   })
 ]
 
+/** Nilai (`score`) hanya info tambahan; null bila backend tidak mengirimnya. */
+const nilaiOf = (x) => (x?.score == null ? null : Number(x.score))
+
 /** Daftar entry -> baris untuk podium dan daftar. `myId` = id siswa yang login. */
 export function toRows(entries, myId) {
   return (entries ?? []).map((e) => {
@@ -44,6 +47,7 @@ export function toRows(entries, myId) {
       avatar: avatarOf(e.student?.id ?? e.rank),
       photo: storagePath(e.student?.avatar_url ?? e.student?.photo_url),
       score: Number(e.points) || 0,
+      nilai: nilaiOf(e),
       mine: Boolean(myId) && e.student?.id === myId
     }
   })
@@ -54,7 +58,7 @@ export function toMe(me, rows) {
   const row = rows.find((r) => r.mine)
   const place = me?.rank ?? row?.place ?? null
   const score = me?.points ?? row?.score ?? 0
-  return { place, score: Number(score) || 0 }
+  return { place, score: Number(score) || 0, nilai: nilaiOf(me) ?? row?.nilai ?? null }
 }
 
 export const tierOf = (place) =>

@@ -57,6 +57,13 @@ const Wrapper = styled.li`
     font-variant-numeric: tabular-nums;
     color: ${({ theme }) => theme.colors.ink};
   }
+  .row-points {
+    text-align: right;
+  }
+  .row-nilai {
+    font-size: 11px;
+    color: ${({ theme }) => theme.colors.subtle};
+  }
   .move {
     width: 12px;
     flex-shrink: 0;
@@ -81,7 +88,10 @@ const Row = ({ row }) => (
       <p className="row-name">{row.name}</p>
       <p className="row-school">{row.school}</p>
     </div>
-    <span className="row-score">{num(row.score)}</span>
+    <div className="row-points">
+      <p className="row-score">{num(row.score)}</p>
+      {row.nilai != null && <p className="row-nilai">Nilai {num(row.nilai)}</p>}
+    </div>
     {row.move ? (
       <svg
         viewBox="0 0 10 8"

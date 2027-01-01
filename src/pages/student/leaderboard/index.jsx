@@ -231,6 +231,13 @@ const Wrapper = styled.div`
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
+  .me-points {
+    text-align: right;
+  }
+  .me-nilai {
+    font-size: 11px;
+    color: color-mix(in oklab, #ffffff 65%, transparent);
+  }
   .me-unit {
     font-size: 12px;
     line-height: ${1 / 0.75};
@@ -443,9 +450,12 @@ export default function Leaderboard() {
                 : (myTier?.name ?? (me.place ? 'Podium' : 'Belum ada peringkat'))}
             </p>
           </div>
-          <p className="me-score">
-            {num(me.score)} <span className="me-unit">poin</span>
-          </p>
+          <div className="me-points">
+            <p className="me-score">
+              {num(me.score)} <span className="me-unit">poin</span>
+            </p>
+            {me.nilai != null && <p className="me-nilai">Nilai {num(me.nilai)}</p>}
+          </div>
         </div>
       </Wrapper>
     </StudentPage>
