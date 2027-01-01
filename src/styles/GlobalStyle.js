@@ -96,6 +96,11 @@ const GlobalStyle = createGlobalStyle`
   .math .katex { font-size: 1.1em; }
   .math-display { display: block; }
   .math-display .katex-display { margin: 0.6em 0; }
+  /* Deret titik / kata sangat panjang di teks soal harus tetap turun baris, bukan melebarkan kartu.
+     Di dalam tabel ikut aturan selnya supaya kolom sempit tidak memecah kata. */
+  /* pre-line: Enter yang diketik admin di teks soal ikut tampil */
+  .math-text { overflow-wrap: anywhere; white-space: pre-line; }
+  table .math-text { overflow-wrap: inherit; }
 
   .marquee-pause:hover .marquee-track { animation-play-state: paused; }
 

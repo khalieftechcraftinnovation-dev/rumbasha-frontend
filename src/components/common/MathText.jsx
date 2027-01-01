@@ -53,7 +53,7 @@ function parse(text) {
 export default function MathText({ text, className }) {
   const parts = useMemo(() => parse(String(text ?? '')), [text])
   return (
-    <span className={className}>
+    <span className={className ? `math-text ${className}` : 'math-text'}>
       {parts.map((p, i) =>
         p.type === 'math' ? (
           <span
