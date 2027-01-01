@@ -4,6 +4,7 @@ import { Navigate, useLocation } from 'react-router-dom'
 import { useForm } from '@/components/form'
 import { questionService } from '@/services'
 import ImportPreview from '@/shared/admin/components/ImportPreview'
+import { stripMarks } from '@/utils/richText'
 
 import FormWithPreview from './components/FormWithPreview'
 import ImportQuestionForm from './forms/ImportQuestionForm'
@@ -33,7 +34,7 @@ export default function ImportPreviewPage() {
       backTo="/admin/questions"
       initial={questions.map((q) => ({ ...q, type }))}
       problemsOf={validateQuestion}
-      rowName={(row) => (row.question ?? '').replace(/\s+/g, ' ').trim().slice(0, 60)}
+      rowName={(row) => stripMarks(row.question).replace(/\s+/g, ' ').trim().slice(0, 60)}
       toRow={toRow}
       bare
       renderForm={(props) => <PreviewForm {...props} />}

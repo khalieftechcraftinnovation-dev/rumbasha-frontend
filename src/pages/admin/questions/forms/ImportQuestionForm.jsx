@@ -11,6 +11,7 @@ import {
   FInputNumber,
   FItem,
   Form,
+  FRichText,
   FSelect,
   FSwitch,
   fullWidth,
@@ -222,6 +223,8 @@ const Body = styled.div`
 `
 
 const required = (label) => ({ required: true, message: `${label} wajib diisi` })
+// Panjang dihitung dari string tersimpan (termasuk kode rumus dan format)
+const maxText = (max) => ({ max, message: `Maksimal ${max} karakter` })
 /** Kunci satu pernyataan: value true/false, undefined = belum dipilih. Dipasang di Form.Item. */
 function TrueFalseKey({ value, onChange, id, label }) {
   return (
@@ -376,14 +379,12 @@ export default function ImportQuestionForm({
           Soal<span className="type-badge">{TYPE_LABEL[type] ?? type}</span>
         </h3>
         <FieldGrid>
-          <FFormula
+          <FRichText
             name="question"
             label="Pertanyaan"
-            rows={4}
-            maxLength={5000}
             style={fullWidth}
-            extra="Rumus ditulis di antara tanda $ … $. Pakai tombol di atas untuk menyisipkannya."
-            rules={[required('Pertanyaan')]}
+            extra="Tampil seperti di layar siswa. Klik rumus untuk mengubahnya."
+            rules={[required('Pertanyaan'), maxText(5000)]}
           />
           <FFormula
             name="formula"
@@ -462,7 +463,7 @@ export default function ImportQuestionForm({
                       ) : (
                         <span className="option-key">{KEYS[i]}</span>
                       )}
-                      <FFormula
+                      <FRichText
                         multiline={false}
                         name={[f.name, 'content']}
                         aria-label={`Opsi ${KEYS[i]}`}
@@ -636,13 +637,11 @@ export default function ImportQuestionForm({
 
         <h3 className="section-title">Pembahasan dan pengaturan</h3>
         <FieldGrid>
-          <FFormula
+          <FRichText
             name="explanation"
             label="Pembahasan"
-            rows={4}
-            maxLength={5000}
             style={fullWidth}
-            rules={[required('Pembahasan')]}
+            rules={[required('Pembahasan'), maxText(5000)]}
           />
           <FSelect
             name="difficulty"

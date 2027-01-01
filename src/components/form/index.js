@@ -18,5 +18,6 @@ export {
 } from './fields'
 export { default as FItem } from './FItem'
 export { FFormula, FormulaInput } from './FormulaInput'
+export { FRichText, RichTextInput } from './RichTextInput'
 export { firstErrorName, scrollToError } from './scrollToError'
 export { default as useFormSubmit } from './useFormSubmit'

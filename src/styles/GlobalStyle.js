@@ -101,6 +101,9 @@ const GlobalStyle = createGlobalStyle`
   /* pre-line: Enter yang diketik admin di teks soal ikut tampil */
   .math-text { overflow-wrap: anywhere; white-space: pre-line; }
   table .math-text { overflow-wrap: inherit; }
+  .math-text b { font-weight: 800; }
+  .math-text i { font-style: italic; }
+  .math-text u { text-decoration: underline; }
 
   .marquee-pause:hover .marquee-track { animation-play-state: paused; }
 

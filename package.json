@@ -15,6 +15,9 @@
   },
   "dependencies": {
     "@ant-design/icons": "^5.5.1",
+    "@tiptap/pm": "^3.35.4",
+    "@tiptap/react": "^3.35.4",
+    "@tiptap/starter-kit": "^3.35.4",
     "antd": "^5.22.0",
     "axios": "^1.22.0",
     "dayjs": "^1.11.13",
