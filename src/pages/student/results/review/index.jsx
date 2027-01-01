@@ -76,7 +76,7 @@ const Wrapper = styled.div`
   .review-prompt {
     margin-top: 12px;
     font-size: 18px;
-    font-weight: 600;
+    font-weight: 400;
     color: ${({ theme }) => theme.colors.ink};
     line-height: 1.625;
   }

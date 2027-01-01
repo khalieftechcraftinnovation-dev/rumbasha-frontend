@@ -195,9 +195,12 @@ const Wrapper = styled.div`
   }
   .quiz-prompt {
     font-size: 19px;
-    font-weight: 600;
+    font-weight: 400;
     color: ${({ theme }) => theme.colors.ink};
     line-height: 1.625;
+  }
+  h1.quiz-prompt {
+    font-weight: 600;
   }
   .quiz-nav {
     gap: 8px;
